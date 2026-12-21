@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1211">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>FELT ホールデム・チップ管理</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="FELT">
+<style>
+:root{
+  /* Layout: one column. A big felt-green card (pot + whose turn), a plain player list, and a 2x2 action pad pinned to the bottom. */
+  color-scheme:dark;
+  --bg:#0e1211;
+  --card:#171e1b;
+  --card-2:#202925;
+  --line:#2e3934;
+  --ink:#f2f6f4;
+  --ink-2:#b4c3bb;
+  --felt:#0f5d42;
+  --gold:#f3c95f;
+  /* action colors */
+  --fold:#e5554d;
+  --call:#2fbf77;
+  --raise:#f2a52b;
+  --allin:#a855f7;
+  --font:system-ui,-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;
+  --sat:env(safe-area-inset-top,0px);
+  --sab:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.45;overscroll-behavior-y:none}
+body.locked{overflow:hidden}
+#app{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+button,select{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;padding:0}
+button:disabled{opacity:.3;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+input{font:inherit;color:inherit}
+svg.ic{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.muted{color:var(--ink-2);font-size:14px;margin:0}
+
+/* ---------- controls ---------- */
+.btn{min-height:54px;border-radius:14px;font-weight:800;font-size:17px;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.big{min-height:62px;font-size:19px;width:100%}
+.btn.wide{width:100%}
+.btn.primary{background:var(--gold);color:#1d1500}
+.btn.ghost{background:var(--card-2);border:1px solid var(--line)}
+.btn.danger{background:#2b1817;color:#ffaca6;border:1px solid #4d2724}
+.inp{width:100%;min-height:50px;border-radius:12px;background:#0b0f0e;border:1px solid var(--line);padding:0 12px;font-size:17px}
+.inp:focus{border-color:var(--gold);outline:none}
+.inp:disabled{opacity:.45}
+.seg{display:flex;background:#0b0f0e;border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;min-height:46px;border-radius:10px;font-weight:700;font-size:15px;color:var(--ink-2);white-space:nowrap}
+.seg button.on{background:var(--gold);color:#1d1500}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{width:50px;height:50px;border-radius:12px;background:var(--card-2);border:1px solid var(--line);font-size:24px;font-weight:700}
+.stepper b{min-width:56px;text-align:center;font-size:26px}
+.toggle{width:52px;height:30px;border-radius:99px;background:#33403a;position:relative;flex:none}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#d6e0db;transition:transform .15s}
+.toggle.on{background:var(--call)}
+.toggle.on::after{transform:translateX(22px);background:#fff}
+.field{display:flex;flex-direction:column;gap:8px}
+.field>label,.flabel{font-weight:800;font-size:15px}
+.row2{display:flex;align-items:center;justify-content:space-between;gap:12px}
+
+/* ---------- setup ---------- */
+.setup{padding:calc(16px + var(--sat)) 16px calc(24px + var(--sab));display:flex;flex-direction:column;gap:22px}
+.brand{display:flex;align-items:baseline;gap:10px}
+.brand h1{margin:0;font-size:26px;letter-spacing:.14em;color:var(--gold)}
+.brand span{color:var(--ink-2);font-size:14px}
+.names{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+details{border:1px solid var(--line);border-radius:14px;background:var(--card)}
+details summary{list-style:none;cursor:pointer;min-height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-weight:800}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"＋";color:var(--ink-2);font-size:20px}
+details[open] summary::after{content:"－"}
+.dbody{padding:4px 16px 16px;display:flex;flex-direction:column;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.grid3 label{display:block;font-size:13px;color:var(--ink-2);font-weight:700;margin-bottom:4px}
+select.inp{appearance:none;-webkit-appearance:none}
+
+/* ---------- game header ---------- */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;padding:calc(8px + var(--sat)) 12px 8px;background:var(--bg);border-bottom:1px solid var(--line)}
+.ib{width:58px;height:52px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:var(--card);border:1px solid var(--line);flex:none;font-size:10.5px;font-weight:700;color:var(--ink-2)}
+.ib svg{color:var(--ink)}
+.ib.sm{width:44px;height:44px}
+.blinds{flex:1;min-width:0;height:52px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
+.blinds b{font-size:20px;font-weight:800}
+.blinds b em{font-style:normal;font-size:14px;color:var(--ink-2)}
+.blinds span{font-size:13px;color:var(--ink-2);font-weight:700}
+.blinds .up{color:#1d1500;background:var(--raise);border-radius:5px;padding:0 5px;margin-left:4px;font-size:11px}
+.js-tmr{font-weight:800;color:var(--ink)}
+.js-tmr.warn{color:var(--raise)}
+.js-tmr.paused{color:var(--ink-2)}
+.js-tmr.paused::after{content:" 停止中"}
+
+/* ---------- pot & turn card ---------- */
+.sum{margin:12px 12px 0;padding:14px 16px 16px;border-radius:22px;background:var(--felt);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.dealbar{margin:-2px -4px 10px;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.28);color:#ffe39c;font-weight:800;font-size:15px;text-align:center}
+.sum-top{display:flex;justify-content:space-between;align-items:center;font-weight:700;color:rgba(255,255,255,.8);font-size:14px}
+.street{font-size:15px;font-weight:900;letter-spacing:.06em;color:#fff;background:rgba(0,0,0,.25);padding:2px 10px;border-radius:8px}
+.pot{text-align:center;margin:6px 0 4px}
+.pot small{display:block;font-size:14px;font-weight:700;color:rgba(255,255,255,.75)}
+.pot b{display:block;font-size:60px;line-height:1.05;font-weight:800;color:#fff}
+.side{font-size:14px;color:rgba(255,255,255,.85);font-weight:600}
+.turn{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.14)}
+.who{display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px;color:rgba(255,255,255,.85)}
+.who b{font-size:22px;color:#fff;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--gold);flex:none;animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.25}}
+.pos{font-size:13px;font-weight:800;padding:1px 7px;border-radius:6px;background:rgba(0,0,0,.28);color:#fff}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.trio div{background:rgba(0,0,0,.25);border-radius:14px;padding:8px 6px;text-align:center}
+.trio small{display:block;font-size:13px;font-weight:700;color:rgba(255,255,255,.75)}
+.trio b{display:block;font-size:28px;font-weight:800;line-height:1.15}
+.trio b.g{color:#8ff3bf}
+.trio b.y{color:var(--gold)}
+
+/* ---------- player list ---------- */
+.plist{margin:12px 12px 0;border-radius:18px;background:var(--card);border:1px solid var(--line);overflow:hidden}
+.ph,.pr{display:grid;grid-template-columns:1fr 84px 92px;align-items:center;gap:6px;padding:0 14px}
+.ph{min-height:34px;font-size:12.5px;font-weight:700;color:var(--ink-2);border-bottom:1px solid var(--line)}
+.ph span:not(:first-child),.pr .bt,.pr .sk{text-align:right}
+.pr{min-height:52px;border-bottom:1px solid var(--line)}
+.pr:last-child{border-bottom:0}
+.pr .nm{display:flex;align-items:center;gap:10px;min-width:0}
+.pr .nm b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr .nm small{display:block;font-size:13px;color:var(--ink-2);font-weight:700}
+.pr .nm>div{min-width:0}
+.d,.d0{width:24px;height:24px;flex:none}
+.d{border-radius:50%;background:#fff;color:#111;font-size:12px;font-weight:900;display:grid;place-items:center}
+.pr .bt{font-size:18px;font-weight:800;line-height:1.1}
+.pr .bt small{display:block;font-size:11.5px;font-weight:800;color:#e2b7ff}
+.pr .sk{font-size:19px;font-weight:800;color:var(--gold)}
+.pr .st{font-size:13px;font-weight:800;color:var(--ink-2)}
+.pr .win{color:var(--gold)}
+.pr.active{background:rgba(243,201,95,.12);box-shadow:inset 4px 0 0 var(--gold)}
+.pr.folded{opacity:.45}
+.pr.out{opacity:.3}
+
+/* ---------- action pad ---------- */
+.grow{flex:1;min-height:12px}
+.acts{position:sticky;bottom:0;z-index:15;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 12px calc(12px + var(--sab));background:var(--bg);border-top:1px solid var(--line)}
+.act{min-height:68px;border-radius:18px;font-size:21px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.act small{font-size:15px;font-weight:800;opacity:.9;margin-top:2px}
+.act:active:not(:disabled){transform:scale(.97)}
+.act.fold{background:#3a1d1b;color:#ffb1ab}
+.act.fold.armed{background:var(--fold);color:#fff}
+.act.check{background:#1b5e43;color:#d8fbe8}
+.act.call{background:var(--call);color:#03170d}
+.act.raise{background:var(--raise);color:#1d1200}
+.act.allin{background:var(--allin);color:#fff}
+
+/* ---------- showdown / result ---------- */
+.panel{margin:12px 12px 0;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
+.panel h2{margin:0;font-size:20px}
+.potblk{padding:12px;border-radius:14px;background:#0b0f0e;border:1px solid var(--line)}
+.potblk-h{display:flex;justify-content:space-between;align-items:baseline;font-weight:800}
+.potblk-h .num{font-size:26px;color:var(--gold)}
+.cands{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.cand{min-height:52px;padding:0 18px;border-radius:14px;background:var(--card-2);border:2px solid var(--line);font-weight:800;font-size:17px}
+.cand.on{background:var(--gold);border-color:var(--gold);color:#1d1500}
+.auto,.split{margin-top:8px;font-size:14px;color:var(--ink-2)}
+.wline{font-size:17px;font-weight:800}
+.wline small{display:block;color:var(--ink-2);font-weight:600;font-size:13px}
+.rrow{display:grid;grid-template-columns:1fr 90px 90px;align-items:center;gap:6px;min-height:46px;border-top:1px solid var(--line);font-size:16px}
+.rrow.h{min-height:30px;font-size:12.5px;color:var(--ink-2);font-weight:700;border-top:0}
+.rrow>div:not(:first-child){text-align:right}
+.rrow .num{font-size:19px;font-weight:800}
+.rrow .nm{display:flex;align-items:center;gap:8px;min-width:0}
+.rrow .nm span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.up .net{color:#8ff3bf}
+.down .net{color:#ff9d96}
+.rebuy{min-height:32px;padding:0 10px;border-radius:8px;background:var(--card-2);border:1px solid var(--line);font-size:12.5px;font-weight:800;flex:none}
+.champ{text-align:center;font-size:24px;font-weight:900;color:var(--gold)}
+.note{font-size:14px;color:#ffe39c;text-align:center;font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+/* ---------- sheets ---------- */
+.backdrop{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:40}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;background:var(--card);border-radius:24px 24px 0 0;border-top:1px solid var(--line);z-index:41;max-height:92%;display:flex;flex-direction:column;animation:up .2s ease-out}
+.sheet-h{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 8px;flex:none}
+.sheet-h b{font-size:19px}
+.sheet-b{overflow-y:auto;padding:4px 16px calc(18px + var(--sab));display:flex;flex-direction:column;gap:14px}
+@keyframes up{from{transform:translateY(40px);opacity:.5}}
+
+.amt{text-align:center}
+.amt small{display:block;font-size:14px;font-weight:700;color:var(--ink-2)}
+.amt-in{width:100%;border:0;border-bottom:2px solid var(--raise);background:transparent;text-align:center;font-size:58px;font-weight:900;color:var(--raise);padding:0;line-height:1.15;border-radius:0}
+.amt-in:focus{outline:none;border-bottom-color:#fff}
+.amt-sub{font-size:15px;font-weight:700;color:var(--ink-2);margin-top:6px}
+.qgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.q{min-height:58px;border-radius:14px;background:var(--card-2);border:2px solid var(--line);font-weight:900;font-size:18px;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.q small{font-size:13px;color:var(--ink-2);font-weight:700}
+.q.on{border-color:var(--raise);color:var(--raise)}
+.slider{display:flex;align-items:center;gap:10px}
+.sbtn{width:54px;height:54px;border-radius:14px;background:var(--card-2);border:1px solid var(--line);font-size:28px;font-weight:700;flex:none}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:48px;background:transparent;margin:0;--p:0%}
+input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:99px;background:linear-gradient(90deg,var(--raise) var(--p),#34413b var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;border-radius:50%;background:#fff;margin-top:-12px;border:4px solid var(--raise)}
+input[type=range]::-moz-range-track{height:10px;border-radius:99px;background:#34413b}
+input[type=range]::-moz-range-progress{height:10px;border-radius:99px;background:var(--raise)}
+input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:#fff;border:4px solid var(--raise)}
+.btn.go{width:100%;min-height:64px;font-size:20px;background:var(--raise);color:#1d1200}
+
+.box{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:16px;background:#0b0f0e;border:1px solid var(--line)}
+.trow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;width:100%;text-align:left;font-weight:700;font-size:15.5px}
+.mitem{display:flex;justify-content:space-between;align-items:center;min-height:56px;padding:0 16px;border-radius:14px;background:var(--card-2);border:1px solid var(--line);font-weight:800;font-size:16.5px;width:100%;text-align:left}
+.mitem span{color:var(--ink-2);font-size:22px}
+
+.clock{text-align:center}
+.clock .js-tmr{display:block;font-size:68px;line-height:1.05;font-weight:900}
+.clock b{display:block;font-size:30px;font-weight:900;margin-top:2px}
+.clock small{display:block;font-size:15px;color:var(--ink-2);font-weight:700}
+.lvlist{display:flex;flex-direction:column}
+.lvr{display:grid;grid-template-columns:56px 1fr auto;align-items:center;min-height:46px;padding:0 12px;border-bottom:1px solid var(--line);text-align:left;font-size:16px}
+.lvr span{color:var(--ink-2);font-weight:700;font-size:14px}
+.lvr b{font-weight:800}
+.lvr em{font-style:normal;color:var(--ink-2);font-size:14px}
+.lvr.cur{background:rgba(243,201,95,.14);border-radius:10px;border-bottom-color:transparent}
+.lvr.past{opacity:.45}
+
+.prow{display:grid;grid-template-columns:1fr 110px;gap:8px;padding:12px;border-radius:14px;background:#0b0f0e;border:1px solid var(--line)}
+.prow.away{opacity:.6}
+.prow .seg button{font-size:13.5px;min-height:40px}
+
+.log{display:flex;flex-direction:column;gap:10px}
+.lg{border-radius:14px;background:#0b0f0e;border:1px solid var(--line);padding:10px 14px}
+.lg-h{font-weight:900;color:var(--gold);font-size:15px;margin-bottom:4px}
+.le{font-size:15px;padding:5px 0;border-top:1px solid #1f2925}
+.le:first-of-type{border-top:0}
+.le.k-street{color:var(--ink-2);font-weight:800}
+.le.k-sys,.le.k-hand{color:var(--ink-2);font-size:14px}
+.le.k-win{color:var(--gold);font-weight:800}
+
+/* ---------- pass & play handoff ---------- */
+.handoff{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;justify-content:center;gap:28px;padding:calc(20px + var(--sat)) 20px calc(20px + var(--sab));background:#0b2a1e;text-align:center}
+.ho{max-width:460px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.ho-hint{padding:12px;border-radius:14px;background:rgba(0,0,0,.3);color:#ffe39c;font-weight:800;font-size:17px}
+.ho-last{color:rgba(255,255,255,.75);font-size:15px}
+.ho-lbl{font-size:16px;color:rgba(255,255,255,.75);font-weight:700}
+.ho-name{font-size:46px;font-weight:900;line-height:1.15;word-break:break-word}
+.ho-pot{font-size:17px;color:rgba(255,255,255,.8);font-weight:700}
+.ho-pot b{font-size:30px;color:#fff;margin-left:6px}
+
+#toast{position:fixed;left:50%;top:calc(72px + var(--sat));transform:translate(-50%,-14px);max-width:min(92vw,460px);background:#f6f2e6;color:#13100a;font-weight:800;font-size:15px;padding:12px 18px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:370px){
+  .pot b{font-size:50px}
+  .trio b{font-size:23px}
+  .ph,.pr{grid-template-columns:1fr 72px 84px;padding:0 10px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+
+'use strict';
+/* =====================================================================
+   ENGINE — pure game logic (no DOM). All functions mutate the game object.
+   ===================================================================== */
+const Engine = (() => {
+  const STREETS = ['preflop', 'flop', 'turn', 'river', 'showdown'];
+  const ST_EN = { preflop: 'Pre-flop', flop: 'Flop', turn: 'Turn', river: 'River', showdown: 'Showdown' };
+  const LOG_MAX = 600;
+  const fmt = n => Math.round(n).toLocaleString('en-US');
+
+  const blankHand = () => ({ inHand: false, bet: 0, total: 0, anteP: 0, folded: false, allIn: false, acted: false, canRaise: true, last: '' });
+  const inHandP = p => p.inHand;
+  const liveP = p => p.inHand && !p.folded;
+  const canActP = p => p.inHand && !p.folded && !p.allIn;
+
+  function nextSeat(g, from, pred) {
+    const n = g.players.length;
+    for (let k = 1; k <= n; k++) {
+      const i = (((from + k) % n) + n) % n;
+      if (pred(g.players[i], i)) return i;
+    }
+    return -1;
+  }
+  function addLog(g, t, k) {
+    g.logSeq = (g.logSeq || 0) + 1;
+    const h = g.hand;
+    g.log.push({ id: g.logSeq, h: h ? h.no : g.handNo, s: h ? h.street : '', t, k: k || 'act' });
+    if (g.log.length > LOG_MAX) g.log.splice(0, g.log.length - LOG_MAX);
+  }
+  function newPlayer(name, stack) { return Object.assign({ name, stack, sitOut: false }, blankHand()); }
+  function newGame(names, stack, dealer) {
+    const n = names.length;
+    return { players: names.map(nm => newPlayer(nm, stack)), handNo: 0, button: ((dealer - 1) % n + n) % n, hand: null, log: [], logSeq: 0 };
+  }
+  function post(p, amt, toBet) {
+    const a = Math.max(0, Math.min(amt, p.stack));
+    p.stack -= a; p.total += a;
+    if (toBet) p.bet += a;
+    if (p.stack === 0) p.allIn = true;
+    return a;
+  }
+  const eligibleCount = g => g.players.filter(p => p.stack > 0 && !p.sitOut).length;
+  const actorsCount = g => g.players.filter(canActP).length;
+  const potTotal = g => g.players.reduce((s, p) => s + (p.inHand ? p.total : 0), 0);
+
+  function startHand(g, blinds) {
+    if (eligibleCount(g) < 2) return false;
+    g.players.forEach(p => { Object.assign(p, blankHand()); if (p.stack > 0 && !p.sitOut) p.inHand = true; });
+    g.handNo++;
+    const btn = nextSeat(g, g.button, inHandP);
+    g.button = btn;
+    const heads = g.players.filter(inHandP).length === 2;
+    const sb = heads ? btn : nextSeat(g, btn, inHandP);
+    const bb = nextSeat(g, sb, inHandP);
+    g.hand = { no: g.handNo, blinds: Object.assign({}, blinds), street: 'preflop', btn, sb, bb, heads,
+      currentBet: blinds.bb, minRaise: Math.max(1, blinds.bb), toAct: -1, phase: 'betting', pots: null, sel: null, result: null, runout: false };
+    addLog(g, `ハンド #${g.handNo} 開始 · BTN ${g.players[btn].name} · ${fmt(blinds.sb)}/${fmt(blinds.bb)}${blinds.ante ? ' · アンティ ' + fmt(blinds.ante) : ''}`, 'hand');
+    if (blinds.ante > 0 && blinds.anteType !== 'bb') {
+      let t = 0;
+      g.players.forEach(p => { if (p.inHand) { const a = post(p, blinds.ante, false); p.anteP = a; t += a; } });
+      addLog(g, `アンティ 各 ${fmt(blinds.ante)}（計 ${fmt(t)}）`, 'sys');
+    }
+    const SBp = g.players[sb], BBp = g.players[bb];
+    const sa = post(SBp, blinds.sb, true);
+    const ba = post(BBp, blinds.bb, true);
+    addLog(g, `SB ${SBp.name} ${fmt(sa)} / BB ${BBp.name} ${fmt(ba)}`, 'sys');
+    if (blinds.ante > 0 && blinds.anteType === 'bb') {
+      const a = post(BBp, blinds.ante, false); BBp.anteP = a;
+      addLog(g, `BBアンティ ${BBp.name} ${fmt(a)}`, 'sys');
+    }
+    const nx = nextSeat(g, bb, q => needsAction(g, q));
+    if (nx === -1) closeRound(g); else g.hand.toAct = nx;
+    return true;
+  }
+
+  // The amount a player must match. When nobody else can still act, you never need to put in more than the largest live bet.
+  function targetFor(g, p) {
+    const h = g.hand;
+    if (actorsCount(g) <= 1) {
+      let m = 0;
+      g.players.forEach(q => { if (q !== p && liveP(q)) m = Math.max(m, q.bet); });
+      return Math.min(h.currentBet, m);
+    }
+    return h.currentBet;
+  }
+  function needsAction(g, p) {
+    if (!canActP(p)) return false;
+    const t = targetFor(g, p);
+    if (actorsCount(g) <= 1) return p.bet < t;
+    return !p.acted || p.bet < t;
+  }
+  function actionState(g) {
+    const h = g.hand, p = g.players[h.toAct];
+    const target = targetFor(g, p), toCall = Math.max(0, target - p.bet);
+    const others = g.players.filter((q, i) => i !== h.toAct && canActP(q)).length;
+    const maxTo = p.bet + p.stack;
+    const canRaise = p.canRaise && others > 0 && maxTo > target;
+    const minTo = Math.min(maxTo, h.currentBet + h.minRaise);
+    const bb = h.blinds.bb;
+    const unit = Math.max(1, Math.min(h.blinds.sb || bb, bb));
+    return { p, idx: h.toAct, target, toCall, callAmt: Math.min(toCall, p.stack), others, maxTo, minTo, canRaise,
+      raiseOK: canRaise && maxTo > minTo, isBet: h.currentBet === 0, pot: potTotal(g), bb, unit };
+  }
+
+  function doAction(g, type, to) {
+    const h = g.hand;
+    if (!h || h.phase !== 'betting' || h.toAct < 0) return false;
+    const i = h.toAct, p = g.players[i], A = actionState(g);
+    if (type === 'allin') {
+      if (A.maxTo <= A.target || !A.canRaise) type = 'call';
+      else { type = h.currentBet === 0 ? 'bet' : 'raise'; to = A.maxTo; }
+    }
+    if (type === 'check' && A.toCall > 0) return false;
+    if (type === 'call' && A.toCall === 0) type = 'check';
+    switch (type) {
+      case 'fold':
+        p.folded = true; p.acted = true; p.last = 'Fold';
+        addLog(g, `${p.name}: フォールド`); break;
+      case 'check':
+        p.acted = true; p.last = 'Check';
+        addLog(g, `${p.name}: チェック`); break;
+      case 'call': {
+        const a = post(p, A.toCall, true); p.acted = true; p.last = p.allIn ? 'All-in' : 'Call';
+        addLog(g, `${p.name}: コール ${fmt(a)}${p.allIn ? '（オールイン）' : ''}`); break;
+      }
+      case 'bet': case 'raise': {
+        if (!A.canRaise) return false;
+        to = Math.round(Math.min(Math.max(to, A.minTo), A.maxTo));
+        if (to <= h.currentBet) return false;
+        const prev = h.currentBet, size = to - prev;
+        const full = size >= h.minRaise;
+        post(p, to - p.bet, true); p.acted = true;
+        if (full) h.minRaise = size;
+        h.currentBet = to;
+        const reopen = full || prev === 0;
+        g.players.forEach((q, k) => {
+          if (k !== i && canActP(q)) {
+            if (reopen) q.canRaise = true; else if (q.acted) q.canRaise = false; // short all-in does not reopen raising
+            q.acted = false;
+          }
+        });
+        p.last = p.allIn ? 'All-in' : (prev === 0 ? 'Bet' : 'Raise');
+        addLog(g, prev === 0 ? `${p.name}: ベット ${fmt(to)}${p.allIn ? '（オールイン）' : ''}` : `${p.name}: レイズ → ${fmt(to)}${p.allIn ? '（オールイン）' : ''}`);
+        break;
+      }
+      default: return false;
+    }
+    const nx = nextSeat(g, i, q => needsAction(g, q));
+    if (nx === -1) closeRound(g); else h.toAct = nx;
+    return true;
+  }
+
+  function refundUncalled(g) {
+    const arr = g.players.filter(inHandP).map(p => ({ p, v: p.total - p.anteP })).sort((a, b) => b.v - a.v);
+    if (arr.length < 2) return;
+    const top = arr[0], sec = arr[1];
+    if (top.v > sec.v && !top.p.folded) {
+      const d = top.v - sec.v;
+      top.p.stack += d; top.p.total -= d; top.p.bet = Math.max(0, top.p.bet - d);
+      addLog(g, `${top.p.name} に ${fmt(d)} を返却（コールされなかった分）`, 'sys');
+    }
+  }
+  function closeRound(g) {
+    const h = g.hand;
+    const live = g.players.map((p, i) => i).filter(i => liveP(g.players[i]));
+    if (live.length === 1) { awardUncontested(g, live[0]); return; }
+    refundUncalled(g);
+    if (h.street === 'river') { toShowdown(g); return; }
+    if (actorsCount(g) < 2) {
+      h.runout = true;
+      addLog(g, 'オールイン — 残りのボードを開いてショーダウン', 'sys');
+      toShowdown(g); return;
+    }
+    h.street = STREETS[STREETS.indexOf(h.street) + 1];
+    g.players.forEach(p => { p.bet = 0; p.acted = false; p.canRaise = true; if (canActP(p)) p.last = ''; });
+    h.currentBet = 0; h.minRaise = Math.max(1, h.blinds.bb);
+    addLog(g, `— ${ST_EN[h.street]} —`, 'street');
+    h.toAct = nextSeat(g, h.btn, q => needsAction(g, q));
+  }
+  function computePots(g) {
+    const arr = g.players.map((p, i) => ({ i, amt: p.total, live: liveP(p), inHand: p.inHand })).filter(c => c.inHand && c.amt > 0);
+    const pots = [];
+    for (;;) {
+      const lv = arr.filter(c => c.live && c.amt > 0);
+      if (!lv.length) break;
+      const level = Math.min(...lv.map(c => c.amt));
+      let amount = 0;
+      arr.forEach(c => { const t = Math.min(c.amt, level); amount += t; c.amt -= t; });
+      const elig = lv.map(c => c.i);
+      const last = pots[pots.length - 1];
+      if (last && last.eligible.length === elig.length && last.eligible.every((x, k) => x === elig[k])) last.amount += amount;
+      else pots.push({ amount, eligible: elig });
+    }
+    const rest = arr.reduce((s, c) => s + c.amt, 0);
+    if (rest > 0 && pots.length) pots[pots.length - 1].amount += rest;
+    return pots;
+  }
+  function potName(k, total) {
+    if (total === 1) return 'ポット';
+    if (k === 0) return 'メインポット';
+    return total > 2 ? `サイドポット${k}` : 'サイドポット';
+  }
+  function toShowdown(g) {
+    const h = g.hand;
+    h.street = 'showdown'; h.phase = 'showdown'; h.toAct = -1;
+    g.players.forEach(p => { p.bet = 0; });
+    h.pots = computePots(g);
+    h.sel = h.pots.map(pt => pt.eligible.length === 1 ? [pt.eligible[0]] : []);
+    addLog(g, '— Showdown —', 'street');
+  }
+  function finishHand(g, won, lines) {
+    const h = g.hand;
+    h.phase = 'done'; h.toAct = -1;
+    h.result = { lines, rows: g.players.map((p, i) => p.inHand ? { i, won: won[i], put: p.total, net: won[i] - p.total } : null).filter(Boolean) };
+    g.players.forEach(p => { p.bet = 0; });
+    g.players.forEach(p => { if (p.inHand && p.stack === 0) addLog(g, `${p.name} のスタックが 0 になりました`, 'sys'); });
+  }
+  function awardUncontested(g, wi) {
+    const h = g.hand, w = g.players[wi], pot = potTotal(g);
+    w.stack += pot;
+    const won = g.players.map(() => 0); won[wi] = pot;
+    h.pots = [{ amount: pot, eligible: [wi] }]; h.sel = [[wi]];
+    addLog(g, `${w.name} が ${fmt(pot)} を獲得（他の全員がフォールド）`, 'win');
+    finishHand(g, won, [{ text: `${w.name} が ポット ${fmt(pot)} を獲得`, sub: '他の全員がフォールド' }]);
+  }
+  function distribute(g) {
+    const h = g.hand;
+    if (!h || h.phase !== 'showdown' || !h.sel.every(s => s.length)) return false;
+    const n = g.players.length, won = g.players.map(() => 0), lines = [];
+    h.pots.forEach((pt, k) => {
+      const ws = [...h.sel[k]].sort((a, b) => ((a - h.btn - 1 + n) % n) - ((b - h.btn - 1 + n) % n)); // odd chips go left of the button first
+      const share = Math.floor(pt.amount / ws.length);
+      let rem = pt.amount - share * ws.length;
+      ws.forEach(i => { won[i] += share + (rem > 0 ? 1 : 0); if (rem > 0) rem--; });
+      const nm = potName(k, h.pots.length), names = ws.map(i => g.players[i].name).join('・');
+      const line = ws.length > 1
+        ? { text: `${nm} ${fmt(pt.amount)} を ${names} でチョップ`, sub: `各 ${fmt(share)}${pt.amount % ws.length ? '（端数はBTNの左から）' : ''}` }
+        : { text: `${names} が ${nm} ${fmt(pt.amount)} を獲得`, sub: pt.eligible.length === 1 ? '対抗者なし' : '' };
+      lines.push(line);
+      addLog(g, line.text, 'win');
+    });
+    won.forEach((w, i) => { g.players[i].stack += w; });
+    finishHand(g, won, lines);
+    return true;
+  }
+
+  const MID = { 1: ['UTG'], 2: ['UTG', 'CO'], 3: ['UTG', 'HJ', 'CO'], 4: ['UTG', 'LJ', 'HJ', 'CO'], 5: ['UTG', 'MP', 'LJ', 'HJ', 'CO'],
+    6: ['UTG', 'UTG+1', 'MP', 'LJ', 'HJ', 'CO'], 7: ['UTG', 'UTG+1', 'UTG+2', 'MP', 'LJ', 'HJ', 'CO'] };
+  function posLabels(g) {
+    const h = g.hand, L = g.players.map(() => '');
+    if (!h) return L;
+    if (h.heads) { L[h.btn] = 'BTN/SB'; L[h.bb] = 'BB'; return L; }
+    const order = []; let c = h.sb, guard = 0;
+    do { order.push(c); c = nextSeat(g, c, inHandP); } while (c !== h.sb && c !== -1 && guard++ < 12);
+    L[order[0]] = 'SB'; L[order[1]] = 'BB'; L[h.btn] = 'BTN';
+    const mid = order.slice(2, -1), names = MID[mid.length] || [];
+    mid.forEach((s, k) => { L[s] = names[k] || ''; });
+    return L;
+  }
+
+  // Blind structure: SB follows a "nice number" ladder, BB keeps the starting SB:BB ratio.
+  const LADDER = (() => {
+    const out = [];
+    for (let mag = 1; mag <= 1e7; mag *= 10) {
+      [1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 7.5, 8].forEach(c => { const v = c * mag; if (Number.isInteger(v) && (mag === 1 || c !== 8)) out.push(v); });
+    }
+    return out;
+  })();
+  function nearestLadder(x) { let best = LADDER[0]; for (const v of LADDER) if (Math.abs(v - x) < Math.abs(best - x)) best = v; return best; }
+  function buildLevels(sb, bb, ante, mult, count) {
+    const out = [{ sb, bb, ante }], ratio = bb / sb, ar = ante / bb;
+    let prev = sb;
+    for (let k = 1; k < count; k++) {
+      let s = nearestLadder(sb * Math.pow(mult, k));
+      if (s <= prev) s = LADDER.find(v => v > prev) || prev * 2;
+      const b = Math.round(s * ratio);
+      const a = ante > 0 ? (Math.abs(ar - 1) < 1e-9 ? b : Math.max(1, nearestLadder(ar * b))) : 0;
+      out.push({ sb: s, bb: b, ante: a });
+      prev = s;
+    }
+    return out;
+  }
+
+  return { STREETS, ST_EN, fmt, newGame, newPlayer, startHand, doAction, actionState, targetFor, potTotal, computePots,
+    distribute, posLabels, buildLevels, eligibleCount, addLog, potName, liveP, canActP };
+})();
+if (typeof module !== 'undefined') module.exports = Engine;
+
+/* =====================================================================
+   UI
+   ===================================================================== */
+if (typeof document !== 'undefined') (function UI() {
+  const KEY = 'felt-holdem-v1';
+  const HIST_MAX = 150;
+  const { fmt, ST_EN } = Engine;
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const bbStr = (v, bb) => bb > 0 ? String(Math.round(v / bb * 10) / 10) : '-';
+  const roundU = (v, u) => Math.round(v / u) * u;
+  const svg = d => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const IC = {
+    menu: svg('<path d="M4 7h16M4 12h16M4 17h16"/>'),
+    undo: svg('<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'),
+    x: svg('<path d="M18 6 6 18M6 6l12 12"/>'),
+  };
+
+  function defaults() {
+    return {
+      v: 1, screen: 'setup',
+      setup: { n: 6, names: Array(10).fill(''), dealer: 0, stack: 1000, sb: 5, bb: 10, ante: 0, anteType: 'each', timerOn: true, levelMin: 15, pace: 1.5, mode: 'table' },
+      config: null, timer: null, game: null, history: [],
+      prefs: { mode: 'table', showStacks: false, sound: true, wake: true },
+    };
+  }
+  let S = defaults();
+  const U = { sheet: null, raiseTo: 0, handoff: false, foldArm: false, armed: null, hint: '' };
+
+  function load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (s && s.v === 1) {
+        const d = defaults();
+        S = Object.assign(d, s, { setup: Object.assign(d.setup, s.setup || {}), prefs: Object.assign(d.prefs, s.prefs || {}) });
+        if (S.screen === 'game' && !S.game) S.screen = 'setup';
+      }
+    } catch (e) { /* storage unavailable: start fresh */ }
+  }
+  let saveT = null;
+  function save() {
+    clearTimeout(saveT);
+    saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } }, 120);
+  }
+
+  /* ---------- helpers ---------- */
+  function toast(msg, ms) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('on');
+    clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), ms || 2200);
+  }
+  function vib(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* no haptics */ } }
+  let actx = null;
+  function ensureAudio() {
+    try {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+    } catch (e) { actx = null; }
+  }
+  function beep() {
+    if (!S.prefs.sound || !actx) return;
+    try {
+      const t = actx.currentTime;
+      [0, 0.2, 0.4].forEach((d, k) => {
+        const o = actx.createOscillator(), gn = actx.createGain();
+        o.type = 'sine'; o.frequency.value = k === 2 ? 1320 : 880;
+        gn.gain.setValueAtTime(0.0001, t + d);
+        gn.gain.exponentialRampToValueAtTime(0.3, t + d + 0.02);
+        gn.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.17);
+        o.connect(gn).connect(actx.destination); o.start(t + d); o.stop(t + d + 0.2);
+      });
+    } catch (e) { /* audio blocked */ }
+  }
+  let wakeLock = null;
+  async function requestWake() {
+    if (!S.prefs.wake || S.screen !== 'game' || !('wakeLock' in navigator) || wakeLock) return;
+    try { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } catch (e) { wakeLock = null; }
+  }
+  function releaseWake() { try { if (wakeLock) wakeLock.release(); } catch (e) { /* ignore */ } wakeLock = null; }
+
+  const curLevel = () => S.config.levels[S.timer.levelIdx];
+  function curBlinds() { const L = curLevel(); return { sb: L.sb, bb: L.bb, ante: L.ante, anteType: S.config.anteType }; }
+  const blindStr = L => `${fmt(L.sb)} / ${fmt(L.bb)}${L.ante ? `（A${fmt(L.ante)}）` : ''}`;
+  function remMs() { const T = S.timer; return T.running ? T.endsAt - Date.now() : T.remainingMs; }
+  function fmtTime(ms) { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+  function sideText(g) {
+    const h = g.hand;
+    let pots;
+    if (h.phase === 'showdown') pots = h.pots;
+    else if (h.phase === 'betting') {
+      if (!g.players.some(p => Engine.liveP(p) && p.allIn)) return '';
+      pots = Engine.computePots(g).filter(p => p.eligible.length >= 2);
+    }
+    if (!pots || pots.length < 2) return '';
+    return pots.map((pt, k) => `${k === 0 ? 'メイン' : 'サイド' + (pots.length > 2 ? k : '')} ${fmt(pt.amount)}`).join(' / ');
+  }
+
+  /* ---------- state transitions ---------- */
+  function commit(fn, opt) {
+    opt = opt || {};
+    // 取り消し用の控えには履歴ログを入れない（入れると保存容量を超え、保存が止まる）。ログは undo で今のログから戻す
+    const before = JSON.stringify(Object.assign({}, S.game, { log: [] }));
+    const prev = S.game;
+    const g = JSON.parse(JSON.stringify(S.game));
+    if (fn(g) === false) return false;
+    S.history.push(before);
+    if (S.history.length > HIST_MAX) S.history.splice(0, S.history.length - HIST_MAX);
+    S.game = g;
+    U.foldArm = false;
+    const ph = prev && prev.hand, h = g.hand;
+    if (h && ph && (h.no !== ph.no || h.street !== ph.street)) {
+      if (h.no !== ph.no) U.hint = 'カードを2枚ずつ配ってください';
+      else U.hint = { flop: 'フロップを3枚開いてください', turn: 'ターンを1枚開いてください', river: 'リバーを1枚開いてください' }[h.street]
+        || (h.runout ? '残りのボードを全部開いて、手札を見せてください' : '手札を見せてください');
+    } else if (!opt.keepHint) U.hint = '';
+    if (!opt.noHandoff && S.prefs.mode === 'pass' && h && h.phase === 'betting') U.handoff = true;
+    save();
+    if (opt.noRender) refreshUndo(); else render();
+    return true;
+  }
+  function act(type, to) { vib(12); commit(g => Engine.doAction(g, type, to)); }
+  function undo() {
+    if (!S.history.length) return;
+    const prev = S.game;
+    S.game = JSON.parse(S.history.pop());
+    if (!S.game.log.length) S.game.log = prev.log.filter(e => e.id <= S.game.logSeq);
+    const maxId = S.game.log.length ? S.game.log[S.game.log.length - 1].id : 0;
+    const removed = prev.log.filter(e => e.id > maxId);
+    const shown = removed.filter(e => e.k === 'act').pop() || removed.filter(e => e.k !== 'street').pop();
+    U.foldArm = false; U.hint = '';
+    if (U.sheet === 'raise') U.sheet = null;
+    U.handoff = S.prefs.mode === 'pass' && S.game.hand && S.game.hand.phase === 'betting';
+    vib(20);
+    toast(shown ? `取り消し：${shown.t}` : '1つ前に戻しました');
+    save(); render();
+  }
+  function nextHand() {
+    if (Engine.eligibleCount(S.game) < 2) { toast('参加できるプレイヤーが2人以上必要です'); return; }
+    commit(g => Engine.startHand(g, curBlinds()));
+    window.scrollTo(0, 0);
+  }
+  function startGame() {
+    const st = S.setup;
+    if (!(st.sb >= 1)) return toast('SBは1以上にしてください');
+    if (!(st.bb >= st.sb)) return toast('BBはSB以上にしてください');
+    if (!(st.stack >= st.bb)) return toast('初期スタックはBB以上にしてください');
+    const names = Array.from({ length: st.n }, (_, i) => (st.names[i] || '').trim() || `Player ${i + 1}`);
+    S.config = { stack: st.stack, levels: Engine.buildLevels(st.sb, st.bb, st.ante, st.pace, 40), levelMin: st.levelMin, timerOn: st.timerOn, pace: st.pace, anteType: st.anteType };
+    S.timer = { levelIdx: 0, running: st.timerOn, endsAt: Date.now() + st.levelMin * 60000, remainingMs: st.levelMin * 60000 };
+    S.prefs.mode = st.mode;
+    const g = Engine.newGame(names, st.stack, Math.min(st.dealer, st.n - 1));
+    Engine.startHand(g, curBlinds());
+    S.game = g; S.history = []; S.screen = 'game';
+    U.sheet = null; U.hint = 'カードを2枚ずつ配ってください'; U.handoff = st.mode === 'pass';
+    save(); render(); requestWake(); window.scrollTo(0, 0);
+  }
+  function endGame() {
+    if (S.game) {
+      S.game.players.forEach((p, i) => { if (i < 10) S.setup.names[i] = p.name; });
+      S.setup.n = clamp(S.game.players.length, 2, 10);
+    }
+    S.screen = 'setup'; S.game = null; S.history = []; S.config = null; S.timer = null;
+    U.sheet = null; U.handoff = false; U.hint = '';
+    releaseWake(); save(); render(); window.scrollTo(0, 0);
+  }
+  function setLevel(k) {
+    const T = S.timer, C = S.config;
+    T.levelIdx = clamp(k, 0, C.levels.length - 1);
+    T.remainingMs = C.levelMin * 60000;
+    T.endsAt = Date.now() + T.remainingMs;
+    toast(`Lv${T.levelIdx + 1}：${blindStr(curLevel())}（次のハンドから）`);
+    save(); render();
+  }
+
+  /* ---------- timer loop ---------- */
+  function tick() {
+    const T = S.timer, C = S.config;
+    if (S.screen === 'game' && T && C && C.timerOn && T.running) {
+      let up = 0, guard = 0;
+      while (T.endsAt - Date.now() <= 0 && guard++ < 200) {
+        if (T.levelIdx < C.levels.length - 1) { T.levelIdx++; up++; }
+        T.endsAt += C.levelMin * 60000;
+      }
+      if (up) {
+        save(); beep(); vib([90, 60, 90]);
+        toast(`ブラインドアップ！ ${blindStr(curLevel())}（次のハンドから）`, 4500);
+        render();
+      }
+    }
+    if (!T || !C) return;
+    const ms = remMs();
+    document.querySelectorAll('.js-tmr').forEach(el => {
+      el.textContent = C.timerOn ? fmtTime(ms) : 'タイマーなし';
+      el.classList.toggle('warn', C.timerOn && T.running && ms < 60000);
+      el.classList.toggle('paused', C.timerOn && !T.running);
+    });
+  }
+
+  /* =================== RENDER =================== */
+  const app = document.getElementById('app');
+  function render() {
+    if (S.screen !== 'game' || !S.game) { app.innerHTML = renderSetup(); document.body.classList.remove('locked'); return; }
+    app.innerHTML = renderGame();
+    const h = S.game.hand;
+    document.body.classList.toggle('locked', !!U.sheet || (S.prefs.mode === 'pass' && U.handoff && h.phase === 'betting'));
+    if (U.sheet === 'raise') updateRaiseUI();
+    tick();
+  }
+  function refreshUndo() { document.querySelectorAll('[data-a="undo"]').forEach(b => { b.disabled = !S.history.length; }); }
+  function seg(key, items, cur, action) {
+    return `<div class="seg">${items.map(([v, l]) => `<button class="${String(cur) === String(v) ? 'on' : ''}" data-a="${action || 'set'}" data-k="${key}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  }
+
+  /* ---------- setup ---------- */
+  function renderSetup() {
+    const st = S.setup;
+    const timerVal = st.timerOn ? st.levelMin : 0;
+    return `<div class="setup">
+      <div class="brand"><h1>FELT</h1><span>ホールデムのチップ管理</span></div>
+
+      <div class="field">
+        <div class="row2"><span class="flabel">人数</span>
+          <div class="stepper"><button data-a="np" data-d="-1" aria-label="減らす" ${st.n <= 2 ? 'disabled' : ''}>−</button><b class="num">${st.n}</b><button data-a="np" data-d="1" aria-label="増やす" ${st.n >= 10 ? 'disabled' : ''}>＋</button></div>
+        </div>
+        <div class="names">${Array.from({ length: st.n }, (_, i) =>
+          `<input class="inp" id="nm${i}" type="text" data-bind="name" data-i="${i}" value="${esc(st.names[i] || '')}" maxlength="12" placeholder="Player ${i + 1}" autocomplete="off" aria-label="${i + 1}人目の名前">`).join('')}</div>
+        <p class="muted">座っている順（時計回り）に入力してください。</p>
+      </div>
+
+      <div class="field"><span class="flabel">初期スタック</span>
+        ${seg('stack', [[1000, '1,000'], [2000, '2,000'], [5000, '5,000'], [10000, '10,000']], st.stack, 'setNum')}</div>
+
+      <div class="field"><span class="flabel">ブラインド（SB / BB）</span>
+        ${seg('blinds', [['5/10', '5/10'], ['10/20', '10/20'], ['25/50', '25/50'], ['50/100', '50/100']], `${st.sb}/${st.bb}`, 'setBlinds')}</div>
+
+      <div class="field"><span class="flabel">ブラインドが上がる間隔</span>
+        ${seg('timer', [[0, 'なし'], [10, '10分'], [15, '15分'], [20, '20分'], [30, '30分']], timerVal, 'setTimer')}</div>
+
+      <div class="field"><span class="flabel">使い方</span>
+        ${seg('mode', [['table', '卓の中央に置く'], ['pass', '手番の人に回す']], st.mode)}
+        <p class="muted">${st.mode === 'pass' ? '手番ごとに「次は◯◯さん」の画面が出ます。その人の数字だけを大きく表示します。' : '全員が1つの画面を見て進めます。'}</p>
+      </div>
+
+      <details>
+        <summary>詳しい設定（自由入力・アンティなど）</summary>
+        <div class="dbody">
+          <div class="grid3">
+            <div><label for="in-stack">スタック</label><input class="inp num" id="in-stack" type="number" inputmode="numeric" data-bind="stack" value="${st.stack}"></div>
+            <div><label for="in-sb">SB</label><input class="inp num" id="in-sb" type="number" inputmode="numeric" data-bind="sb" value="${st.sb}"></div>
+            <div><label for="in-bb">BB</label><input class="inp num" id="in-bb" type="number" inputmode="numeric" data-bind="bb" value="${st.bb}"></div>
+          </div>
+          <div class="grid3">
+            <div><label for="in-ante">アンティ</label><input class="inp num" id="in-ante" type="number" inputmode="numeric" data-bind="ante" value="${st.ante}"></div>
+            <div style="grid-column:span 2"><label for="in-dealer">最初のディーラー</label>
+              <select class="inp" id="in-dealer" data-bind="dealer">${Array.from({ length: st.n }, (_, i) => `<option value="${i}" ${st.dealer === i ? 'selected' : ''}>${esc((st.names[i] || '').trim() || `Player ${i + 1}`)}</option>`).join('')}</select></div>
+          </div>
+          <div class="field"><span class="flabel">アンティの払い方</span>${seg('anteType', [['each', '全員が払う'], ['bb', 'BBがまとめて払う']], st.anteType)}</div>
+          <div class="field"><span class="flabel">ブラインドの上がり方</span>${seg('pace', [[1.25, 'ゆっくり'], [1.5, 'ふつう'], [2, '速い']], st.pace)}</div>
+        </div>
+      </details>
+
+      <button class="btn primary big" data-a="start">ゲーム開始</button>
+    </div>`;
+  }
+
+  /* ---------- game ---------- */
+  function renderGame() {
+    const h = S.game.hand, betting = h.phase === 'betting';
+    let html = renderHeader() + renderSummary();
+    if (h.phase === 'showdown') html += renderShowdown();
+    if (h.phase === 'done') html += renderResult();
+    html += renderList() + '<div class="grow"></div>';
+    if (betting) html += renderActions();
+    if (S.prefs.mode === 'pass' && betting && U.handoff) html += renderHandoff();
+    if (U.sheet) html += renderSheet();
+    return html;
+  }
+  function renderHeader() {
+    const L = curLevel(), h = S.game.hand;
+    const pending = h.phase !== 'done' && (h.blinds.sb !== L.sb || h.blinds.bb !== L.bb || h.blinds.ante !== L.ante);
+    return `<header class="top">
+      <button class="ib" data-a="sheet" data-v="menu">${IC.menu}メニュー</button>
+      <button class="blinds" data-a="sheet" data-v="timer" aria-label="ブラインドとタイマー">
+        <b class="num">${fmt(h.blinds.sb)} / ${fmt(h.blinds.bb)}${h.blinds.ante ? ` <em>A${fmt(h.blinds.ante)}</em>` : ''}</b>
+        <span>Lv${S.timer.levelIdx + 1}・<span class="js-tmr num"></span>${pending ? '<i class="up">次から↑</i>' : ''}</span>
+      </button>
+      <button class="ib" data-a="undo" ${S.history.length ? '' : 'disabled'}>${IC.undo}取り消し</button>
+    </header>`;
+  }
+  function renderSummary() {
+    const g = S.game, h = g.hand, side = sideText(g);
+    let turn = '';
+    if (h.phase === 'betting') {
+      const A = Engine.actionState(g), pos = Engine.posLabels(g)[A.idx];
+      turn = `<div class="turn">
+        <div class="who"><span class="dot"></span><b>${esc(A.p.name)}</b>の番${pos ? `<span class="pos">${pos}</span>` : ''}</div>
+        <div class="trio">
+          <div><small>最高ベット</small><b class="num">${fmt(h.currentBet)}</b></div>
+          <div><small>コール額</small><b class="num ${A.toCall > 0 ? 'g' : ''}">${fmt(A.callAmt)}</b></div>
+          <div><small>自分のスタック</small><b class="num y">${fmt(A.p.stack)}</b></div>
+        </div>
+      </div>`;
+    }
+    return `<section class="sum" aria-label="ポット">
+      ${U.hint ? `<div class="dealbar">${esc(U.hint)}</div>` : ''}
+      <div class="sum-top"><span class="street">${ST_EN[h.street]}</span><span>ハンド #${h.no}</span></div>
+      <div class="pot"><small>${h.phase === 'done' ? '獲得されたポット' : 'ポット'}</small><b class="num">${fmt(Engine.potTotal(g))}</b>${side ? `<div class="side">${side}</div>` : ''}</div>
+      ${turn}
+    </section>`;
+  }
+  function renderList() {
+    const g = S.game, h = g.hand, pos = Engine.posLabels(g), betting = h.phase === 'betting';
+    const hide = S.prefs.mode === 'pass' && betting && !S.prefs.showStacks;
+    const won = {};
+    if (h.phase === 'done' && h.result) h.result.rows.forEach(r => { if (r.won > 0) won[r.i] = r.won; });
+    return `<section class="plist" aria-label="プレイヤー一覧">
+      <div class="ph"><span>プレイヤー</span><span>ベット</span><span>スタック</span></div>
+      ${g.players.map((p, i) => {
+        const cls = ['pr'];
+        if (!p.inHand) cls.push('out'); else if (p.folded) cls.push('folded');
+        if (betting && i === h.toAct) cls.push('active');
+        let mid = '';
+        if (!p.inHand) mid = `<span class="st">${p.stack === 0 ? 'OUT' : '離席'}</span>`;
+        else if (won[i]) mid = `<span class="win num">+${fmt(won[i])}</span>`;
+        else if (p.folded) mid = '<span class="st">FOLD</span>';
+        else if (p.allIn) mid = `${p.bet > 0 ? `<span class="num">${fmt(p.bet)}</span>` : ''}<small>ALL-IN</small>`;
+        else if (p.bet > 0) mid = `<span class="num">${fmt(p.bet)}</span>`;
+        const sub = [pos[i], p.inHand && !p.folded && !p.allIn && p.last ? p.last : ''].filter(Boolean).join('・');
+        const stack = hide && i !== h.toAct ? '<span class="st">非表示</span>' : fmt(p.stack);
+        return `<div class="${cls.join(' ')}"><div class="nm">${i === h.btn ? '<span class="d" aria-label="ディーラー">D</span>' : '<span class="d0"></span>'}<div><b>${esc(p.name)}</b>${sub ? `<small>${sub}</small>` : ''}</div></div><div class="bt">${mid}</div><div class="sk num">${stack}</div></div>`;
+      }).join('')}
+    </section>`;
+  }
+  function renderActions() {
+    const A = Engine.actionState(S.game), free = A.toCall === 0;
+    const fold = `<button class="act fold ${U.foldArm ? 'armed' : ''}" data-a="fold">${U.foldArm ? 'もう一度で Fold' : 'Fold'}</button>`;
+    const call = free ? '<button class="act check" data-a="check">Check</button>'
+      : `<button class="act call" data-a="call">Call<small class="num">${fmt(A.callAmt)}</small></button>`;
+    const raise = `<button class="act raise" data-a="openRaise" ${A.raiseOK ? '' : 'disabled'}>${A.isBet ? 'Bet' : 'Raise'}</button>`;
+    const allOk = A.p.stack > 0 && (A.canRaise || A.p.stack <= A.toCall);
+    const allin = `<button class="act allin" data-a="allin" ${allOk ? '' : 'disabled'}>All-in<small class="num">${fmt(A.p.stack)}</small></button>`;
+    return `<div class="acts">${fold}${call}${raise}${allin}</div>`;
+  }
+  function renderShowdown() {
+    const g = S.game, h = g.hand, ready = h.sel.every(s => s.length > 0);
+    return `<section class="panel" aria-label="ショーダウン">
+      <h2>勝った人をタップ</h2>
+      <p class="muted">引き分けなら複数タップでチョップ（等分）</p>
+      ${h.pots.map((pt, k) => `
+        <div class="potblk">
+          <div class="potblk-h"><span>${Engine.potName(k, h.pots.length)}</span><span class="num">${fmt(pt.amount)}</span></div>
+          ${pt.eligible.length === 1
+            ? `<div class="auto">${esc(g.players[pt.eligible[0]].name)} が獲得（対抗者なし）</div>`
+            : `<div class="cands">${pt.eligible.map(i => `<button class="cand ${h.sel[k].includes(i) ? 'on' : ''}" data-a="sdSel" data-k="${k}" data-i="${i}">${esc(g.players[i].name)}</button>`).join('')}</div>`}
+          ${h.sel[k].length > 1 ? `<div class="split">${h.sel[k].length}人で分けて 各 ${fmt(Math.floor(pt.amount / h.sel[k].length))}</div>` : ''}
+        </div>`).join('')}
+      <button class="btn primary big" data-a="sdConfirm" ${ready ? '' : 'disabled'}>チップを渡す</button>
+    </section>`;
+  }
+  function renderResult() {
+    const g = S.game, h = g.hand, r = h.result;
+    const alive = g.players.filter(p => p.stack > 0), over = alive.length <= 1;
+    const L = curLevel(), change = h.blinds.sb !== L.sb || h.blinds.bb !== L.bb || h.blinds.ante !== L.ante;
+    const rows = [...r.rows].sort((a, b) => b.net - a.net).map(x => {
+      const p = g.players[x.i];
+      return `<div class="rrow ${x.net > 0 ? 'up' : x.net < 0 ? 'down' : ''}"><div class="nm"><span>${esc(p.name)}</span>${p.stack === 0 ? `<button class="rebuy" data-a="rebuy" data-i="${x.i}">リバイ</button>` : ''}</div><div class="num net">${x.net > 0 ? '+' : ''}${fmt(x.net)}</div><div class="num">${fmt(p.stack)}</div></div>`;
+    }).join('');
+    const foot = over
+      ? `<div class="champ">♛ ${alive[0] ? esc(alive[0].name) + ' の優勝' : 'ゲーム終了'}</div>
+         <div class="two"><button class="btn ghost" data-a="sheet" data-v="players">リバイして続ける</button><button class="btn primary" data-a="arm" data-k="endGame">${U.armed === 'endGame' ? 'もう一度で終了' : '新しいゲーム'}</button></div>`
+      : `<button class="btn primary big" data-a="nextHand">次のハンドへ</button>${change ? `<div class="note">次のハンドからブラインド ${blindStr(L)}</div>` : ''}`;
+    return `<section class="panel" aria-label="結果">
+      ${r.lines.map(l => `<div class="wline">${esc(l.text)}${l.sub ? `<small>${esc(l.sub)}</small>` : ''}</div>`).join('')}
+      ${foot}
+      <div><div class="rrow h"><div>このハンド</div><div>収支</div><div>スタック</div></div>${rows}</div>
+    </section>`;
+  }
+  function renderHandoff() {
+    const g = S.game, h = g.hand, p = g.players[h.toAct];
+    const last = [...g.log].reverse().find(e => e.k === 'act' && e.h === h.no);
+    return `<div class="handoff" role="dialog" aria-label="手番の受け渡し">
+      <div class="ho">
+        ${U.hint ? `<div class="ho-hint">${esc(U.hint)}</div>` : ''}
+        ${last ? `<div class="ho-last">直前：${esc(last.t)}</div>` : ''}
+      </div>
+      <div class="ho">
+        <div class="ho-lbl">次の番</div>
+        <div class="ho-name">${esc(p.name)} さん</div>
+        <div class="ho-pot">ポット<b class="num">${fmt(Engine.potTotal(g))}</b></div>
+      </div>
+      <div class="ho">
+        <button class="btn primary big" data-a="reveal">${esc(p.name)} さんが見る</button>
+        <button class="btn ghost wide" data-a="undo" ${S.history.length ? '' : 'disabled'}>↶ 直前の操作を取り消す</button>
+      </div>
+    </div>`;
+  }
+
+  /* ---------- sheets ---------- */
+  function sheetWrap(title, body) {
+    return `<div class="backdrop" data-a="closeSheet"></div>
+      <div class="sheet" role="dialog" aria-label="${esc(title)}">
+        <div class="sheet-h"><b>${esc(title)}</b><button class="ib sm" data-a="closeSheet" aria-label="閉じる">${IC.x}</button></div>
+        <div class="sheet-b">${body}</div></div>`;
+  }
+  function renderSheet() {
+    switch (U.sheet) {
+      case 'raise': return renderRaiseSheet();
+      case 'log': return renderLogSheet();
+      case 'menu': return renderMenuSheet();
+      case 'timer': return renderTimerSheet();
+      case 'players': return renderPlayersSheet();
+    }
+    return '';
+  }
+  function quickOpts(A) {
+    const h = S.game.hand, bb = A.bb, out = [];
+    if (h.currentBet <= bb) [[2.5, '2.5BB'], [3, '3BB'], [4, '4BB']].forEach(([m, l]) => out.push({ l, raw: m * bb }));
+    else [[2.5, '2.5倍'], [3, '3倍'], [4, '4倍']].forEach(([m, l]) => out.push({ l, raw: m * h.currentBet }));
+    [[0.5, 'ポット½'], [0.75, 'ポット¾'], [1, 'ポット']].forEach(([f, l]) => out.push({ l, raw: A.target + f * (A.pot + A.toCall) }));
+    return out.map(o => { const r = roundU(o.raw, A.unit); return Object.assign(o, { val: clamp(r, A.minTo, A.maxTo), below: r < A.minTo, over: r >= A.maxTo }); });
+  }
+  function defaultRaise(A) {
+    const h = S.game.hand;
+    let v;
+    if (h.street === 'preflop') v = h.currentBet <= A.bb ? 3 * A.bb : 3 * h.currentBet;
+    else v = A.isBet ? 0.5 * A.pot : 3 * h.currentBet;
+    return clamp(roundU(v, A.unit), A.minTo, A.maxTo);
+  }
+  const toPos = (v, A) => A.maxTo > A.minTo ? Math.round(Math.sqrt((v - A.minTo) / (A.maxTo - A.minTo)) * 1000) : 1000;
+  const fromPos = (pos, A) => pos >= 1000 ? A.maxTo : clamp(roundU(A.minTo + (A.maxTo - A.minTo) * Math.pow(pos / 1000, 2), A.unit), A.minTo, A.maxTo);
+  function renderRaiseSheet() {
+    const A = Engine.actionState(S.game);
+    const q = o => `<button class="q" data-a="rset" data-v="${o.val}" ${o.below ? 'disabled' : ''}>${o.l}<small class="num">${o.over ? 'All-in' : fmt(o.val)}</small></button>`;
+    return sheetWrap(A.isBet ? 'いくらベットする？' : 'いくらにレイズする？', `
+      <div class="amt">
+        <small>${A.isBet ? 'ベット額' : 'レイズ後の合計（タップで入力）'}</small>
+        <input id="rin" class="amt-in num" type="number" inputmode="numeric" aria-label="金額">
+        <div class="amt-sub" id="rsub"></div>
+      </div>
+      <div class="qgrid">${quickOpts(A).map(q).join('')}</div>
+      <div class="slider">
+        <button class="sbtn" data-a="rstep" data-d="-1" aria-label="${fmt(A.bb)} 減らす">−</button>
+        <input id="rs" type="range" min="0" max="1000" step="1" aria-label="金額スライダー" ${A.maxTo > A.minTo ? '' : 'disabled'}>
+        <button class="sbtn" data-a="rstep" data-d="1" aria-label="${fmt(A.bb)} 増やす">＋</button>
+      </div>
+      <button class="btn go" id="rok" data-a="rconfirm"></button>`);
+  }
+  function updateRaiseUI(src) {
+    const A = Engine.actionState(S.game);
+    U.raiseTo = clamp(U.raiseTo, A.minTo, A.maxTo);
+    const v = U.raiseTo, $ = id => document.getElementById(id);
+    if (!$('rok')) return;
+    if (src !== 'input') $('rin').value = v;
+    $('rsub').textContent = `${bbStr(v, A.bb)} BB ・ 最小 ${fmt(A.minTo)} ・ 残りスタック ${fmt(A.maxTo - v)}`;
+    $('rok').textContent = v >= A.maxTo ? `オールイン（${fmt(v)}）` : (A.isBet ? `${fmt(v)} をベット` : `${fmt(v)} にレイズ`);
+    const rs = $('rs');
+    if (src !== 'slider') rs.value = toPos(v, A);
+    rs.style.setProperty('--p', (rs.value / 10) + '%');
+    document.querySelectorAll('.q').forEach(b => b.classList.toggle('on', +b.dataset.v === v && !b.disabled));
+  }
+  function renderLogSheet() {
+    const g = S.game, groups = [];
+    let cur = null;
+    for (let k = g.log.length - 1; k >= 0; k--) {
+      const e = g.log[k];
+      if (!cur || cur.h !== e.h) { cur = { h: e.h, items: [] }; groups.push(cur); }
+      cur.items.push(e);
+    }
+    return sheetWrap('履歴（新しい順）', `
+      <button class="btn ghost wide" data-a="undo" ${S.history.length ? '' : 'disabled'}>↶ 直前の操作を取り消す</button>
+      <div class="log">${groups.map(gr => `<div class="lg"><div class="lg-h">ハンド #${gr.h}</div>${gr.items.map(e => `<div class="le k-${e.k}">${esc(e.t)}</div>`).join('')}</div>`).join('')}</div>`);
+  }
+  function trow(k, label) { return `<button class="trow" data-a="pref" data-k="${k}" role="switch" aria-checked="${!!S.prefs[k]}"><span>${label}</span><span class="toggle ${S.prefs[k] ? 'on' : ''}"></span></button>`; }
+  function renderMenuSheet() {
+    return sheetWrap('メニュー', `
+      <button class="mitem" data-a="sheet" data-v="log">履歴を見る<span>›</span></button>
+      <button class="mitem" data-a="sheet" data-v="timer">ブラインド・タイマー<span>›</span></button>
+      <button class="mitem" data-a="sheet" data-v="players">名前・スタック・リバイ<span>›</span></button>
+      <div class="box">
+        <span class="flabel">使い方</span>
+        <div class="seg"><button class="${S.prefs.mode === 'table' ? 'on' : ''}" data-a="prefMode" data-v="table">卓の中央に置く</button><button class="${S.prefs.mode === 'pass' ? 'on' : ''}" data-a="prefMode" data-v="pass">手番の人に回す</button></div>
+        ${trow('showStacks', '回すときも全員のスタックを見せる')}
+        ${trow('sound', 'ブラインドアップの音')}
+        ${trow('wake', '画面を消さない')}
+      </div>
+      <button class="btn danger wide" data-a="arm" data-k="endGame">${U.armed === 'endGame' ? 'もう一度タップで終了' : 'ゲームを終了する'}</button>`);
+  }
+  function renderTimerSheet() {
+    const T = S.timer, C = S.config, L = C.levels, i = T.levelIdx, nx = L[i + 1];
+    return sheetWrap('ブラインド・タイマー', `
+      <div class="clock">
+        <small>レベル ${i + 1}</small>
+        <span class="js-tmr num"></span>
+        <b class="num">${blindStr(L[i])}</b>
+        ${nx ? `<small>次は ${blindStr(nx)}</small>` : ''}
+      </div>
+      <div class="two">
+        <button class="btn primary" data-a="tmToggle" ${C.timerOn ? '' : 'disabled'}>${T.running ? '一時停止' : '再開'}</button>
+        <button class="btn ghost" data-a="lvStep" data-d="1" ${i < L.length - 1 ? '' : 'disabled'}>今すぐ上げる</button>
+      </div>
+      <div class="box">
+        <button class="trow" data-a="timerOn" role="switch" aria-checked="${C.timerOn}"><span>時間で自動的に上げる</span><span class="toggle ${C.timerOn ? 'on' : ''}"></span></button>
+        <div class="row2"><span class="flabel">1レベルの長さ</span><div class="stepper"><button data-a="tmMin" data-d="-1" aria-label="1分短く">−</button><b class="num">${C.levelMin}分</b><button data-a="tmMin" data-d="1" aria-label="1分長く">＋</button></div></div>
+      </div>
+      <details>
+        <summary>ブラインドを手動で変える</summary>
+        <div class="dbody">
+          <div class="grid3">
+            <div><label for="lvSb">SB</label><input class="inp num" id="lvSb" type="number" inputmode="numeric" value="${L[i].sb}"></div>
+            <div><label for="lvBb">BB</label><input class="inp num" id="lvBb" type="number" inputmode="numeric" value="${L[i].bb}"></div>
+            <div><label for="lvAnte">アンティ</label><input class="inp num" id="lvAnte" type="number" inputmode="numeric" value="${L[i].ante}"></div>
+          </div>
+          <button class="btn ghost wide" data-a="lvSave">この金額にする</button>
+          <p class="muted">一覧をタップするとそのレベルに移動します</p>
+          <div class="lvlist">${L.map((l, k) => `<button class="lvr ${k === i ? 'cur' : ''} ${k < i ? 'past' : ''}" data-a="lvJump" data-k="${k}"><span>Lv${k + 1}</span><b class="num">${fmt(l.sb)} / ${fmt(l.bb)}</b><em>${l.ante ? 'A' + fmt(l.ante) : ''}</em></button>`).join('')}</div>
+        </div>
+      </details>
+      <p class="muted">変更は次のハンドから適用されます。</p>`);
+  }
+  function renderPlayersSheet() {
+    const g = S.game, between = g.hand.phase === 'done';
+    return sheetWrap('名前・スタック・リバイ', `
+      <p class="muted">${between ? 'スタックの修正・リバイ・追加ができます。' : 'スタックの修正・リバイ・追加はハンドが終わってからできます。'}</p>
+      ${g.players.map((p, i) => `
+        <div class="prow ${p.sitOut ? 'away' : ''}">
+          <input class="inp" id="pn${i}" data-pname="${i}" value="${esc(p.name)}" maxlength="12" aria-label="${i + 1}人目の名前" autocomplete="off">
+          <input class="inp num" id="ps${i}" type="number" inputmode="numeric" data-pstack="${i}" value="${p.stack}" ${between ? '' : 'disabled'} aria-label="${esc(p.name)} のスタック">
+          <div class="seg"><button class="${p.sitOut ? '' : 'on'}" data-a="sitout" data-i="${i}" data-v="0">参加</button><button class="${p.sitOut ? 'on' : ''}" data-a="sitout" data-i="${i}" data-v="1">休み</button></div>
+          <button class="btn ghost" data-a="rebuy" data-i="${i}" ${between ? '' : 'disabled'}>リバイ +${fmt(S.config.stack)}</button>
+        </div>`).join('')}
+      <button class="btn ghost wide" data-a="addPlayer" ${between && g.players.length < 10 ? '' : 'disabled'}>＋ プレイヤーを追加</button>`);
+  }
+
+  /* =================== EVENTS =================== */
+  document.addEventListener('click', e => {
+    const el = e.target.closest('[data-a]');
+    if (!el || el.disabled) return;
+    ensureAudio();
+    const a = el.dataset.a, d = el.dataset, st = S.setup;
+    switch (a) {
+      /* setup */
+      case 'np': st.n = clamp(st.n + (+d.d), 2, 10); if (st.dealer >= st.n) st.dealer = 0; save(); render(); break;
+      case 'setNum': st[d.k] = +d.v; save(); render(); break;
+      case 'setBlinds': { const [sb, bb] = d.v.split('/').map(Number); st.sb = sb; st.bb = bb; if (st.anteType === 'bb' && st.ante > 0) st.ante = bb; save(); render(); break; }
+      case 'setTimer': { const v = +d.v; st.timerOn = v > 0; if (v > 0) st.levelMin = v; save(); render(); break; }
+      case 'set': {
+        let v = d.v;
+        if (d.k === 'pace') v = +v;
+        st[d.k] = v;
+        if (d.k === 'anteType' && v === 'bb' && !st.ante) st.ante = st.bb;
+        save(); render(); break;
+      }
+      case 'start': startGame(); break;
+
+      /* betting */
+      case 'fold': {
+        const A = Engine.actionState(S.game);
+        if (A.toCall === 0 && !U.foldArm) {
+          U.foldArm = true; render(); toast('チェックできます。それでも降りるならもう一度 Fold');
+          clearTimeout(U.foldT); U.foldT = setTimeout(() => { if (U.foldArm) { U.foldArm = false; render(); } }, 2500);
+          break;
+        }
+        act('fold'); break;
+      }
+      case 'check': act('check'); break;
+      case 'call': act('call'); break;
+      case 'allin': act('allin'); break;
+      case 'openRaise': {
+        const A = Engine.actionState(S.game);
+        if (!A.raiseOK) break;
+        U.raiseTo = defaultRaise(A); U.sheet = 'raise'; render(); break;
+      }
+      case 'rset': U.raiseTo = +d.v; updateRaiseUI(); vib(8); break;
+      case 'rstep': { const A = Engine.actionState(S.game); U.raiseTo = clamp(roundU(U.raiseTo + (+d.d) * A.bb, A.unit), A.minTo, A.maxTo); updateRaiseUI(); break; }
+      case 'rconfirm': {
+        const A = Engine.actionState(S.game), v = clamp(U.raiseTo, A.minTo, A.maxTo);
+        U.sheet = null;
+        act(v >= A.maxTo ? 'allin' : (A.isBet ? 'bet' : 'raise'), v); break;
+      }
+      case 'reveal': U.handoff = false; vib(10); render(); window.scrollTo(0, 0); break;
+
+      /* showdown & hands */
+      case 'sdSel': {
+        const h = S.game.hand, k = +d.k, i = +d.i, sel = h.sel[k];
+        const wasEmpty = sel.length === 0, at = sel.indexOf(i);
+        if (at >= 0) sel.splice(at, 1); else sel.push(i);
+        // a main-pot winner who is also in a side pot holds the best hand there too
+        if (wasEmpty && at < 0) h.pots.forEach((pt, j) => { if (j > k && !h.sel[j].length && pt.eligible.includes(i)) h.sel[j] = [i]; });
+        vib(8); save(); render(); break;
+      }
+      case 'sdConfirm': vib(20); commit(g => Engine.distribute(g)); break;
+      case 'nextHand': nextHand(); break;
+      case 'rebuy': {
+        const i = +d.i;
+        commit(g => { g.players[i].stack += S.config.stack; Engine.addLog(g, `${g.players[i].name} がリバイ +${fmt(S.config.stack)}`, 'sys'); }, { noHandoff: true });
+        toast(`${S.game.players[i].name} がリバイしました`); break;
+      }
+      case 'sitout': {
+        const i = +d.i, v = d.v === '1';
+        if (S.game.players[i].sitOut === v) break;
+        commit(g => { const p = g.players[i]; p.sitOut = v; Engine.addLog(g, `${p.name} が${v ? '休み' : '参加'}（次のハンドから）`, 'sys'); }, { noHandoff: true, keepHint: true });
+        break;
+      }
+      case 'addPlayer': commit(g => {
+        if (g.players.length >= 10) return false;
+        const p = Engine.newPlayer(`Player ${g.players.length + 1}`, S.config.stack);
+        g.players.push(p);
+        Engine.addLog(g, `${p.name} が参加（${fmt(S.config.stack)}）`, 'sys');
+      }, { noHandoff: true }); break;
+
+      /* chrome */
+      case 'undo': undo(); break;
+      case 'sheet': U.sheet = d.v; U.armed = null; render(); break;
+      case 'closeSheet': U.sheet = null; render(); break;
+      case 'arm': {
+        if (U.armed === d.k) { U.armed = null; if (d.k === 'endGame') endGame(); }
+        else { U.armed = d.k; render(); clearTimeout(U.armT); U.armT = setTimeout(() => { if (U.armed) { U.armed = null; render(); } }, 3000); }
+        break;
+      }
+      case 'pref': S.prefs[d.k] = !S.prefs[d.k]; if (d.k === 'wake') { if (S.prefs.wake) requestWake(); else releaseWake(); } save(); render(); break;
+      case 'prefMode': S.prefs.mode = d.v; U.handoff = false; save(); render(); break;
+
+      /* timer */
+      case 'tmToggle': {
+        const T = S.timer;
+        if (T.running) { T.remainingMs = Math.max(0, T.endsAt - Date.now()); T.running = false; }
+        else { T.endsAt = Date.now() + T.remainingMs; T.running = true; }
+        save(); render(); break;
+      }
+      case 'timerOn': {
+        const C = S.config, T = S.timer;
+        C.timerOn = !C.timerOn;
+        if (C.timerOn) { T.running = true; T.endsAt = Date.now() + T.remainingMs; }
+        else { if (T.running) T.remainingMs = Math.max(0, T.endsAt - Date.now()); T.running = false; }
+        save(); render(); break;
+      }
+      case 'tmMin': {
+        const C = S.config, T = S.timer, nv = clamp(C.levelMin + (+d.d), 1, 120), diff = (nv - C.levelMin) * 60000;
+        C.levelMin = nv;
+        if (T.running) T.endsAt = Math.max(Date.now() + 1000, T.endsAt + diff); else T.remainingMs = Math.max(1000, T.remainingMs + diff);
+        save(); render(); break;
+      }
+      case 'lvStep': setLevel(S.timer.levelIdx + (+d.d)); break;
+      case 'lvJump': setLevel(+d.k); break;
+      case 'lvSave': {
+        const sb = parseInt(document.getElementById('lvSb').value, 10), bb = parseInt(document.getElementById('lvBb').value, 10), an = parseInt(document.getElementById('lvAnte').value, 10) || 0;
+        if (!(sb >= 1) || !(bb >= sb) || an < 0) { toast('SBは1以上、BBはSB以上にしてください'); break; }
+        const C = S.config, i = S.timer.levelIdx;
+        C.levels.splice(i, C.levels.length - i, ...Engine.buildLevels(sb, bb, an, C.pace, C.levels.length - i));
+        toast(`${fmt(sb)} / ${fmt(bb)} に変更しました（次のハンドから）`);
+        save(); render(); break;
+      }
+    }
+  });
+
+  document.addEventListener('input', e => {
+    const t = e.target;
+    if (t.id === 'rs') { const A = Engine.actionState(S.game); U.raiseTo = fromPos(+t.value, A); updateRaiseUI('slider'); return; }
+    if (t.id === 'rin') { const v = parseInt(t.value, 10); if (!isNaN(v)) { const A = Engine.actionState(S.game); U.raiseTo = clamp(v, A.minTo, A.maxTo); updateRaiseUI('input'); } return; }
+    if (t.dataset.pname !== undefined) { const p = S.game.players[+t.dataset.pname]; if (p && t.value.trim()) { p.name = t.value.slice(0, 12); save(); } return; }
+    if (t.dataset.bind) {
+      const k = t.dataset.bind, st = S.setup;
+      if (k === 'name') st.names[+t.dataset.i] = t.value;
+      else { const v = parseInt(t.value, 10); st[k] = isNaN(v) ? 0 : Math.max(0, v); }
+      save();
+    }
+  });
+  document.addEventListener('change', e => {
+    const t = e.target;
+    if (t.id === 'rin') { t.value = U.raiseTo; return; }
+    if (t.dataset.pname !== undefined) { const i = +t.dataset.pname; if (!t.value.trim()) t.value = S.game.players[i].name; return; }
+    if (t.dataset.pstack !== undefined) {
+      const i = +t.dataset.pstack, v = parseInt(t.value, 10), old = S.game.players[i].stack;
+      if (isNaN(v) || v < 0 || v === old) { t.value = old; return; }
+      commit(g => { g.players[i].stack = v; Engine.addLog(g, `${g.players[i].name} のスタックを修正 ${fmt(old)} → ${fmt(v)}`, 'sys'); }, { noHandoff: true, noRender: true });
+    }
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && U.sheet) { U.sheet = null; render(); } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { requestWake(); tick(); } });
+
+  load();
+  render();
+  setInterval(tick, 500);
+  if (S.screen === 'game') requestWake();
+})();
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
+</body>
+</html>
