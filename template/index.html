@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f4f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121614" media="(prefers-color-scheme: dark)">
+<title>マイアプリ</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="マイアプリ">
+<style>
+:root{color-scheme:light dark;--bg:#f4f4f1;--card:#fff;--ink:#1c2621;--sub:#66706a;--line:#e2e5df;--ok:#2b7a55}
+@media (prefers-color-scheme:dark){:root{--bg:#121614;--card:#1b211e;--ink:#e9eeea;--sub:#98a39c;--line:#2a322e;--ok:#6fbd95}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0 auto;max-width:520px;padding:calc(28px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
+h1{font-size:26px;line-height:1.3;margin:0 4px 16px}
+ul{list-style:none;margin:0;padding:0;background:var(--card);border-radius:16px;overflow:hidden}
+li+li{border-top:1px solid var(--line)}
+a{display:grid;grid-template-columns:56px 1fr;column-gap:14px;align-content:center;padding:12px 16px;min-height:80px;color:inherit;text-decoration:none}
+a:active{background:var(--line)}a:focus-visible{outline:2px solid var(--ok);outline-offset:-2px}
+img{grid-row:1/3;border-radius:13px;display:block}
+.n{font-weight:600;align-self:end}.s{font-size:13px;color:var(--sub);align-self:start}.s.ok{color:var(--ok)}
+.tip{margin:20px 4px 0;font-size:14px;color:var(--sub)}
+@media (display-mode:standalone){.tip{display:none}}
+</style>
+</head>
+<body>
+<h1>マイアプリ</h1>
+<ul>
+__ROWS__
+</ul>
+<p class="tip">ホーム画面に追加すると、アプリのように開けます。iPhoneはSafariの共有ボタンから「ホーム画面に追加」、AndroidはChromeのメニューから「ホーム画面に追加」を選びます。</p>
+<script>
+(function(){
+  if(!('serviceWorker' in navigator))return;
+  var sw=navigator.serviceWorker;
+  sw.register('/sw.js').catch(function(){});
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
+  // 一覧を開くだけで、全アプリをオフライン用に保存する
+  document.querySelectorAll('[data-app]').forEach(function(a){
+    var id=a.dataset.app,s=a.querySelector('.s'),scope='/'+id+'/';
+    function show(ok){s.textContent=ok?'オフラインで使えます':'保存しています…';s.className=ok?'s ok':'s'}
+    function watch(r){
+      if(r.active){show(true);return}
+      show(false);var w=r.installing||r.waiting;
+      if(w)w.addEventListener('statechange',function(){if(w.state==='activated')show(true);else if(w.state==='redundant')s.textContent='保存できませんでした。電波のある所で開き直してください'});
+    }
+    sw.register(scope+'sw.js',{scope:scope}).then(function(r){watch(r);r.update().catch(function(){})}).catch(function(){
+      sw.getRegistration(scope).then(function(r){if(r&&r.active)show(true);else s.textContent='電波のある所で一度開いてください'});
+    });
+  });
+})();
+</script>
+</body>
+</html>

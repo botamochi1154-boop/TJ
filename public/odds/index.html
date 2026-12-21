@@ -1,0 +1,1248 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c1411">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
+<title>ポットオッズ練習</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ポットオッズ">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+/* 夜のポーカーテーブル：黒に近い深緑の地に、カードだけが白く浮かぶ。1カラム最大520px。練習と実戦は下のタブ。練習は開いたらすぐ問題、1問の中で①②③を順に答える */
+:root{
+  --bg:#0c1411;--bg-hi:#16271f;--surface:#121c18;--surface2:#19251f;--surface3:#23322b;--raised:#2a3a33;
+  --ink:#e8eee9;--sub:#8d9d94;--faint:#5e6e66;--line:#1f2d27;--tabbg:rgba(12,20,17,.88);
+  --ok:#56b987;--ok-ink:#06140d;--ok-soft:rgba(86,185,135,.16);
+  --ng:#e46a5f;--ng-soft:rgba(228,106,95,.16);
+  --fold:#6f7d76;
+  --accent:#d4b26a;--accent-ink:#1a1406;--accent-soft:rgba(212,178,106,.16);
+  --btn:#e8eee9;--btn-ink:#0c1411;
+  --felt:#13301f;--felt-hi:#1d4430;--felt-edge:#2a5340;--felt-ink:#d3e3d9;
+  --card:#f5f2ea;--card-ink:#1b1e1c;--card-red:#c3362c;--card-b:#1d5cb0;--card-g:#1f7a47;--card-sh:rgba(0,0,0,.55);
+  --sr:#ef7d72;--sb:#76a8ee;--sg:#62c28f;
+  --paper:#e3e6df;--paper-ink:#2b2b2b;--paper-sub:#5b6270;
+  --d5:#e0ad4c;--d4:#ad8a40;--d3:#856e36;--d2:#62562e;--d1:#3d3a25;
+  --d5t:#1d1607;--d4t:#130e04;--d3t:#f6ecd6;--d2t:#efe4c9;--d1t:#d9cdb0;
+  --gfold:#17221d;--gfold-t:#56665e;
+  --f-body:"Zen Kaku Gothic New",-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;
+  --f-num:"Barlow Condensed","Zen Kaku Gothic New",-apple-system,"Hiragino Sans",sans-serif;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme:light){
+  :root:not([data-theme="dark"]){
+    --bg:#edf1ed;--bg-hi:#fafcf9;--surface:#ffffff;--surface2:#e6ebe6;--surface3:#d7ded8;--raised:#ffffff;
+    --ink:#13201a;--sub:#5d6d64;--faint:#97a59d;--line:#dde4de;--tabbg:rgba(237,241,237,.9);
+    --ok:#1f8656;--ok-ink:#ffffff;--ok-soft:rgba(31,134,86,.12);
+    --ng:#c4433a;--ng-soft:rgba(196,67,58,.1);
+    --fold:#7a8780;
+    --accent:#9a7426;--accent-ink:#ffffff;--accent-soft:rgba(154,116,38,.12);
+    --btn:#13201a;--btn-ink:#ffffff;
+    --felt:#24533d;--felt-hi:#2f6a4f;--felt-edge:#3d7a5e;--felt-ink:#e6f0ea;
+    --card:#ffffff;--card-ink:#1b1e1c;--card-red:#c3362c;--card-b:#1d5cb0;--card-g:#1f7a47;--card-sh:rgba(19,32,26,.22);
+    --sr:#c3362c;--sb:#1d5cb0;--sg:#1f7a47;
+    --paper:#eceee9;--paper-ink:#2b2b2b;--paper-sub:#5b6270;
+    --d5:#d39a35;--d4:#deb367;--d3:#e7c790;--d2:#eed9b2;--d1:#f5e9d3;
+    --d5t:#231805;--d4t:#2a1d06;--d3t:#33240a;--d2t:#3a2a0c;--d1t:#3a2a0c;
+    --gfold:#e8ede8;--gfold-t:#a1aea6;
+    color-scheme:light;
+  }
+}
+:root[data-theme="light"]{
+  --bg:#edf1ed;--bg-hi:#fafcf9;--surface:#ffffff;--surface2:#e6ebe6;--surface3:#d7ded8;--raised:#ffffff;
+  --ink:#13201a;--sub:#5d6d64;--faint:#97a59d;--line:#dde4de;--tabbg:rgba(237,241,237,.9);
+  --ok:#1f8656;--ok-ink:#ffffff;--ok-soft:rgba(31,134,86,.12);
+  --ng:#c4433a;--ng-soft:rgba(196,67,58,.1);
+  --fold:#7a8780;
+  --accent:#9a7426;--accent-ink:#ffffff;--accent-soft:rgba(154,116,38,.12);
+  --btn:#13201a;--btn-ink:#ffffff;
+  --felt:#24533d;--felt-hi:#2f6a4f;--felt-edge:#3d7a5e;--felt-ink:#e6f0ea;
+  --card:#ffffff;--card-ink:#1b1e1c;--card-red:#c3362c;--card-b:#1d5cb0;--card-g:#1f7a47;--card-sh:rgba(19,32,26,.22);
+  --sr:#c3362c;--sb:#1d5cb0;--sg:#1f7a47;
+  --paper:#eceee9;--paper-ink:#2b2b2b;--paper-sub:#5b6270;
+  --d5:#d39a35;--d4:#deb367;--d3:#e7c790;--d2:#eed9b2;--d1:#f5e9d3;
+  --d5t:#231805;--d4t:#2a1d06;--d3t:#33240a;--d2t:#3a2a0c;--d1t:#3a2a0c;
+  --gfold:#e8ede8;--gfold-t:#a1aea6;
+  color-scheme:light;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{height:100%;-webkit-text-size-adjust:100%}
+body{height:100%;margin:0 auto;max-width:520px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  background:var(--bg) radial-gradient(140% 60% at 50% -12%,var(--bg-hi),transparent 72%) no-repeat;color:var(--ink);
+  font:400 15px/1.65 var(--f-body);font-feature-settings:"palt";touch-action:manipulation;-webkit-user-select:none;user-select:none}
+input{-webkit-user-select:text;user-select:text}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appearance:none}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{cursor:default}
+[hidden]{display:none!important}
+svg{stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tnum{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+h2,h3,h4{text-wrap:balance}
+
+#app{min-height:100%;display:flex;flex-direction:column}
+#view{flex:1;display:flex;flex-direction:column}
+body.tabs #view{padding-bottom:84px}
+
+/* 上のバー */
+.top{display:flex;align-items:center;gap:10px;padding-block:14px 4px}
+.top h1{margin:0;font-size:17px;font-weight:700;letter-spacing:.04em;display:flex;align-items:center;gap:8px}
+.top h1 svg{width:22px;height:22px;color:var(--accent)}
+.iconbtn{margin-left:auto;flex:none;width:40px;height:40px;border:0;border-radius:12px;background:var(--surface);color:var(--sub);display:grid;place-items:center}
+.iconbtn svg{width:20px;height:20px}
+
+/* ボタン */
+.btn1,.btn2{min-height:52px;border:0;border-radius:14px;font-weight:700;font-size:16px;padding:0 20px;transition:transform .12s}
+.btn1{background:var(--btn);color:var(--btn-ink)}
+.btn2{background:var(--surface2);color:var(--ink)}
+.btn1:disabled{opacity:.45}
+.wide{width:100%}
+.btn1:active,.btn2:active,.ans button:active,.tb:active,.db:active,.drill:active,.oc:active,.opt5 button:active{transform:scale(.97)}
+
+/* セグメント */
+.seg{display:flex;background:var(--surface2);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;min-height:36px;border:0;border-radius:9px;background:transparent;color:var(--sub);font-weight:700;font-size:13px;padding:0 4px;font-variant-numeric:tabular-nums}
+.seg button.on{background:var(--raised);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.seg button:disabled{opacity:.3}
+.lbl{font-size:12px;color:var(--sub);margin:18px 0 8px;letter-spacing:.04em}
+.lbl:first-child{margin-top:4px}
+
+/* カード */
+.spot{display:flex;justify-content:center;align-items:flex-end;flex-wrap:wrap;gap:10px 16px}
+.grp{display:flex;flex-direction:column;align-items:center;gap:6px}
+.grp small{font-size:11px;color:var(--sub);letter-spacing:.06em}
+.cards{display:flex;gap:6px;justify-content:center}
+.pcard{--w:56px;position:relative;flex:none;width:var(--w);height:calc(var(--w)*1.4);border-radius:calc(var(--w)*.13);background:var(--card);color:var(--card-ink);
+  font-family:var(--f-num);font-weight:700;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06),0 2px 2px var(--card-sh),0 12px 22px -8px var(--card-sh)}
+.pcard .ci{position:absolute;left:calc(var(--w)*.1);top:calc(var(--w)*.06);display:flex;flex-direction:column;align-items:center;line-height:1}
+.pcard .ci b{font-size:calc(var(--w)*.44);font-weight:700;letter-spacing:-.03em}
+.pcard .ci i{font-style:normal;font-size:calc(var(--w)*.27);margin-top:2px}
+.pcard .cp{position:absolute;right:calc(var(--w)*.09);bottom:calc(var(--w)*.05);font-size:calc(var(--w)*.52);line-height:1}
+.pcard.lg{--w:70px}.pcard.md{--w:48px}.pcard.sm{--w:32px}
+.pcard.sm .cp{display:none}
+.pcard.sm .ci{left:0;right:0;top:50%;transform:translateY(-50%)}
+.pcard.sm .ci b{font-size:15px}.pcard.sm .ci i{font-size:12px;margin-top:1px}
+.pcard.s1,.pcard.s2{color:var(--card-red)}
+body.four .pcard.s2{color:var(--card-b)}body.four .pcard.s3{color:var(--card-g)}
+.pcard.dup{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--accent)}
+.deal .pcard{animation:deal .44s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*70ms)}
+@keyframes deal{from{opacity:0;transform:translateY(-20px) rotate(-5deg) scale(.94)}}
+
+/* ポットとベット */
+.potrow{display:flex;justify-content:center;align-items:center;gap:14px}
+.stat{text-align:center;min-width:0}
+.stat small{display:block;font-size:11px;color:var(--sub);letter-spacing:.06em}
+.stat b{display:block;font-size:32px;font-weight:600;line-height:1.1}
+.potrow .pl{font-size:22px;color:var(--faint)}
+
+/* 回答ボタン */
+.ans{display:flex;gap:10px}
+.ans button{flex:1;min-height:60px;border:0;border-radius:16px;background:var(--surface2);color:var(--ink);font-size:17px;font-weight:700;transition:transform .12s,background-color .2s,opacity .2s}
+.ans button.ok,.opt5 button.ok{background:var(--ok);color:var(--ok-ink)}
+.ans button.bad,.opt5 button.bad{background:var(--ng-soft);color:var(--ng);box-shadow:inset 0 0 0 2px var(--ng)}
+.ans button.ng,.opt5 button.ng{opacity:.3}
+.opt5{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.opt5 button{min-height:64px;border:0;border-radius:16px;background:var(--surface2);display:flex;align-items:baseline;justify-content:center;gap:1px;padding:16px 0 0;transition:transform .12s}
+.opt5 b{font-size:28px;font-weight:600;line-height:1}
+.opt5 small{font-size:13px;color:var(--sub)}
+.opt5 .ok small{color:inherit}
+.shake{animation:shake .45s}
+@keyframes shake{15%,85%{transform:translateX(-2px)}30%,70%{transform:translateX(5px)}45%{transform:translateX(-6px)}58%{transform:translateX(6px)}}
+
+/* 当たりを数える */
+.og{display:grid;grid-template-columns:22px repeat(13,minmax(0,1fr));gap:3px}
+.og .oh{border:0;background:none;padding:2px 0;border-radius:6px;color:var(--sub);font:600 13px var(--f-num);text-align:center}
+.og .os{border:0;background:none;padding:0;font-size:15px;color:var(--ink)}
+.og .os.s1,.og .os.s2{color:var(--sr)}
+body.four .og .os.s2{color:var(--sb)}body.four .og .os.s3{color:var(--sg)}
+.oc{height:38px;border:0;border-radius:7px;background:var(--surface2);color:var(--ink);font:700 15px var(--f-num);padding:0;transition:transform .12s,background-color .15s}
+.oc.s1,.oc.s2{color:var(--sr)}
+body.four .oc.s2{color:var(--sb)}body.four .oc.s3{color:var(--sg)}
+.oc.gone{background:transparent;box-shadow:inset 0 0 0 1px var(--line);color:transparent}
+.oc.on{background:var(--card);color:var(--card-ink);transform:translateY(-2px);box-shadow:0 4px 10px -3px var(--card-sh)}
+.oc.on.s1,.oc.on.s2{color:var(--card-red)}
+body.four .oc.on.s2{color:var(--card-b)}body.four .oc.on.s3{color:var(--card-g)}
+.oc.hit{background:var(--ok);color:var(--ok-ink)}
+.oc.miss{background:transparent;color:var(--ok);outline:2px dashed var(--ok);outline-offset:-2px}
+.oc.extra{background:var(--ng-soft);color:var(--ng);text-decoration:line-through}
+.ocnt{text-align:center;font-size:13px;color:var(--sub);margin:0}
+.ocnt b{font-size:18px;color:var(--ink);margin:0 2px}
+.olg{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--sub);margin:0}
+.olg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.olg .k1{background:var(--ok)}.olg .k2{outline:2px dashed var(--ok);outline-offset:-2px}.olg .k3{background:var(--ng-soft);box-shadow:inset 0 0 0 1px var(--ng)}
+
+/* 確率バー */
+.pbar{margin:4px 0 0}
+.pb-track{position:relative;height:32px;border-radius:9px;background:var(--surface3);margin-top:24px}
+.pb-giri{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,var(--ok-soft) 0 4px,transparent 4px 8px)}
+.pb-fill{position:absolute;left:0;top:0;bottom:0;width:var(--w);border-radius:9px;background:var(--fold);animation:grow .75s cubic-bezier(.2,.8,.2,1)}
+.pb-fill.call{background:var(--ok)}
+.pb-fill span{position:absolute;top:50%;transform:translateY(-50%);white-space:nowrap;font-size:12px;font-weight:700}
+.pb-fill span b{font:600 18px var(--f-num)}
+.pb-fill span.in{right:9px;color:var(--ok-ink)}
+.pb-fill.fold span.in{color:#fff}
+.pb-fill span.out{left:calc(100% + 8px);color:var(--ink)}
+.pb-need{position:absolute;left:var(--x);top:-6px;bottom:-6px;width:2px;margin-left:-1px;background:var(--ink);border-radius:2px}
+.pb-need span{position:absolute;bottom:calc(100% + 2px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:700}
+.pb-need span.r{left:auto;right:-1px;transform:none}
+.pb-need span.l{left:-1px;transform:none}
+.pb-need span b{font:600 16px var(--f-num)}
+.pb-ticks{position:relative;height:16px;margin-top:6px}
+.pb-ticks span{position:absolute;transform:translateX(-50%);font:500 11px var(--f-num);color:var(--faint)}
+.pb-ticks span:first-child{transform:none}.pb-ticks span:last-child{transform:translateX(-100%)}
+.pbar.live .pb-fill{animation:none;transition:width .35s cubic-bezier(.2,.8,.2,1),background-color .2s}
+.pbar.live .pb-need{transition:left .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes grow{from{width:0}}
+
+/* 階段 */
+.stairs{display:grid;grid-template-columns:92px repeat(5,minmax(0,1fr));gap:3px;margin:8px 0 6px}
+.stairs .sh{text-align:center;font-size:11px;color:var(--sub);line-height:1.25;padding:0 0 4px}
+.stairs .sh b{display:block;font:600 15px var(--f-num);color:var(--ink)}
+.stairs .sn{display:flex;flex-direction:column;justify-content:center;min-width:0;padding-right:2px}
+.stairs .sn b{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.3;white-space:nowrap}
+.stairs .sn span em{font:600 13px var(--f-num);font-style:normal;color:var(--sub);margin-right:2px}
+.stairs .sn .sw{flex:none;width:10px;height:10px;border-radius:3px}
+.stairs .sn span{font-size:11px;font-weight:700;color:var(--ok);white-space:nowrap}
+.stairs .sn span.no{color:var(--sub)}
+.stairs .sc{min-height:38px;border-radius:6px;background:var(--gfold)}
+.stairs .sc.on{background:var(--ok)}
+.stairs .sc.giri{background:repeating-linear-gradient(135deg,rgba(255,255,255,.28) 0 4px,transparent 4px 8px),var(--ok)}
+.stairs .sc.sel{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--ink);position:relative;z-index:1}
+
+/* 覚えること */
+.memo{background:var(--surface);border-radius:18px;padding:14px 16px 10px;margin:12px 0 0}
+.memo .ey{font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--accent);margin:0}
+.memo ol{list-style:none;margin:6px 0 0;padding:0}
+.memo li{display:flex;align-items:baseline;gap:10px;padding:8px 0;font-size:13px;line-height:1.55;color:var(--sub)}
+.memo li+li{box-shadow:inset 0 1px 0 var(--line)}
+.memo li b{flex:none;width:7.2em;color:var(--ink);font-size:14px}
+.memo .link{border:0;background:none;padding:6px 0 2px;color:var(--accent);font-size:13px;font-weight:700}
+
+/* 結果パネル（シート） */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s;z-index:60}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:50%;bottom:0;width:100%;max-width:520px;transform:translate(-50%,105%);visibility:hidden;
+  transition:transform .34s cubic-bezier(.2,.85,.25,1),visibility 0s .34s;z-index:70;background:var(--surface);border-radius:22px 22px 0 0;
+  box-shadow:0 -12px 40px rgba(0,0,0,.35);max-height:calc(100% - 48px - env(safe-area-inset-top,0px));display:flex;flex-direction:column}
+.sheet.on{transform:translate(-50%,0);visibility:visible;transition:transform .34s cubic-bezier(.2,.85,.25,1)}
+.sheet.is-ok{background:linear-gradient(var(--ok-soft),var(--ok-soft)),var(--surface)}
+.sheet.is-ng{background:linear-gradient(var(--ng-soft),var(--ng-soft)),var(--surface)}
+.sh-in{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:18px max(18px,env(safe-area-inset-right,0px)) 6px max(18px,env(safe-area-inset-left,0px))}
+.sh-foot{flex:none;display:flex;gap:10px;padding:10px max(18px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px))}
+.sh-foot:empty{display:none}
+.sh-foot .btn1{flex:1}
+.sh-foot .btn2{flex:none;min-width:7.5em}
+.sh-hd{display:flex;align-items:center;gap:10px}
+.sh-ic{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center}
+.sh-ic svg{width:20px;height:20px;stroke-width:2.6}
+.is-ok .sh-ic{background:var(--ok);color:var(--ok-ink)}.is-ng .sh-ic{background:var(--ng);color:#fff}
+.sh-tt{font-size:21px;font-weight:700}
+.is-ok .sh-tt{color:var(--ok)}.is-ng .sh-tt{color:var(--ng)}
+.sh-ans{margin-left:auto;font-weight:700;font-size:15px;text-align:right}
+.sh-line{font-size:15px;line-height:1.65;margin:12px 0 0}
+.sh-line b{font:600 19px var(--f-num);margin:0 1px}
+.sh-sub{font-size:13px;color:var(--sub);margin:6px 0 0;line-height:1.65}
+.sh-detail{margin-top:18px;padding-top:4px;border-top:1px solid var(--line)}
+.sh-bar{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.sh-bar h3{margin:0;font-size:17px}
+.nchip{display:inline-block;padding:0 9px;border-radius:7px;background:var(--surface3);font:600 17px/1.5 var(--f-num)}
+.dchip{display:inline-block;padding:0 9px;border-radius:7px;font-size:13px;font-weight:700;line-height:1.8}
+
+/* 解説 */
+.sh-detail h4,.card h4{font-size:15px;margin:20px 0 8px}
+.card h4:first-child{margin-top:0}
+.easy p{margin:0 0 8px;font-size:15px;line-height:1.8}
+.note{font-size:13px;color:var(--sub);line-height:1.75;margin:0 0 10px}
+.term{font-size:12px;color:var(--sub);border-left:2px solid var(--surface3);padding-left:10px;margin:10px 0 0;line-height:1.6}
+.rule{background:var(--surface3);border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.65;margin:0 0 10px}
+.rule b{color:var(--accent);margin-right:6px}
+.rows{background:var(--surface2);border-radius:12px;margin:8px 0}
+.mr{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;padding:9px 12px}
+.mr+.mr{box-shadow:inset 0 1px 0 var(--line)}
+.ml{font-size:13px;color:var(--sub);line-height:1.4}
+.ml small{display:block;font-size:11px}
+.mv{margin-left:auto;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mv b{font:600 21px var(--f-num);margin:0 2px}
+.mv b.pos{color:var(--ok)}.mv b.neg{color:var(--ng)}
+.bxt{font-size:14px;line-height:1.7;margin:4px 0 8px}
+.rul{display:flex;gap:4px;margin:6px 0}
+.rl{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 0;border-radius:9px}
+.rl b{width:100%;max-width:50px;height:32px;border-radius:7px;display:grid;place-items:center;font:600 15px var(--f-num);background:var(--surface3);box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.rl small{font-size:10px;color:var(--sub);white-space:nowrap}
+.rl.me{background:var(--surface3)}
+.rl.me small{color:var(--ink);font-weight:700}
+.outs{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 8px}
+.cmp{display:flex;align-items:flex-end;gap:6px;margin:6px 0 10px}
+.cm{flex:1;min-width:0;text-align:center}
+.cm small{display:flex;align-items:flex-end;justify-content:center;min-height:30px;font-size:11px;color:var(--sub);line-height:1.35;margin-bottom:4px}
+.cm b{display:block;border-radius:10px;padding:8px 2px;font:600 20px var(--f-num);background:var(--surface3)}
+.op{font-size:20px;font-weight:700;color:var(--sub);padding-bottom:8px}
+
+/* 実戦 */
+.res{background:var(--surface);border-radius:20px;padding:14px 16px 12px}
+.res-v{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px}
+.res-v .big{font-size:28px;font-weight:700;line-height:1.25}
+.res-v .big.call{color:var(--ok)}.res-v .big.fold{color:var(--sub)}
+.res-v .side{margin-left:auto;font-size:13px;color:var(--sub);white-space:nowrap}
+.res-v .side b{font:600 20px var(--f-num);color:var(--ink);margin:0 2px}
+.res-why{font-size:13px;color:var(--sub);line-height:1.6;margin:8px 0 0}
+.more{border:0;background:none;padding:6px 0 0;color:var(--accent);font-size:13px;font-weight:700}
+.tgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tb{min-height:54px;border:0;border-radius:12px;background:var(--surface);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2;padding:2px;transition:transform .12s}
+.tb b{font:700 18px var(--f-num)}
+.tb small{font-size:11px;color:var(--sub);white-space:nowrap}
+.tb.on{background:var(--btn);color:var(--btn-ink)}
+.tb.on small{color:inherit;opacity:.75}
+.dgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.db{min-height:56px;border:0;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.25;padding:4px;font-size:13px;font-weight:700;transition:transform .12s}
+.db small{font-size:11px;font-weight:600;opacity:.85}
+.db.plain{background:var(--surface);color:var(--ink)}
+.db.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.amt{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.amt label{display:block;font-size:12px;color:var(--sub);margin-bottom:4px}
+.amt input{width:100%;min-height:48px;border:0;border-radius:12px;background:var(--surface);color:var(--ink);font:600 22px var(--f-num);padding:0 12px}
+.stepper{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:10px}
+.stepper button{width:48px;height:44px;border:0;border-radius:12px;background:var(--surface);font-size:22px;font-weight:700}
+.stepper output{min-width:4em;text-align:center;font:700 24px var(--f-num)}
+.err{font-size:13px;color:var(--ng);margin:6px 0 0}
+
+/* 早見表 */
+.card{background:var(--surface);border-radius:18px;padding:16px;margin:0 0 12px}
+.grow{display:flex;align-items:center;gap:10px;padding:9px 0}
+.grow+.grow{box-shadow:inset 0 1px 0 var(--line)}
+.grow .gl{flex:none;width:7.4em;font-weight:700;font-size:14px}
+.grow .gm{font-size:13px;color:var(--sub)}
+.grow .gm b{font:600 17px var(--f-num);color:var(--ink);margin:0 2px}
+.grow .gn{margin-left:auto;white-space:nowrap;font-size:13px}
+.grow .gn b{font:600 22px var(--f-num)}
+.drow{padding:10px 0}
+.drow+.drow{box-shadow:inset 0 1px 0 var(--line)}
+.drow .dh{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
+.drow .dh b{font-size:14px}
+.drow .dh span{font-size:12px;color:var(--sub)}
+.drow .dex{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:var(--sub)}
+.terms{margin:0}
+.terms dt{font-weight:700;margin-top:12px}
+.terms dt:first-child{margin-top:0}
+.terms dd{margin:2px 0 0;font-size:13px;color:var(--sub);line-height:1.7}
+.credit{font-size:11px;color:var(--faint);margin:8px 0 0}
+
+/* 設定 */
+.setrow{margin:0 0 16px}
+.setrow .lbl{margin:0 0 8px}
+.setrow .note{margin:6px 0 0}
+.danger{width:100%;min-height:48px;border:0;border-radius:12px;background:var(--ng-soft);color:var(--ng);font-weight:700}
+
+/* タブバー */
+.tabbar{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:520px;display:flex;background:var(--tabbg);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 var(--line);
+  padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);z-index:40}
+.tabbar button{flex:1;height:60px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--faint);font-size:11px;font-weight:700}
+.tabbar button.on{color:var(--ink)}
+.tabbar svg{width:24px;height:24px}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+/* 練習 */
+.top-act{margin-left:auto;display:flex;gap:8px}
+.top-act .iconbtn{margin-left:0}
+.pstat{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;font-size:12px;color:var(--sub);margin:12px 2px 10px}
+.pstat b{font:600 18px var(--f-num);color:var(--ink);margin-right:3px}
+.pstat .rv b{color:var(--accent)}
+.qt{position:relative;border-radius:22px;padding:20px 12px 14px;background:radial-gradient(120% 90% at 50% 0%,var(--felt-hi),var(--felt));box-shadow:inset 0 0 0 3px var(--felt-edge),inset 0 10px 30px rgba(0,0,0,.35)}
+.qt .grp small{color:var(--felt-ink);opacity:.85}
+.qt-pot{display:flex;justify-content:center;align-items:baseline;flex-wrap:wrap;gap:2px 8px;margin-top:14px;color:var(--felt-ink);font-size:12px}
+.qt-pot b{font:600 26px var(--f-num);margin-left:4px;color:var(--felt-ink)}
+.qt-pot .pl{font-size:18px;opacity:.7}
+.qt-tag{position:absolute;left:12px;top:10px;font-size:11px;font-weight:700;color:var(--accent-ink);background:var(--accent);border-radius:999px;padding:0 8px;line-height:1.7}
+.step{background:var(--surface);border-radius:18px;padding:14px;margin-top:10px}
+.step.lock{background:transparent;box-shadow:inset 0 0 0 1px var(--line);padding:12px 14px}
+.st-h{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.step.lock .st-h{margin-bottom:0;opacity:.5}
+.step.solo .st-n{display:none}
+.qt.tagged{padding-top:36px}
+.st-n{flex:none;width:24px;height:24px;border-radius:50%;background:var(--surface3);color:var(--ink);display:grid;place-items:center;font:700 14px var(--f-num)}
+.step.cur .st-n{background:var(--accent);color:var(--accent-ink)}
+.step.ok .st-n{background:var(--ok);color:var(--ok-ink)}
+.step.ng .st-n{background:var(--ng);color:#fff}
+.st-h b{font-size:15px}
+.st-h small{margin-left:auto;font-size:12px;color:var(--sub);text-align:right}
+.opts{display:grid;gap:7px}
+.opts.n5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.opts.n6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.opts button{min-height:56px;border:0;border-radius:14px;background:var(--surface2);color:var(--ink);display:flex;align-items:baseline;justify-content:center;gap:1px;padding:15px 0 0;transition:transform .12s,background-color .2s,opacity .2s}
+.opts b{font-size:25px;font-weight:600;line-height:1}
+.opts small{font-size:12px;color:var(--sub)}
+.opts .ok{background:var(--ok);color:var(--ok-ink)}
+.opts .ok small{color:inherit}
+.opts .bad{background:var(--ng-soft);color:var(--ng);box-shadow:inset 0 0 0 2px var(--ng)}
+.opts .bad small{color:inherit}
+.opts .ng{opacity:.3}
+.opts button:active{transform:scale(.96)}
+.sres{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14px;line-height:1.65}
+.sres .mk{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;margin-top:2px}
+.sres .mk svg{width:13px;height:13px;stroke-width:3}
+.sres.ok .mk{background:var(--ok);color:var(--ok-ink)}
+.sres.ng .mk{background:var(--ng);color:#fff}
+.sres>div{flex:1;min-width:0}
+.sres b{font:600 19px var(--f-num);margin:0 1px}
+.sres .sub{display:block;font-size:12px;color:var(--sub);margin-top:2px;line-height:1.6}
+.pop{animation:pop .36s cubic-bezier(.2,.8,.2,1) both}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}}
+.step .outs{margin:10px 0 0 32px}
+.step .pbar{margin-top:6px}
+.why{margin-top:12px}
+.why .rows{margin:0}
+.qfoot{margin-top:4px}
+.qmore{padding:4px 2px 0}
+.nextbar{position:sticky;bottom:calc(68px + env(safe-area-inset-bottom,0px));padding-top:16px;margin-top:4px;background:linear-gradient(to bottom,transparent,var(--bg) 45%);z-index:5}
+/* 覚える */
+.lead{font-size:13px;color:var(--sub);line-height:1.75;margin:12px 2px 12px}
+.chap{background:var(--surface);border-radius:18px;padding:14px 14px 12px;margin-bottom:10px}
+.chap-h{display:flex;gap:12px;align-items:flex-start}
+.chap .cn{flex:none;width:30px;height:30px;border-radius:50%;background:var(--surface3);display:grid;place-items:center;font:700 16px var(--f-num)}
+.chap .cn.ok{background:var(--accent);color:var(--accent-ink)}
+.chap .ct{flex:1;min-width:0}
+.chap .ct b{display:block;font-size:15px;line-height:1.45}
+.chap .ct span{display:block;font-size:12px;color:var(--sub);line-height:1.6;margin-top:2px}
+.chap .ct small{display:block;font-size:11px;color:var(--faint);margin-top:4px}
+.chap-a{display:flex;gap:8px;margin-top:12px;padding-left:42px}
+.btn1.sm,.btn2.sm{flex:1;min-height:42px;font-size:14px;border-radius:12px;padding:0 12px}
+.back{display:inline-flex;align-items:center;gap:2px;border:0;background:none;color:var(--accent);font-weight:700;font-size:14px;padding:8px 0 4px}
+.back svg{width:18px;height:18px}
+.rd .k{font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--accent);margin:4px 0 0}
+.rd h2{font-size:24px;line-height:1.4;margin:6px 0 14px}
+.rd h3{font-size:16px;margin:24px 0 8px}
+.rd p{font-size:15px;line-height:1.85;margin:0 0 12px}
+.rd p.cap{font-size:12px;color:var(--sub);line-height:1.65}
+.rd ul{margin:0 0 12px;padding-left:20px}
+.rd li{font-size:14px;line-height:1.8;margin-bottom:2px}
+.rd .vis{background:var(--surface);border-radius:18px;padding:14px;margin:6px 0 14px}
+.rd .vis .cap{margin:10px 0 0}
+.rd .rows{background:var(--surface)}
+.rd-act{display:flex;flex-direction:column;gap:10px;margin:24px 0 12px}
+.exc{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.exc .pl{color:var(--faint);font-size:18px}
+.tickets{display:flex;gap:6px;justify-content:center;margin-top:10px}
+.tickets i{flex:1;max-width:50px;height:60px;border-radius:9px;background:var(--surface3);display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:700;color:var(--sub)}
+.tickets i.w{background:var(--ok);color:var(--ok-ink)}
+.qt .tickets i{background:rgba(0,0,0,.25);color:var(--felt-ink)}
+.qt .tickets i.w{background:var(--ok);color:var(--ok-ink)}
+.chipline{text-align:center;color:var(--felt-ink);font-size:13px;margin:12px 0 0;line-height:1.6}
+.chipline b{font-weight:700}
+.tut-h{display:flex;align-items:baseline;gap:8px;margin:6px 0 10px}
+.tut-h b{font-size:15px}
+.tut-h span{margin-left:auto;white-space:nowrap;font-size:12px;color:var(--sub)}
+.tut-h span b{font:600 17px var(--f-num);color:var(--ink)}
+.opts.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.opts.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.opts.n4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.opts.txt.n6{grid-template-columns:repeat(3,minmax(0,1fr))}
+.opts.txt button,.opts.amt button{align-items:center;padding:0 4px;min-height:52px}
+.opts.txt b{font-family:var(--f-body);font-size:15px;font-weight:700;line-height:1.3}
+.opts.amt b{font-size:17px;white-space:nowrap;letter-spacing:-.01em}
+.sres b{white-space:nowrap}
+.st-t{display:flex;flex-direction:column;min-width:0}
+.st-t small{font-size:12px;color:var(--sub);margin:1px 0 0;text-align:left}
+</style>
+</head>
+<body>
+<div id="app"><header id="top" class="top"></header><main id="view"></main></div>
+<nav id="tabbar" class="tabbar"></nav>
+<div id="scrim" class="scrim"></div>
+<div id="sheet" class="sheet" role="dialog"><div class="sh-in" id="shIn"></div></div>
+
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s);};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function rnd(n){return Math.floor(Math.random()*n);}
+function pick(a){return a[rnd(a.length)];}
+function wsel(o){var t=0,i;for(i=0;i<o.length;i++)t+=o[i].w;var x=Math.random()*t;for(i=0;i<o.length;i++){x-=o[i].w;if(x<=0)return o[i];}return o[o.length-1];}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=rnd(i+1),t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function fmt(n){return Math.round(n).toLocaleString('ja-JP');}
+function pct1(x){return (Math.round(x*1000)/10).toFixed(1)+'%';}
+function numTxt(x){var r=Math.round(x*10)/10;return (Math.abs(x-r)>0.001?'約':'')+r;}
+
+var IC={
+  x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  set:'<svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>',
+  chev:'<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+  check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  cross:'<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>',
+  home:'<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="9" height="13" rx="2" transform="rotate(-9 8 11.5)"/><rect x="11.5" y="5" width="9" height="13" rx="2" transform="rotate(9 16 11.5)"/></svg>',
+  tool:'<svg viewBox="0 0 24 24"><path d="M3.5 16.5a8.5 8.5 0 0 1 17 0"/><path d="M12 16.5l4.2-5"/><circle cx="12" cy="16.5" r="1.4"/><path d="M6 12.6l1.2.8M18 12.6l-1.2.8M12 8v1.4"/></svg>',
+  book:'<svg viewBox="0 0 24 24"><path d="M4 6c2.6-1.1 5.4-1 8 .6 2.6-1.6 5.4-1.7 8-.6v12.4c-2.6-1.1-5.4-1-8 .6-2.6-1.6-5.4-1.7-8-.6z"/><path d="M12 6.6V19"/></svg>',
+  cap:'<svg viewBox="0 0 24 24"><path d="M2.5 9.5L12 5l9.5 4.5L12 14z"/><path d="M6.5 11.6v4.2c1.5 1.3 3.4 2 5.5 2s4-.7 5.5-2v-4.2"/><path d="M21.5 9.5v5"/></svg>',
+  back:'<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>',
+  chip:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.6"/><path d="M12 3v3.2M12 17.8V21M3 12h3.2M17.8 12H21M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M5.6 18.4l2.2-2.2M16.2 7.8l2.2-2.2"/></svg>'
+};
+
+/* ===================== 保存 ===================== */
+var KEY='potodds.v2';
+function loadStore(){
+  var d={settings:{hard:true,four:false,vib:true,mode:'steps'},hist:[],streak:0,best:0,total:0,rev:{},cat:{},tut:{},ui:{tab:'practice'},
+    po:{bet:'h',pot:'',b:'',incl:false,draw:'flush',outs:6,st:'turn'}};
+  function copy(dst,src){if(!src||typeof src!=='object')return;Object.keys(dst).forEach(function(k){if(src[k]!==undefined&&src[k]!==null&&typeof src[k]===typeof dst[k])dst[k]=src[k];});}
+  var s=null;try{s=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){}
+  if(s&&typeof s==='object'){
+    copy(d.settings,s.settings);copy(d.ui,s.ui);copy(d.po,s.po);
+    if(Array.isArray(s.hist))d.hist=s.hist.slice(-20);
+    ['streak','best','total'].forEach(function(k){if(typeof s[k]==='number')d[k]=s[k];});
+    if(s.rev&&typeof s.rev==='object')d.rev=s.rev;
+    if(s.cat&&typeof s.cat==='object')d.cat=s.cat;
+    if(s.tut&&typeof s.tut==='object')d.tut=s.tut;
+    if(d.settings.mode!=='call')d.settings.mode='steps';
+    return d;
+  }
+  /* 前の版から、設定と「コールか降りるか」の復習を引き継ぐ */
+  try{
+    var o=JSON.parse(localStorage.getItem('pokerdrill.v1')||'null');
+    if(o){copy(d.settings,o.settings);copy(d.po,o.po);if(o.weak&&o.weak.q)Object.keys(o.weak.q).forEach(function(k){if(k.indexOf('po_call:')===0)d.rev[k.slice(8)]=2;});}
+  }catch(e){}
+  return d;
+}
+var store=loadStore(),SET=store.settings,UI=store.ui;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}}
+
+/* ===================== ポットオッズ ===================== */
+var BETS=[
+  {k:'q', short:'1/4',f:1/4,need:17,box:[4,1]},
+  {k:'t', short:'1/3',f:1/3,need:20,box:[3,1]},
+  {k:'h', short:'1/2',f:1/2,need:25,box:[2,1]},
+  {k:'tt',short:'2/3',f:2/3,need:29,box:[3,2]},
+  {k:'tq',short:'3/4',f:3/4,need:30,box:[4,3]},
+  {k:'p', short:'ポット',f:1,need:33,box:[1,1]},
+  {k:'o', short:'2倍',f:2,need:40,box:[1,2]}
+];
+var BET={};BETS.forEach(function(b){BET[b.k]=b;});
+var QBETS=['q','t','h','tt','p'];
+function betName(b){return b.k==='p'?'ポットと同じ額':b.k==='o'?'ポットの2倍':'ポットの'+b.short;}
+var DRAWS=[
+  {k:'combo',name:'コンボドロー',short:'コンボ',desc:'フラッシュ＋両面',outs:15,lv:5},
+  {k:'fgut', name:'フラッシュ+ガット',short:'F+ガット',desc:'フラッシュ＋真ん中待ち',outs:12,lv:4},
+  {k:'flush',name:'フラッシュドロー',short:'フラッシュ',desc:'同じマークが4枚',outs:9,lv:3},
+  {k:'oesd', name:'両面',short:'両面',desc:'上か下で完成',outs:8,lv:2},
+  {k:'gut',  name:'ガットショット',short:'ガット',desc:'真ん中1か所だけ',outs:4,lv:1}
+];
+var DRAW={};DRAWS.forEach(function(d){DRAW[d.k]=d;});
+DRAW.none={k:'none',name:'ドローなし',short:'なし',desc:'',outs:0,lv:0};
+var QDRAWS=['combo','fgut','flush','oesd','gut','none'];
+function dstyle(d){return d.lv?'background:var(--d'+d.lv+');color:var(--d'+d.lv+'t)':'background:var(--surface3);color:var(--sub)';}
+function needEq(f){return f/(1+2*f);}
+function hit1(outs,nb){return outs/(nb===3?47:46);}
+function hit2(outs){return 1-((47-outs)*(46-outs))/(47*46);}
+function ruleCall(dk,bk){return DRAW[dk].outs*2+3>=BET[bk].need;}
+function isGiri(dk,bk){return ruleCall(dk,bk)&&DRAW[dk].outs*2<BET[bk].need;}
+
+var RCH='23456789TJQKA',SCH='shdc',SUITS=['♠','♥','♦','♣'],VS='︎';
+function sym(i){return SUITS[i]+VS;}
+function rk(c){return c>>2;}
+function su(c){return c&3;}
+function rname(r){return r===8?'10':RCH.charAt(r);}
+function cstr(c){return RCH.charAt(rk(c))+SCH.charAt(su(c));}
+function cparse(s){var r=RCH.indexOf(s.charAt(0)),u=SCH.indexOf(s.charAt(1));if(r<0||u<0)throw new Error('card');return r*4+u;}
+function byDesc(a,b){return b-a;}
+function rbit(r){return r===12?(8192|1):(1<<(r+1));}
+function rmask(cs){var m=0;for(var i=0;i<cs.length;i++)m|=rbit(rk(cs[i]));return m;}
+var SM=[];for(var si=0;si<10;si++)SM.push(31<<si);
+function hasStr(m){for(var i=0;i<10;i++)if((m&SM[i])===SM[i])return true;return false;}
+var EXP={combo:15,fgut:12,flush:9,oesd:8,gut:4,none:0};
+function analyze(hero,board){
+  var vis=hero.concat(board),seen={},rs={},i;
+  for(i=0;i<vis.length;i++){if(seen[vis[i]]||rs[rk(vis[i])])return null;seen[vis[i]]=1;rs[rk(vis[i])]=1;}
+  var all=rmask(vis),bm=rmask(board);
+  if(hasStr(all))return null;
+  var sc=[0,0,0,0],bsc=[0,0,0,0],hsc=[0,0,0,0],fs=-1;
+  vis.forEach(function(c){sc[su(c)]++;});board.forEach(function(c){bsc[su(c)]++;});hero.forEach(function(c){hsc[su(c)]++;});
+  for(i=0;i<4;i++){if(sc[i]>=5||bsc[i]>=4)return null;if(sc[i]===4){if(!hsc[i])return null;fs=i;}}
+  var outs=[],sR={};
+  for(var c=0;c<52;c++){
+    if(seen[c])continue;
+    var b=rbit(rk(c)),isS=hasStr(all|b)&&!hasStr(bm|b),isF=fs>=0&&su(c)===fs;
+    if(isS)sR[rk(c)]=1;
+    if(isS||isF)outs.push(c);
+  }
+  var sRanks=Object.keys(sR).map(Number).sort(function(a,b){return a-b;});
+  if(sRanks.length>2)return null;
+  var n=sRanks.length,key=fs>=0?(n===2?'combo':n===1?'fgut':'flush'):(n===2?'oesd':n===1?'gut':'none');
+  if(outs.length!==EXP[key])return null;
+  return {key:key,outs:outs,fs:fs,sRanks:sRanks,hsc:fs>=0?hsc[fs]:0,bsc:fs>=0?bsc[fs]:0,all:all,seen:seen};
+}
+function strText(all,r){
+  var m=all|rbit(r),rb=rbit(r);
+  for(var i=9;i>=0;i--){if((m&SM[i])===SM[i]&&(SM[i]&rb)){var a=[];for(var b=i;b<i+5;b++)a.push(b===0?'A':rname(b-1));return a.join('-');}}
+  return '';
+}
+function genSpot(target,nb){
+  var needF=target==='combo'||target==='fgut'||target==='flush';
+  var needS=target==='combo'||target==='fgut'||target==='oesd'||target==='gut';
+  for(var t=0;t<40000;t++){
+    var used={},board=[],r1,r2,s1=rnd(4),s2;
+    if(needS){
+      if(Math.random()<0.1){r1=12;r2=rnd(4);}
+      else{r1=rnd(13);var g=1+rnd(target==='gut'?3:2);r2=Math.random()<0.5?r1-g:r1+g;}
+      if(r2<0||r2>12)continue;
+    }else{r1=rnd(13);r2=rnd(13);}
+    if(r1===r2)continue;
+    s2=needF&&Math.random()<0.75?s1:rnd(4);
+    var h1=r1*4+s1,h2=r2*4+s2;used[h1]=1;used[h2]=1;
+    var lo=Math.min(r1,r2),hi=Math.max(r1,r2),guard=0;
+    while(board.length<nb&&guard++<80){
+      var r=(needS&&Math.random()<0.6)?lo-3+rnd(hi-lo+7):rnd(13);
+      if(r<0||r>12)continue;
+      var s=(needF&&Math.random()<0.45)?s1:rnd(4),c=r*4+s;
+      if(!used[c]){used[c]=1;board.push(c);}
+    }
+    if(board.length<nb)continue;
+    var hero=[h1,h2].sort(byDesc),a=analyze(hero,board);
+    if(a&&a.key===target)return {hero:hero,board:board,a:a};
+  }
+  return null;
+}
+function encSpot(sp){return sp.hero.map(cstr).join('')+'|'+sp.board.map(cstr).join('');}
+function decSpot(code){
+  try{
+    var p=code.split('|'),h=[],b=[],i;
+    for(i=0;i<p[0].length;i+=2)h.push(cparse(p[0].substr(i,2)));
+    for(i=0;i<p[1].length;i+=2)b.push(cparse(p[1].substr(i,2)));
+    if(h.length!==2||b.length<3||b.length>4)return null;
+    var a=analyze(h,b);return a?{hero:h,board:b,a:a}:null;
+  }catch(e){return null;}
+}
+function genAmt(bk){
+  var b=BET[bk],d=b.box[0],kmax=Math.max(2,Math.floor(30/d)),k=1+rnd(kmax);
+  if(d*k<2)k=2;
+  var pot=d*k*100;return {pot:pot,bet:Math.round(pot*b.f)};
+}
+
+/* ===================== 部品 ===================== */
+var FRESH=false;
+function face(rankChar,s,size,i,extra){
+  var r=rankChar==='T'?'10':rankChar;
+  return '<div class="pcard '+(size||'')+' s'+s+(extra?' '+extra:'')+'" style="--i:'+(i||0)+'"><span class="ci"><b>'+r+'</b><i>'+sym(s)+'</i></span><span class="cp">'+sym(s)+'</span></div>';
+}
+function cardHTML(c,size,i,extra){return face(RCH.charAt(rk(c)),su(c),size,i,extra);}
+function spotHTML(sp){
+  var i=0;
+  return '<div class="spot'+(FRESH?' deal':'')+'"><div class="grp"><div class="cards">'+sp.hero.map(function(c){return cardHTML(c,'md',i++);}).join('')+'</div><small>手札</small></div>'
+    +'<div class="grp"><div class="cards">'+sp.board.map(function(c){return cardHTML(c,'md',i++);}).join('')+'</div><small>ボード（'+(sp.board.length===3?'フロップ':'ターン')+'）</small></div></div>';
+}
+function potHTML(pot,bet){
+  return '<div class="potrow"><div class="stat"><small>ポット</small><b class="tnum">'+fmt(pot)+'</b></div><span class="pl">＋</span><div class="stat"><small>相手のベット</small><b class="tnum">'+fmt(bet)+'</b></div></div>';
+}
+function ringHTML(p){
+  var c=2*Math.PI*16,off=p==null?c:c*(1-p);
+  return '<span class="ring"><svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="20" r="16" class="rg-t"/><circle cx="20" cy="20" r="16" class="rg-f" stroke-dasharray="'+c.toFixed(1)+'" stroke-dashoffset="'+off.toFixed(1)+'"'+(p==null||p===0?' style="stroke:transparent"':'')+'/></svg><span class="tnum">'+(p==null?'--':Math.round(p*100))+'</span></span>';
+}
+function probBar(est,need,call,o){
+  o=o||{};
+  var max=o.max||Math.max(50,Math.ceil((Math.max(est,need)+8)/10)*10);
+  var w=Math.min(100,est/max*100),x=Math.min(100,need/max*100),gx=Math.max(0,(need-3)/max*100);
+  var h='<div class="pbar'+(o.live?' live':'')+'"><div class="pb-track">'
+    +'<div class="pb-giri" style="left:'+gx.toFixed(2)+'%;width:'+(x-gx).toFixed(2)+'%"></div>'
+    +'<div class="pb-fill '+(call?'call':'fold')+'" style="--w:'+w.toFixed(2)+'%"><span class="'+(w>=30?'in':'out')+'">当たる <b>'+est+'%</b></span></div>'
+    +'<div class="pb-need" style="--x:'+x.toFixed(2)+'%"><span class="'+(x>80?'r':x<20?'l':'')+'">必要 <b>'+need+'%</b></span></div>'
+    +'</div><div class="pb-ticks">';
+  for(var t=0;t<=max;t+=10)h+='<span style="left:'+(t/max*100).toFixed(2)+'%">'+t+'</span>';
+  return h+'</div></div>';
+}
+function row(l,v){return '<div class="mr"><span class="ml">'+l+'</span><span class="mv">'+v+'</span></div>';}
+function kaisuHTML(pot,bet,needPct){
+  var ret=pot+2*bet,n=ret/bet,nt=numTxt(n);
+  return '<div class="rows">'
+    +row('参加費（コール額）','<b>'+fmt(bet)+'</b>')
+    +row('勝ったら戻ってくる<small>ポット＋相手のベット＋自分のコール</small>',fmt(pot)+'＋'+fmt(bet)+'＋'+fmt(bet)+'＝<b>'+fmt(ret)+'</b>')
+    +row('参加費の何回分？',fmt(ret)+'÷'+fmt(bet)+'＝<b>'+nt+'</b>回分')
+    +row('勝たないといけない確率','100÷'+nt.replace('約','')+(Math.abs(100/n-needPct)<0.001?'＝':'≒')+'<b>'+needPct+'%</b>')
+    +'</div><p class="bxt">1回勝つと、参加費の'+nt+'回分が戻ってきます。なので、100回のうち約'+needPct+'回勝てば元が取れます。</p>';
+}
+function simHTML(pot,bet,e,v){
+  var ret=pot+2*bet,w=Math.round(e*100),get=w*ret,pay=100*bet,net=get-pay;
+  var h='<div class="rows">'
+    +row('当たり 約'+w+'回 × 戻ってくる'+fmt(ret),'<b>'+fmt(get)+'</b>')
+    +row('参加費'+fmt(bet)+' × 100回','<b>'+fmt(pay)+'</b>')
+    +row('収支','<b class="'+(net>=0?'pos':'neg')+'">'+(net>0?'＋':net<0?'−':'±')+fmt(Math.abs(net))+'</b>')+'</div>';
+  var c=net>0?'プラスなので、くり返すほど得をします。':net===0?'ちょうどトントンです。':(v==='call'?'わずかにマイナスですが、当たったあとに少しでも取れれば取り返せる差です。':'マイナスなので、くり返すほど損をします。');
+  return h+'<p class="bxt">'+c+'</p>';
+}
+function betLadder(cur){
+  var ks=QBETS.slice();if(cur&&ks.indexOf(cur)<0){ks.push(cur);ks.sort(function(a,b){return BET[a].f-BET[b].f;});}
+  return '<div class="rul">'+ks.map(function(k){var b=BET[k];return '<span class="rl'+(k===cur?' me':'')+'"><b>'+b.need+'%</b><small>'+esc(b.short)+'</small></span>';}).join('')+'</div>';
+}
+function drawLadder(cur){
+  return '<div class="rul">'+DRAWS.map(function(d){return '<span class="rl'+(d.k===cur?' me':'')+'"><b style="'+dstyle(d)+'">'+(d.outs*2)+'%</b><small>'+esc(d.short)+' '+d.outs+'枚</small></span>';}).join('')+'</div>';
+}
+function reachKey(dk){var last=null;QBETS.forEach(function(k){if(ruleCall(dk,k))last=k;});return last;}
+function reachLabel(dk){var k=reachKey(dk);return !k?'いつも降りる':k==='p'?'ポットまで':BET[k].short+'まで';}
+function stairsHTML(selD,selB){
+  var h='<div class="stairs"><span></span>';
+  QBETS.forEach(function(k){var b=BET[k];h+='<span class="sh"><b>'+b.need+'%</b>'+esc(b.short)+'</span>';});
+  DRAWS.forEach(function(d){
+    var rk2=reachKey(d.k);
+    h+='<span class="sn"><b><i class="sw" style="'+dstyle(d)+'"></i>'+esc(d.short)+'</b><span'+(rk2?'':' class="no"')+'><em>'+(d.outs*2)+'%</em> '+esc(rk2?reachLabel(d.k):'降りる')+'</span></span>';
+    QBETS.forEach(function(k){var ok=ruleCall(d.k,k);h+='<span class="sc'+(ok?(isGiri(d.k,k)?' on giri':' on'):'')+(d.k===selD&&k===selB?' sel':'')+'"></span>';});
+  });
+  return h+'</div><p class="note">緑のマスはコール。しま模様はギリギリでコールのマスです。当たりが多いドローほど、大きいベットまでついていけます。</p>';
+}
+function warikanParts(pot,bet,need){var m=pot/bet,mt=numTxt(m).replace('約',''),n=m+2,nt=numTxt(n).replace('約','');return {m:m,mt:mt,nt:nt,eq:Math.abs(100/n-need)<0.001?'＝':'≒',approx:Math.abs(m-Math.round(m*10)/10)>0.001};}
+function warikanHTML(pot,bet,need){
+  var w=warikanParts(pot,bet,need);
+  return '<div class="rows">'+row('① ポットは相手のベットの何倍？',fmt(pot)+'÷'+fmt(bet)+(w.approx?'≒':'＝')+'<b>'+w.mt+'</b>倍')+row('② 2を足す',w.mt+'＋2＝<b>'+w.nt+'</b>')+row('③ 100をその数で割り勘','100÷'+w.nt+w.eq+'<b>'+need+'%</b>')+'</div>';
+}
+function outsFormula(sp){
+  var a=sp.a,S=a.fs>=0?sym(a.fs):'',ns=a.sRanks.length,ranks=a.sRanks.map(rname).join('と'),n=a.outs.length;
+  if(a.key==='none')return 'フラッシュもストレートも、あと1枚では届きません → <b>0</b>枚';
+  if(a.fs>=0&&ns)return S+' 9枚 ＋ '+ranks+' '+(ns*4)+'枚 − 重なり'+ns+'枚 ＝ <b>'+n+'</b>枚';
+  if(a.fs>=0)return S+'は 13−4 ＝ <b>9</b>枚';
+  return ranks+'が来ればストレート。'+ns+'種類×4 ＝ <b>'+n+'</b>枚';
+}
+function outsLines(sp){
+  var a=sp.a,L=[],S=a.fs>=0?sym(a.fs):'',n=a.outs.length,vis=2+sp.board.length,unseen=52-vis;
+  L.push('見えているカードは'+vis+'枚なので、山は52−'+vis+'＝'+unseen+'枚です。');
+  if(a.fs>=0)L.push(S+'は全部で13枚。手札とボードに4枚見えているので、残りは13−4＝9枚です。'+(a.hsc===1?'手札の1枚だけを使うフラッシュでも、数え方は同じです。':''));
+  if(a.sRanks.length){
+    var parts=a.sRanks.map(function(r){return rname(r)+'（'+strText(a.all,r)+'）';});
+    L.push(parts.join(' か ')+' が来ればストレート。'+(a.sRanks.length===2?'どちらも4枚ずつあるので、2種類×4＝8枚です。':'1種類×4＝4枚です。'));
+  }
+  if(a.fs>=0&&a.sRanks.length)L.push('両方に入るカード（'+a.sRanks.map(function(r){return rname(r)+S;}).join('・')+'）は2回数えないので、9＋'+(a.sRanks.length*4)+'−'+a.sRanks.length+'＝'+n+'枚です。');
+  if(a.key==='none')L.push('あと1枚では、フラッシュにもストレートにも届きません。当たりは0枚です。');
+  else L.push('当たり'+n+'枚×2で、約'+(n*2)+'%。正確には'+unseen+'枚のうち'+n+'枚なので'+pct1(n/unseen)+'です。');
+  return L;
+}
+function outsCardsHTML(sp){
+  var a=sp.a,h='',fs=a.fs,dup={};
+  if(fs>=0&&a.sRanks.length)a.sRanks.forEach(function(r){dup[r*4+fs]=1;});
+  if(fs>=0){var fl=a.outs.filter(function(c){return su(c)===fs;}).sort(byDesc);h+='<p class="lbl">フラッシュの当たり（'+fl.length+'枚）</p><div class="outs">'+fl.map(function(c){return cardHTML(c,'sm',0,dup[c]?'dup':'');}).join('')+'</div>';}
+  if(a.sRanks.length){var so=a.outs.filter(function(c){return a.sRanks.indexOf(rk(c))>=0;}).sort(byDesc);h+='<p class="lbl">ストレートの当たり（'+so.length+'枚）</p><div class="outs">'+so.map(function(c){return cardHTML(c,'sm',0,dup[c]?'dup':'');}).join('')+'</div>';}
+  if(Object.keys(dup).length)h+='<p class="note">金色の枠のカードは両方に入っているので、1回だけ数えます。</p>';
+  return h;
+}
+function easyHTML(lines){return '<div class="easy">'+lines.map(function(l){return '<p>'+esc(l)+'</p>';}).join('')+'</div>';}
+
+/* ===================== 画面：実戦 ===================== */
+var ST_HINT={flop:'フロップでベットされ、ターンの1枚を見る（山は47枚）',turn:'ターンでベットされ、リバーの1枚を見る（山は46枚）',allin:'フロップでオールイン。2枚見られるので×4'};
+function poCalc(){
+  var P0=store.po,r={},f,P,B;
+  if(P0.bet==='amt'){
+    var pv=parseFloat(String(P0.pot).replace(/[^0-9.]/g,'')),bv=parseFloat(String(P0.b).replace(/[^0-9.]/g,''));
+    if(!(pv>0)||!(bv>0))return {err:'ポットと相手のベットの額を入れてください。'};
+    P=P0.incl?pv-bv:pv;B=bv;
+    if(!(P>0))return {err:'ポットの額がベット以下になっています。「ベット前」「ベット込み」の設定を確かめてください。'};
+    f=B/P;r.amt=true;
+  }else{var bb=BET[P0.bet]||BET.h;f=bb.f;P=bb.box[0]*100;B=bb.box[1]*100;}
+  r.P=P;r.B=B;r.f=f;r.need=needEq(f);
+  r.needPct=P0.bet==='amt'?Math.round(r.need*100):BET[P0.bet].need;
+  var known=P0.draw!=='outs',outs=known?DRAW[P0.draw].outs:P0.outs;
+  r.outs=outs;r.allin=P0.st==='allin';r.mul=r.allin?4:2;r.est=outs*r.mul;
+  r.e=r.allin?hit2(outs):hit1(outs,P0.st==='flop'?3:4);
+  if(known&&!r.allin&&P0.bet!=='amt'&&QBETS.indexOf(P0.bet)>=0)r.stair='階段：'+DRAW[P0.draw].short+'は'+reachLabel(P0.draw)+'。';
+  var diff=r.need-r.e;
+  if(r.e>=r.need){r.v='call';r.op=r.est>=r.needPct?'≧':'≒';r.why=r.est>=r.needPct?'当たる確率が足りています。':'ギリギリ。×'+r.mul+'では少し足りませんが、正確には足りています。';}
+  else if(!r.allin&&diff<=0.015){r.v='call';r.op='≒';r.why='ギリギリでほぼトントン。当たったあとに少しでも取れればプラスです。';}
+  else{
+    r.v='fold';r.op='＜';
+    if(r.allin)r.why='当たる確率が足りません。オールインなので、あとで取り返す分もありません。';
+    else{r.X=B/r.e-(P+2*B);r.why='当たったあとに、さらに'+(r.amt?fmt(r.X):'ポットの'+numTxt(r.X/P).replace('約','約')+'倍')+'以上取れる見込みがあれば、コールもありです。';}
+  }
+  return r;
+}
+function nearestBet(f){var best='h',bd=9;BETS.forEach(function(b){var d=Math.abs(Math.log(b.f/f));if(d<bd){bd=d;best=b.k;}});return best;}
+function poResHTML(){
+  var r=poCalc();
+  if(r.err)return '<div class="res"><div class="res-v"><span class="big">金額を入力</span></div><p class="res-why">'+esc(r.err)+'</p></div>';
+  var ans=r.v==='call'?'コール':'フォールド';
+  return '<div class="res"><div class="res-v"><span class="big '+r.v+'">'+ans+'</span><span class="side">当たる<b>'+r.est+'%</b>'+r.op+' 必要<b>'+r.needPct+'%</b></span></div>'
+    +probBar(r.est,r.needPct,r.v==='call',{live:true,max:r.allin?70:50})+'<p class="res-why">'+esc((r.stair||'')+r.why)+'</p><button class="more" data-podetail>くわしく ›</button></div>';
+}
+function poDetailHTML(){
+  var r=poCalc();if(r.err)return '<p class="note">'+esc(r.err)+'</p>';
+  var P0=store.po,ans=r.v==='call'?'コール':'フォールド';
+  var dName=P0.draw==='outs'?'当たり'+r.outs+'枚':DRAW[P0.draw].short,bName=P0.bet==='amt'?'このベット':BET[P0.bet].short;
+  var h='<div class="cmp"><div class="cm"><small>当たる（'+esc(dName)+'）</small><b>'+r.est+'%</b></div><span class="op">'+r.op+'</span><div class="cm"><small>必要（'+esc(bName)+'）</small><b>'+r.needPct+'%</b></div><span class="op">→</span><div class="cm"><small>答え</small><b style="color:var('+(r.v==='call'?'--ok':'--sub')+')">'+ans+'</b></div></div>';
+  h+='<h4>当たる確率</h4><p class="bxt">当たり'+r.outs+'枚×'+r.mul+'で、約'+r.est+'%。正確には'+pct1(r.e)+'です。</p>';
+  if(r.allin)h+='<p class="note">ターンとリバーの2枚を見られるので、くじを2回引けます。だから×4です。</p>';
+  h+='<h4>勝たないといけない確率</h4>';
+  if(!r.amt)h+='<p class="note">例として、ポット'+fmt(r.P)+'に'+fmt(r.B)+'のベットで計算しています。'+betName(BET[P0.bet])+'のベットなら、額が変わっても同じ確率です。</p>';
+  h+=warikanHTML(r.P,r.B,r.needPct);
+  if(r.amt)h+='<p class="note">いちばん近いベットの大きさは「'+esc(betName(BET[nearestBet(r.f)]))+'」です。</p>';
+  if(r.stair)h+='<h4>階段ではここ</h4>'+stairsHTML(P0.draw,P0.bet);
+  h+='<h4>100回くり返すと</h4>'+simHTML(r.P,r.B,r.e,r.v);
+  if(r.v==='fold'&&!r.allin)h+='<p class="note">当たったあとに、相手からさらに'+fmt(r.X)+'以上取れる見込みがあれば、コールしても損になりません（インプライドオッズ）。相手の残りチップが少ないときや、当たっても払ってくれない相手には使えません。</p>';
+  return h;
+}
+function renderPoTool(){
+  var P0=store.po;
+  if(P0.bet!=='amt'&&!BET[P0.bet])P0.bet='h';
+  if(P0.draw!=='outs'&&!DRAW[P0.draw]||P0.draw==='none')P0.draw='flush';
+  if(['flop','turn','allin'].indexOf(P0.st)<0)P0.st='turn';
+  P0.outs=Math.min(20,Math.max(1,parseInt(P0.outs,10)||6));
+  var h='<div id="poRes">'+poResHTML()+'</div>';
+  h+='<p class="lbl">相手のベット（ポットに対して）</p><div class="tgrid">'+BETS.map(function(b){return '<button class="tb'+(P0.bet===b.k?' on':'')+'" data-pobet="'+b.k+'"><b>'+esc(b.short)+'</b><small>必要 '+b.need+'%</small></button>';}).join('')
+    +'<button class="tb'+(P0.bet==='amt'?' on':'')+'" data-pobet="amt"><b>金額</b><small>で入力</small></button></div>';
+  if(P0.bet==='amt'){
+    h+='<div class="amt"><div><label for="poPot">ポット</label><input id="poPot" type="text" inputmode="numeric" autocomplete="off" placeholder="例 900" value="'+esc(P0.pot)+'"></div><div><label for="poB">相手のベット</label><input id="poB" type="text" inputmode="numeric" autocomplete="off" placeholder="例 300" value="'+esc(P0.b)+'"></div></div>'
+      +'<div class="seg"><button'+(!P0.incl?' class="on"':'')+' data-poincl="0">ポットはベット前</button><button'+(P0.incl?' class="on"':'')+' data-poincl="1">ベット込み</button></div>';
+  }
+  h+='<p class="lbl">自分のドロー（当たりの枚数）</p><div class="dgrid">'+DRAWS.map(function(d){return '<button class="db'+(P0.draw===d.k?' on':'')+'" style="'+dstyle(d)+'" data-podraw="'+d.k+'">'+esc(d.short)+'<small>'+d.outs+'枚</small></button>';}).join('')
+    +'<button class="db plain'+(P0.draw==='outs'?' on':'')+'" data-podraw="outs">枚数で入力<small>そのほか</small></button></div>';
+  if(P0.draw==='outs')h+='<div class="stepper"><button data-poouts="-1" aria-label="1枚減らす">−</button><output class="tnum">'+P0.outs+'枚</output><button data-poouts="1" aria-label="1枚増やす">＋</button></div>';
+  h+='<p class="lbl">場面</p><div class="seg">'+[['flop','フロップ'],['turn','ターン'],['allin','オールイン']].map(function(x){return '<button'+(P0.st===x[0]?' class="on"':'')+' data-post="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div><p class="note" style="margin-top:6px">'+ST_HINT[P0.st]+'</p>';
+  return h;
+}
+function refreshPoRes(){
+  var old=$('#poRes .pb-fill'),oldN=$('#poRes .pb-need'),pw=old?old.style.getPropertyValue('--w'):null,px=oldN?oldN.style.getPropertyValue('--x'):null;
+  $('#poRes').innerHTML=poResHTML();
+  var f=$('#poRes .pb-fill'),n=$('#poRes .pb-need');
+  if(f&&pw){var tw=f.style.getPropertyValue('--w');f.style.setProperty('--w',pw);void f.offsetWidth;f.style.setProperty('--w',tw);}
+  if(n&&px){var tx=n.style.getPropertyValue('--x');n.style.setProperty('--x',px);void n.offsetWidth;n.style.setProperty('--x',tx);}
+}
+function renderTools(){return '<div style="height:6px"></div>'+renderPoTool();}
+
+var GEX={combo:['9h8h','7h6c2h'],fgut:['Ah5h','4h3cKh'],flush:['KsQs','9s4s2d'],oesd:['9c8d','7s6h2c'],gut:['JdTc','8s7h2d']};
+function exCards(code){var h=[],i;for(i=0;i<code.length;i+=2)h.push(cparse(code.substr(i,2)));return h;}
+
+/* ===================== 練習 ===================== */
+var Q=null,lastItem=null;
+function revList(){return Object.keys(store.rev);}
+function missRate(cat){var a=store.cat[cat];return a&&a[0]?1-a[1]/a[0]:0;}
+function hardW(dk,bk){if(dk==='none')return 0.5;if(!SET.hard)return 1;var d=Math.abs(DRAW[dk].outs*2-BET[bk].need);return d<=4?4:d<=9?2:0.6;}
+function newQ(){
+  var steps=SET.mode!=='call',sp=null,bk=null,pot=0,isRev=false;
+  var rl=revList().filter(function(x){return x!==lastItem;});
+  if(rl.length&&Math.random()<Math.min(0.5,0.2+rl.length*0.05)){
+    var it=pick(rl),p=it.split('|');
+    if(p.length===4&&BET[p[2]]&&QBETS.indexOf(p[2])>=0){sp=decSpot(p[0]+'|'+p[1]);bk=p[2];pot=parseInt(p[3],10);}
+    if(sp&&pot>0&&(steps||sp.a.key!=='none'))isRev=true;
+    else{if(!(sp&&pot>0))delete store.rev[it];sp=null;}
+  }
+  if(!sp){
+    var cells=[],ds=steps?QDRAWS:DRAWS.map(function(d){return d.k;});
+    ds.forEach(function(dk){QBETS.forEach(function(b){var m=missRate('need:'+b)+missRate('outs:'+dk)+missRate('call:'+dk+'_'+b);cells.push({v:[dk,b],w:hardW(dk,b)*(1+m)});});});
+    var sel=wsel(cells).v;
+    sp=genSpot(sel[0],Math.random()<0.5?3:4)||genSpot('flush',3);bk=sel[1];pot=genAmt(bk).pot;
+  }
+  var item=encSpot(sp)+'|'+bk+'|'+pot;lastItem=item;
+  Q={spot:sp,bet:bk,pot:pot,betAmt:Math.round(pot*BET[bk].f),item:item,rev:isRev,steps:steps,step:steps?1:3,ans:{},ok:{},done:false,fresh:true,pop:0,more:false};
+}
+function correct(step){if(step===1)return String(BET[Q.bet].need);if(step===2)return String(Q.spot.a.outs.length);return ruleCall(Q.spot.a.key,Q.bet)?'call':'fold';}
+function catOf(step){return step===1?'need:'+Q.bet:step===2?'outs:'+Q.spot.a.key:'call:'+Q.spot.a.key+'_'+Q.bet;}
+function answerStep(step,v){
+  if(!Q||Q.done||Q.step!==step)return;
+  var ok=v===correct(step);Q.ans[step]=v;Q.ok[step]=ok;Q.pop=step;
+  var c=catOf(step),a=store.cat[c]||(store.cat[c]=[0,0]);a[0]++;if(ok)a[1]++;
+  if(step<3)Q.step=step+1;else finishQ();
+  buzz(ok);render();
+  if(!ok){var b=$('#st'+step+' .bad');if(b)b.classList.add('shake');}
+  requestAnimationFrame(function(){scrollIntoReach($('#st'+(Q.done?3:Q.step)),Q.done?84:0);});
+}
+function finishQ(){
+  Q.done=true;
+  var all=Object.keys(Q.ok).every(function(k){return Q.ok[k];});Q.allOk=all;
+  store.total++;store.hist.push(all?1:0);if(store.hist.length>20)store.hist.shift();
+  if(all){store.streak++;if(store.streak>store.best)store.best=store.streak;}else store.streak=0;
+  if(!all)store.rev[Q.item]=2;
+  else if(store.rev[Q.item]){store.rev[Q.item]--;if(store.rev[Q.item]<=0)delete store.rev[Q.item];}
+}
+function scrollIntoReach(el,extra){
+  if(!el)return;
+  var r=el.getBoundingClientRect(),limit=window.innerHeight-72-(extra||0);
+  var gap=r.bottom-limit+8;
+  if(gap>0)window.scrollBy({top:gap,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+}
+function buzz(ok){if(!SET.vib)return;try{if(navigator.vibrate)navigator.vibrate(ok?14:[26,40,26]);}catch(e){}}
+
+/* --- 表示 --- */
+function optBtns(step,opts,unit){
+  var done=Q.ans[step]!==undefined,corr=correct(step);
+  return '<div class="opts n'+opts.length+'">'+opts.map(function(o){
+    var cls='';if(done)cls=o===corr?'ok':(o===Q.ans[step]?'bad':'ng');
+    return '<button class="'+cls+'" data-step="'+step+'" data-v="'+o+'"'+(done?' disabled':'')+'><b class="tnum">'+o+'</b><small>'+unit+'</small></button>';
+  }).join('')+'</div>';
+}
+function resLine(step,html){
+  var ok=Q.ok[step];
+  return '<div class="sres '+(ok?'ok':'ng')+(Q.pop===step?' pop':'')+'"><span class="mk">'+(ok?IC.check:IC.cross)+'</span><div>'+html+'</div></div>';
+}
+function needText(){
+  var b=BET[Q.bet],w=warikanParts(Q.pot,Q.betAmt,b.need);
+  return 'ポットはベットの<b>'+w.mt+'</b>倍 → '+w.mt+'＋2＝<b>'+w.nt+'</b> → 100を'+w.nt+'で割り勘 → <b>'+b.need+'</b>%';
+}
+function outsCardsRow(){return outsRowFor(Q.spot);}
+function outsRowFor(sp){
+  var a=sp.a,dup={};if(a.fs>=0)a.sRanks.forEach(function(r){dup[r*4+a.fs]=1;});
+  if(!a.outs.length)return '';
+  return '<div class="outs">'+a.outs.slice().sort(function(x,y){var fx=su(x)===a.fs?0:1,fy=su(y)===a.fs?0:1;return fx-fy||rk(y)-rk(x)||su(x)-su(y);}).map(function(c){return cardHTML(c,'sm',0,dup[c]?'dup':'');}).join('')+'</div>';
+}
+function stairLine(){
+  var d=DRAW[Q.spot.a.key],b=BET[Q.bet],corr=correct(3),giri=isGiri(d.k,b.k);
+  if(d.k==='none')return '当たりがないので、どんなベットでもフォールドです。';
+  var rk2=reachKey(d.k),bn=b.k==='h'?'ハーフ':b.k==='p'?'ポットと同じ額':'ポットの'+b.short;
+  return '階段：'+d.short+'は'+reachLabel(d.k)+'。'+(!rk2?'':bn+'は'+(corr==='call'?'その中なのでコール'+(giri?'（ギリギリ）':'')+'。':'その上なのでフォールド。'));
+}
+function step3Result(){
+  var d=DRAW[Q.spot.a.key],b=BET[Q.bet],corr=correct(3),giri=isGiri(d.k,b.k),est=d.outs*2,ans=corr==='call'?'コール':'フォールド';
+  var op=corr==='call'?(giri?'≒':'≧'):'＜';
+  return resLine(3,'当たる <b>'+est+'</b>% '+op+' 必要 <b>'+b.need+'</b>% → <strong>'+ans+'</strong><span class="sub">'+esc(stairLine())+'</span>')+probBar(est,b.need,corr==='call');
+}
+function stepHTML(n,title,sub,body){
+  var st=Q.step,done=Q.ans[n]!==undefined,cls='step'+(Q.steps?'':' solo');
+  if(done)cls+=Q.ok[n]?' ok':' ng';else if(st===n&&!Q.done)cls+=' cur';else cls+=' lock';
+  var h='<section class="'+cls+'" id="st'+n+'"><div class="st-h"><span class="st-n">'+n+'</span><b>'+title+'</b><small>'+sub+'</small></div>';
+  if(!done&&!(st===n&&!Q.done))return h+'</section>';
+  return h+body+'</section>';
+}
+function detailHTML(){
+  var sp=Q.spot,d=DRAW[sp.a.key],b=BET[Q.bet],corr=correct(3),e=hit1(d.outs,sp.board.length);
+  var h='';
+  if(d.k!=='none'){h+='<h4>階段ではここ</h4>'+stairsHTML(d.k,b.k);if(isGiri(d.k,b.k))h+='<p class="note">×2では'+(d.outs*2)+'%ですが、正確には'+pct1(e)+'。差が3%以内なので、コールにしています。</p>';}
+  h+='<h4>100回くり返すと</h4>'+simHTML(Q.pot,Q.betAmt,e,corr);
+  if(corr==='fold'&&d.outs>0){var X=Q.betAmt/e-(Q.pot+2*Q.betAmt);h+='<p class="note">例外：当たったあとに、相手からさらに'+fmt(X)+'以上取れる見込みがあれば、収支がトントンになります。そのときはコールしてもかまいません（インプライドオッズ）。</p>';}
+  h+='<h4>当たりの数え方</h4>'+easyHTML(outsLines(sp))+outsCardsHTML(sp);
+  h+='<h4>必要な確率（割り勘）</h4>'+warikanHTML(Q.pot,Q.betAmt,b.need)+'<p class="note">2を足すのは、勝ったときに戻ってくる額に、相手のベットと自分のコールの分が加わるからです。</p>';
+  return h;
+}
+function renderPractice(){
+  if(!Q||Q.steps!==(SET.mode!=='call'))newQ();
+  var hist=store.hist,acc=hist.length>=3?Math.round(hist.reduce(function(a,b){return a+b;},0)/hist.length*100)+'%':'--',rv=revList().length;
+  var h='<div class="seg" style="margin-top:6px"><button'+(Q.steps?' class="on"':'')+' data-mode="steps">3ステップで解く</button><button'+(!Q.steps?' class="on"':'')+' data-mode="call">判断だけ</button></div>';
+  h+='<div class="pstat"><span><b>'+acc+'</b>最近の正解率</span><span><b>'+store.streak+'</b>連続正解</span>'+(rv?'<span class="rv"><b>'+rv+'</b>復習</span>':'')+'</div>';
+  FRESH=!!Q.fresh;
+  h+='<div class="qt'+(Q.rev?' tagged':'')+'">'+(Q.rev?'<span class="qt-tag">復習</span>':'')+spotHTML(Q.spot)+'<div class="qt-pot"><span>ポット<b>'+fmt(Q.pot)+'</b></span><span class="pl">＋</span><span>相手のベット<b>'+fmt(Q.betAmt)+'</b></span></div></div>';
+  FRESH=false;Q.fresh=false;
+  if(Q.steps){
+    h+=stepHTML(1,'必要な確率は？','ポットとベットを見て',optBtns(1,['17','20','25','29','33'],'%')+(Q.ans[1]!==undefined?resLine(1,needText()):''));
+    var n=Q.spot.a.outs.length;
+    h+=stepHTML(2,'当たりは何枚？','手札とボードを見て',optBtns(2,['0','4','8','9','12','15'],'枚')+(Q.ans[2]!==undefined?resLine(2,outsFormula(Q.spot)+(n?'<span class="sub">×2で、当たる確率は約'+(n*2)+'%</span>':''))+outsCardsRow():''));
+  }
+  var corr3=correct(3);
+  var b3='<div class="ans">'+['fold','call'].map(function(a){var cls='';if(Q.done)cls=a===corr3?'ok':(a===Q.ans[3]?'bad':'ng');return '<button class="'+cls+'" data-step="3" data-v="'+a+'"'+(Q.done?' disabled':'')+'>'+(a==='call'?'コール':'フォールド')+'</button>';}).join('')+'</div>';
+  if(Q.done){
+    b3+=step3Result();
+    if(!Q.steps)b3+='<div class="why"><div class="rows">'+row('必要な確率',BET[Q.bet].need+'%（'+esc(warikanParts(Q.pot,Q.betAmt,BET[Q.bet].need).mt)+'倍＋2で割り勘）')+row('当たり',Q.spot.a.outs.length+'枚×2＝約'+(Q.spot.a.outs.length*2)+'%')+'</div></div>';
+  }
+  h+=stepHTML(3,'コールする？','2つの確率を比べて',b3);
+  if(Q.done){
+    h+='<div class="qfoot"><button class="more" data-qmore>'+(Q.more?'くわしくを閉じる':'くわしく ›')+'</button><div class="qmore" id="qmore"'+(Q.more?'':' hidden')+'>'+(Q.more?detailHTML():'')+'</div></div>';
+    h+='<div class="nextbar"><button class="btn1 wide" data-nextq>次の問題</button></div>';
+  }
+  return h;
+}
+
+/* ===================== 覚える（ガイドとチュートリアル） ===================== */
+var LV={view:'list',ch:'c1'},T=null;
+var CH=[
+  {k:'c1',title:'コールは、くじを買うこと',sum:'1回の勝ち負けではなく、くり返したときに得かどうかで決める',drill:'得か損かを計算する'},
+  {k:'c2',title:'必要な確率は、100を割り勘',sum:'ポットはベットの何倍？＋2で、100を割る',drill:'割り勘を1段ずつ'},
+  {k:'c3',title:'当たりを数える',sum:'マークは13−4、数字は種類×4、重なりは1回',drill:'数え方を1段ずつ'},
+  {k:'c4',title:'当たる確率は、枚数×2',sum:'山の1枚は約2%。2枚見られるときは×4',drill:'枚数から確率を出す'},
+  {k:'c5',title:'比べて決める（階段）',sum:'当たりが多いドローほど、大きいベットまでコール',drill:'階段を覚える'}
+];
+function chIdx(k){for(var i=0;i<CH.length;i++)if(CH[i].k===k)return i;return 0;}
+function tutStat(k){var a=store.tut[k];return Array.isArray(a)&&a.length===2?a:[0,0];}
+function uniqNums(a){var s={},r=[];a.forEach(function(x){if(x>0&&!s[x]){s[x]=1;r.push(x);}});return r;}
+function exVis(code,cap){
+  var p=code.split('|'),h=exCards(p[0]),b=exCards(p[1]),i=0;
+  return '<div class="vis"><div class="exc"><span class="cards">'+h.map(function(c){return cardHTML(c,'md',i++);}).join('')+'</span><span class="pl">＋</span><span class="cards">'+b.map(function(c){return cardHTML(c,'md',i++);}).join('')+'</span></div>'+(cap?'<p class="cap">'+cap+'</p>':'')+'</div>';
+}
+function tickets(n){var h='<div class="tickets">';for(var i=0;i<n;i++)h+='<i class="'+(i===0?'w':'')+'">'+(i===0?'当たり':'外れ')+'</i>';return h+'</div>';}
+var OUTF={combo:'9＋8−2',fgut:'9＋4−1',flush:'13−4',oesd:'2種類×4',gut:'1種類×4'};
+
+/* --- 章の本文 --- */
+var CHAPTER={
+  c1:function(){
+    return '<p>ポーカーのコールは、「このくじを買うかどうか」の判断です。1回の結果で考えるのではなく、<strong>同じ場面を何回もくり返したら、トータルでプラスになるか</strong>で決めます。</p>'
+      +'<div class="vis">'+tickets(5)+'<p class="cap">フラッシュドローは、だいたい5回に1回当たるくじです。</p></div>'
+      +'<h3>5回やってみる</h3><p>ターンで、ポット100に相手が50をベットしてきました。フラッシュドローでコールすると、50を払います。勝てば、ポット100＋相手の50＋自分の50＝200が戻ってきます。</p>'
+      +'<div class="rows">'+row('当たり1回','200−50＝<b class="pos">＋150</b>')+row('外れ4回','−50×4＝<b class="neg">−200</b>')+row('合計','<b class="neg">−50</b>')+'</div>'
+      +'<p>続けるほど損をします。では、ベットが小さかったらどうでしょう。ポット90に、相手が30をベットしたとします。</p>'
+      +'<div class="rows">'+row('当たり1回','150−30＝<b class="pos">＋120</b>')+row('外れ4回','−30×4＝<b class="neg">−120</b>')+row('合計','<b>±0</b>')+'</div>'
+      +'<p>ベットが小さいと、外れたときの損が小さくなります。だから、<strong>小さいベットにはドローでついていけて、大きいベットには降りる</strong>ことになります。</p>'
+      +'<h3>負けても正常</h3><p>正しくコールしても、5回のうち4回は外れて負けます。1回ごとの勝ち負けは運です。同じ判断を何百回もくり返せば、トータルは計算どおりに近づいていきます。ポーカーで「正しい判断」とは、このトータルで勝てる判断のことです。</p>';
+  },
+  c2:function(){
+    return '<p>コールで払う額は、くじの<strong>参加費</strong>です。勝つと、ポット＋相手のベット＋自分のコールが全部戻ってきます。</p>'
+      +'<h3>参加費の何回分が戻ってくるか</h3><p>ポット400に、相手が100をベットしたとします。参加費は100。勝ったら戻ってくるのは、400＋100＋100＝600です。600は、参加費の<strong>6回分</strong>です。</p>'
+      +'<div class="rows">'+row('1〜5回目','100ずつ払って外れ')+row('6回目','100払って当たり、600もらう')+row('合計','払う600・もらう600 → <b>±0</b>')+'</div>'
+      +'<p>6回に1回勝てば、ちょうどトントンです。だから、100を6人で割り勘して<strong>約17%</strong>。これが勝たないといけない確率です。</p>'
+      +'<h3>近道は「何倍＋2」</h3><p>毎回足し算をしなくても、「ポットは相手のベットの何倍？」に2を足せば、何回分かが出ます。2を足すのは、戻ってくる額に相手のベットと自分のコールの2つ分が加わるからです。</p>'
+      +'<div class="vis">'+warikanHTML(900,300,20)+'</div>'
+      +'<h3>よく出るベット</h3><div class="rows">'+QBETS.map(function(k){var b=BET[k],m=b.box[0]/b.box[1];return row(esc(betName(b)),numTxt(m)+'倍＋2＝'+numTxt(m+2)+' → <b>'+b.need+'%</b>');}).join('')+'</div>'
+      +'<p>全部を覚えなくても、<strong>「ハーフは25%」</strong>だけ覚えておけば十分です。ベットが大きいほど、外れたときの参加費が高くなるので、数字も大きくなります。2/3は「だいたい30%」で大丈夫です。</p>'
+      +'<p class="cap">オンラインで、画面のポットに相手のベットがすでに入っているときは、その額を引いてから考えます。</p>';
+  },
+  c3:function(){
+    return '<p>当たり（アウツ）とは、<strong>次に来たら自分の役が完成するカード</strong>のことです。数え方は2種類だけ。フラッシュは「マーク」で、ストレートは「数字」で数えます。</p>'
+      +'<h3>フラッシュは「マーク」で</h3><p>同じマークが5枚そろうとフラッシュです。手札とボードで同じマークが4枚あれば、あと1枚。1つのマークは全部で13枚で、4枚見えているので、残りは<strong>13−4＝9枚</strong>です。</p>'
+      +exVis('KsQs|9s4s2d',sym(0)+'が4枚見えている → 残りの'+sym(0)+' 9枚が当たり')
+      +'<h3>ストレートは「数字」で</h3><p>数字が5つ続くとストレートです。まず「どの数字が来れば5つ続くか」を探します。1つの数字には'+sym(0)+sym(1)+sym(2)+sym(3)+'の4枚があるので、<strong>来てほしい数字の種類×4枚</strong>です。</p>'
+      +exVis('9c8d|7s6h2c','9-8-7-6。5か10が来ればストレート → 2種類×4＝8枚（両面）')
+      +exVis('JdTc|8s7h2d','J-10-□-8-7。9だけ → 1種類×4＝4枚（ガットショット）')
+      +'<p class="cap">Aは一番上（10-J-Q-K-A）にも、一番下（A-2-3-4-5）にも使えます。</p>'
+      +'<h3>両方あるときは、重なりを1回だけ</h3>'
+      +exVis('9h8h|7h6c2h','')
+      +'<div class="rows">'+row('フラッシュ（マーク）',sym(1)+' 13−4＝<b>9</b>')+row('ストレート（数字）','5と10　2種類×4＝<b>8</b>')+row('両方に入るカード','5'+sym(1)+'・10'+sym(1)+'　−<b>2</b>')+row('当たり','9＋8−2＝<b>15</b>枚')+'</div>'
+      +'<p>フラッシュとガットショットを両方持っているときも同じで、9＋4−1＝12枚です。</p>'
+      +'<h3>よくある間違い</h3><ul><li>見えているカードまで数える。手札やボードにあるカードは、もう山にありません。</li><li>ペアになるカードを当たりに入れる。このアプリでは、フラッシュとストレートだけを数えます。</li></ul>'
+      +'<div class="rule"><b>確かめ</b>答えは 15・12・9・8・4・0 のどれかです。ほかの数になったら、どこかで数え間違えています。</div>';
+  },
+  c4:function(){
+    return '<p>当たる確率は、<strong>見えていないカードの山から1枚引くくじ</strong>と同じです。山の枚数がくじの本数、当たりの枚数が当たりくじの本数です。</p>'
+      +'<h3>山は何枚？</h3><p>52枚から、見えているカードを引きます。フロップなら手札2枚＋ボード3枚で<strong>47枚</strong>、ターンなら手札2枚＋ボード4枚で<strong>46枚</strong>です。相手の手札も見えていないので、山に入れて考えます。どこにあるかわからない以上、山の中にあるのと同じ扱いでいいからです。</p>'
+      +'<h3>なぜ×2なのか</h3><p>次に来るカードは、46枚のうちのどれか1枚です。どれも同じだけ来やすく、どれかは必ず来るので、全部合わせて100%。それを46枚で山分けすると、1枚あたり<strong>100÷46＝約2.2%</strong>です。</p>'
+      +'<div class="rows">'+row('山が4枚なら','1枚あたり <b>25%</b>')+row('山が10枚なら','1枚あたり <b>10%</b>')+row('山が46枚なら','1枚あたり <b>約2.2%</b>')+'</div>'
+      +'<p>2.2は「だいたい2」とみなせるので、<strong>当たりの枚数×2</strong>がだいたいの確率になります。</p>'
+      +'<div class="vis">'+drawLadder(null)+'</div>'
+      +'<h3>×4になるとき</h3><p>フロップでオールインして、ターンとリバーの2枚を両方見られるときは、くじを2回引けるので×4にします。ふだんの「次の1枚」は×2です。×2の場面で×4を使うと、当たる確率を大きく見積もりすぎてしまいます。</p>'
+      +'<h3>×2は少し低め</h3><p>本当は1枚2.2%なので、×2は少しだけ低めに出ます。たとえばフラッシュは×2で18%ですが、正確には約20%あります。だから、比べてギリギリ（差が3%以内）のときはコールにします。</p>';
+  },
+  c5:function(){
+    return '<div class="rule"><b>ルール</b>当たる確率 ≧ 必要な確率 ならコール。足りなければフォールド。</div>'
+      +'<h3>1問やってみる</h3><p>ターンで、ポット200に相手が100をベット。あなたは両面のストレートドローです。</p>'
+      +'<div class="rows">'+row('必要な確率','2倍＋2＝4 → <b>25%</b>')+row('当たる確率','8枚×2＝<b>16%</b>')+row('比べる','16% ＜ 25% → <b>フォールド</b>')+'</div>'
+      +'<div class="vis">'+probBar(16,25,false)+'</div>'
+      +'<p>6回くり返すと、当たる1回で＋300、外れる5回で−500。合計−200で、続けるほど損をします。「当たれば400ももらえる」と、もらえる額の大きさに引っ張られないのがコツです。大事なのは、それが何回に1回もらえるかです。</p>'
+      +'<h3>階段で覚える</h3><p>比べた結果は、階段の形にまとまります。プレー中は、これだけ思い出せば十分です。</p>'
+      +'<div class="vis">'+stairsHTML(null,null)+'</div>'
+      +'<ul><li>コンボ：ポットと同じ額まで</li><li>フラッシュ＋ガット：ハーフまで</li><li>フラッシュ：1/3まで</li><li>両面：1/4まで</li><li>ガット：いつも降りる</li></ul>'
+      +'<p>階段を忘れても、割り勘と×2で出し直せば大丈夫です。</p>'
+      +'<h3>例外：あとで取れる見込み</h3><p>1章の例（ポット100に50、フラッシュ）は、5回で−50でした。でも、当たったあとリバーでさらに60取れるなら、当たった1回の儲けが＋150から＋210に増えて、合計は＋10。プラスに変わります。当たったときの儲けが大きければ、当たる回数が少なくても元が取れる。これがインプライドオッズです。相手の残りチップが少ないときや、当たっても払ってくれない相手には使えません。</p>'
+      +'<h3>役がすでにできているとき</h3><p>トップペアのように数える当たりがないときは、「相手が自分より弱い手やブラフで打ってくる確率」が、当たる確率の代わりになります。必要な確率の出し方は同じです。</p>';
+  }
+};
+
+/* --- 章の練習（1段ずつ答える） --- */
+function feltSetup(inner){return function(){return '<div class="qt">'+inner()+'</div>';};}
+var TUT={
+  c1:function(){
+    var n=pick([3,4,5,6]),bk=pick(QBETS),am=genAmt(bk),pot=am.pot,bet=am.bet;
+    var win=pot+bet,lose=(n-1)*bet,tot=win-lose,res=tot>0?'得':tot<0?'損':'トントン';
+    var o1=uniqNums([win,pot+2*bet,pot,pot+3*bet]).sort(function(a,b){return a-b;});
+    var o2=uniqNums([lose,n*bet,bet,(n+1)*bet,(n-2)*bet]).slice(0,4).sort(function(a,b){return a-b;});
+    if(o2.indexOf(lose)<0){o2[3]=lose;o2.sort(function(a,b){return a-b;});}
+    return {setup:feltSetup(function(){return '<div class="qt-pot"><span>ポット<b>'+fmt(pot)+'</b></span><span class="pl">＋</span><span>相手のベット<b>'+fmt(bet)+'</b></span></div><p class="chipline">当たるのは <b>'+n+'回に1回</b></p>'+tickets(n);}),
+      steps:[
+        {q:'当たったら、いくら得する？',sub:'払った分を引いて',opts:o1.map(function(v){return {v:String(v),l:'＋'+fmt(v)};}),amt:true,correct:String(win),
+          explain:'ポット'+fmt(pot)+'＋相手'+fmt(bet)+'＋自分'+fmt(bet)+'＝'+fmt(pot+2*bet)+'が戻り、払った'+fmt(bet)+'を引いて <b>＋'+fmt(win)+'</b>'},
+        {q:'外れる'+(n-1)+'回の損は、合計いくら？',sub:n+'回のうち'+(n-1)+'回',opts:o2.map(function(v){return {v:String(v),l:'−'+fmt(v)};}),amt:true,correct:String(lose),
+          explain:'参加費'+fmt(bet)+'×'+(n-1)+'回＝ <b>−'+fmt(lose)+'</b>'},
+        {q:n+'回くり返すと？',sub:'得と損を合わせて',opts:[{v:'得',l:'得'},{v:'トントン',l:'トントン'},{v:'損',l:'損'}],txt:true,correct:res,
+          explain:'＋'+fmt(win)+'−'+fmt(lose)+'＝ <b>'+(tot>0?'＋':tot<0?'−':'±')+fmt(Math.abs(tot))+'</b>。'+(res==='得'?'くり返すほど得をするので、コールしていいくじです。':res==='損'?'くり返すほど損をするので、買わないほうがいいくじです。':'ちょうどトントンです。')}
+      ]};
+  },
+  c2:function(){
+    var bk=wsel(QBETS.map(function(k){return {v:k,w:(k==='tt'?1.6:1)*(1+2*missRate('t2:'+k))};})).v,b=BET[bk],am=genAmt(bk),m=b.box[0]/b.box[1],n=m+2,w=warikanParts(am.pot,am.bet,b.need);
+    return {cat:'t2:'+bk,setup:feltSetup(function(){return '<div class="qt-pot"><span>ポット<b>'+fmt(am.pot)+'</b></span><span class="pl">＋</span><span>相手のベット<b>'+fmt(am.bet)+'</b></span></div>';}),
+      steps:[
+        {q:'ポットは、相手のベットの何倍？',sub:'割り算する',opts:['1','1.5','2','3','4'].map(function(v){return {v:v,l:v};}),unit:'倍',correct:String(m),explain:fmt(am.pot)+'÷'+fmt(am.bet)+'＝ <b>'+w.mt+'</b>倍'},
+        {q:'それに2を足すと？',sub:'参加費の何回分か',opts:['3','3.5','4','5','6'].map(function(v){return {v:v,l:v};}),correct:String(n),explain:w.mt+'＋2＝ <b>'+w.nt+'</b>。勝ったら、参加費の'+w.nt+'回分が戻ってくるという意味です。'},
+        {q:'100をその数で割り勘すると？',sub:'勝たないといけない確率',opts:['17','20','25','29','33'].map(function(v){return {v:v,l:v};}),unit:'%',correct:String(b.need),explain:'100÷'+w.nt+w.eq+' <b>'+b.need+'</b>%。'+(bk==='h'?'ハーフは25%。これは覚えておくと便利です。':bk==='tt'?'2/3は「だいたい30%」と覚えてもかまいません。':'')}
+      ]};
+  },
+  c3:function(){
+    var k=wsel(QDRAWS.map(function(x){return {v:x,w:{combo:2,fgut:2,flush:1.5,oesd:1.5,gut:1.5,none:1}[x]*(1+2*missRate('t3:'+x))};})).v;
+    var sp=genSpot(k,Math.random()<0.5?3:4)||genSpot('flush',3),a=sp.a,hasF=a.fs>=0,ns=a.sRanks.length,n=a.outs.length;
+    var cnt=[0,0,0,0];sp.hero.concat(sp.board).forEach(function(c){cnt[su(c)]++;});
+    var mx=Math.max.apply(null,cnt),ms=cnt.indexOf(mx);
+    var ranks=a.sRanks.map(rname).join('と');
+    var steps=[
+      {q:'フラッシュは狙える？',sub:'同じマークが4枚ある？',opts:[{v:'yes',l:'狙える'},{v:'no',l:'狙えない'}],txt:true,correct:hasF?'yes':'no',
+        explain:hasF?sym(a.fs)+'が手札とボードで4枚。残りの <b>13−4＝9</b>枚が当たり':'同じマークは多くても'+mx+'枚（'+sym(ms)+'）。あと1枚では5枚にならないので、フラッシュの当たりは <b>0</b>枚'},
+      {q:'ストレートは、何種類の数字で完成する？',sub:'5つ続く数字を探す',opts:['0','1','2'].map(function(v){return {v:v,l:v};}),unit:'種類',correct:String(ns),
+        explain:ns?a.sRanks.map(function(r){return rname(r)+'（'+strText(a.all,r)+'）';}).join(' か ')+'。'+ns+'種類×4＝ <b>'+(ns*4)+'</b>枚':'あと1枚では5つ続きません。ストレートの当たりは <b>0</b>枚'}
+    ];
+    if(hasF&&ns)steps.push({q:'両方に入るカードは何枚？',sub:'2回数えないように',opts:['0','1','2'].map(function(v){return {v:v,l:v};}),unit:'枚',correct:String(ns),
+      explain:a.sRanks.map(function(r){return rname(r)+sym(a.fs);}).join('・')+'は、フラッシュにもストレートにもなります。<b>'+ns+'</b>枚を1回だけ数えます'});
+    steps.push({q:'当たりは全部で何枚？',sub:'最後に足し合わせる',opts:['0','4','8','9','12','15'].map(function(v){return {v:v,l:v};}),unit:'枚',correct:String(n),explain:outsFormula(sp),after:outsRowFor(sp)});
+    return {cat:'t3:'+k,setup:feltSetup(function(){return spotHTML(sp);}),steps:steps};
+  },
+  c4:function(){
+    var d=wsel(DRAWS.map(function(x){return {v:x,w:1+2*missRate('t4:'+x.k)};})).v,allin=Math.random()<0.3,mul=allin?4:2,ans=d.outs*mul;
+    var o=uniqNums([ans,d.outs*(allin?2:4),d.outs,d.outs*3]).sort(function(a,b){return a-b;});
+    var ex=GEX[d.k];
+    return {cat:'t4:'+d.k,setup:feltSetup(function(){var hh=exCards(ex[0]),bb=exCards(ex[1]),i=0;return '<div class="spot'+(FRESH?' deal':'')+'"><div class="grp"><div class="cards">'+hh.map(function(c){return cardHTML(c,'md',i++);}).join('')+'</div><small>手札</small></div><div class="grp"><div class="cards">'+bb.map(function(c){return cardHTML(c,'md',i++);}).join('')+'</div><small>ボード</small></div></div><p class="chipline"><b>'+esc(d.name)+'</b>・'+(allin?'フロップでオールイン（あと2枚）':'次の1枚を見る')+'</p>';}),
+      steps:[
+        {q:d.name+'の当たりは何枚？',sub:d.desc,opts:['4','8','9','12','15'].map(function(v){return {v:v,l:v};}),unit:'枚',correct:String(d.outs),explain:OUTF[d.k]+'＝ <b>'+d.outs+'</b>枚'},
+        {q:'当たる確率は約何%？',sub:allin?'2枚見られる':'次の1枚',opts:o.map(function(v){return {v:String(v),l:String(v)};}),unit:'%',correct:String(ans),explain:d.outs+'枚×'+mul+'＝約 <b>'+ans+'</b>%。'+(allin?'ターンとリバーの2枚を見られるので×4です。':'山の1枚は約2%なので×2です。')}
+      ]};
+  },
+  c5:function(){
+    var d=wsel(DRAWS.map(function(x){return {v:x,w:1+2*missRate('t5:'+x.k)};})).v,bk=pick(QBETS),b=BET[bk],rk2=reachKey(d.k),call=ruleCall(d.k,bk),est=d.outs*2,giri=isGiri(d.k,bk);
+    var R=['1/4まで','1/3まで','1/2まで','2/3まで','ポットまで','いつも降りる'];
+    var bn=bk==='h'?'ハーフ':bk==='p'?'ポットと同じ額':'ポットの'+b.short;
+    var ex=GEX[d.k];
+    return {cat:'t5:'+d.k,setup:feltSetup(function(){var hh=exCards(ex[0]),bb=exCards(ex[1]),i=0;return '<div class="spot'+(FRESH?' deal':'')+'"><div class="grp"><div class="cards">'+hh.map(function(c){return cardHTML(c,'md',i++);}).join('')+'</div><small>手札</small></div><div class="grp"><div class="cards">'+bb.map(function(c){return cardHTML(c,'md',i++);}).join('')+'</div><small>ボード</small></div></div><p class="chipline"><b>'+esc(d.name)+'</b>（当たり'+d.outs+'枚）・相手のベットは<b>'+esc(bn)+'</b></p>';}),
+      steps:[
+        {q:d.short+'は、どのベットまでコールできる？',sub:'階段を思い出す',opts:R.map(function(v){return {v:v,l:v};}),txt:true,correct:reachLabel(d.k),
+          explain:'当たる'+est+'%。'+(rk2?'必要'+BET[rk2].need+'%の'+(rk2==='p'?'ポットと同じ額':BET[rk2].short)+'まで届きます'+(isGiri(d.k,rk2)?'（ギリギリ）':'')+'。':'いちばん小さい1/4（必要17%）にも届きません。')},
+        {q:bn+'のベット。コールする？',sub:'階段に当てはめる',opts:[{v:'fold',l:'フォールド'},{v:'call',l:'コール'}],txt:true,correct:call?'call':'fold',
+          explain:'当たる '+est+'% '+(call?(giri?'≒':'≧'):'＜')+' 必要 '+b.need+'% → <b>'+(call?'コール':'フォールド')+'</b>。階段：'+d.short+'は'+reachLabel(d.k)+'。'+(rk2?bn+'は'+(call?'その中':'その上')+'です。':''),
+          after:probBar(est,b.need,call)}
+      ]};
+  }
+};
+function tutStart(k){LV.view='drill';LV.ch=k;T={ch:k,q:null,sc:[0,0]};tutNext();}
+function tutNext(){T.q=TUT[T.ch]();T.i=0;T.ans={};T.ok={};T.done=false;T.pop=-1;T.fresh=true;}
+function tutAnswer(k,v){
+  if(!T||T.done||T.i!==k)return;
+  var st=T.q.steps[k],ok=v===st.correct;T.ans[k]=v;T.ok[k]=ok;T.pop=k;
+  if(k<T.q.steps.length-1)T.i=k+1;
+  else{
+    T.done=true;
+    var all=Object.keys(T.ok).every(function(x){return T.ok[x];});
+    var a=store.tut[T.ch];if(!Array.isArray(a))a=store.tut[T.ch]=[0,0];a[0]++;if(all)a[1]++;
+    T.sc[0]++;if(all)T.sc[1]++;
+    if(T.q.cat){var c=store.cat[T.q.cat]||(store.cat[T.q.cat]=[0,0]);c[0]++;if(all)c[1]++;}
+  }
+  buzz(ok);render();
+  if(!ok){var bb=$('#ts'+k+' .bad');if(bb)bb.classList.add('shake');}
+  requestAnimationFrame(function(){scrollIntoReach($('#ts'+(T.done?k:T.i)),T.done?84:0);});
+}
+function tStepHTML(k){
+  var st=T.q.steps[k],done=T.ans[k]!==undefined,cur=T.i===k&&!T.done,cls='step'+(done?(T.ok[k]?' ok':' ng'):cur?' cur':' lock');
+  var h='<section class="'+cls+'" id="ts'+k+'"><div class="st-h"><span class="st-n">'+(k+1)+'</span><div class="st-t"><b>'+esc(st.q)+'</b>'+(st.sub?'<small>'+esc(st.sub)+'</small>':'')+'</div></div>';
+  if(!done&&!cur)return h+'</section>';
+  h+='<div class="opts n'+st.opts.length+(st.txt?' txt':'')+(st.amt?' amt':'')+'">'+st.opts.map(function(o){
+    var c='';if(done)c=o.v===st.correct?'ok':(o.v===T.ans[k]?'bad':'ng');
+    return '<button class="'+c+'" data-tstep="'+k+'" data-v="'+esc(o.v)+'"'+(done?' disabled':'')+'><b class="tnum">'+esc(o.l)+'</b>'+(st.unit?'<small>'+st.unit+'</small>':'')+'</button>';
+  }).join('')+'</div>';
+  if(done)h+='<div class="sres '+(T.ok[k]?'ok':'ng')+(T.pop===k?' pop':'')+'"><span class="mk">'+(T.ok[k]?IC.check:IC.cross)+'</span><div>'+st.explain+'</div></div>'+(st.after||'');
+  return h+'</section>';
+}
+function renderLearn(){
+  if(LV.view==='read')return readView(LV.ch);
+  if(LV.view==='drill'&&T)return drillView();
+  LV.view='list';
+  var h='<p class="lead">読んで、すぐ練習。1章から順に進めると、「練習」タブの3ステップが解けるようになります。</p>';
+  CH.forEach(function(c,i){
+    var s=tutStat(c.k),pc=s[0]?Math.round(s[1]/s[0]*100):null;
+    h+='<div class="chap"><div class="chap-h"><span class="cn'+(s[0]>=5&&pc>=80?' ok':'')+'">'+(i+1)+'</span><div class="ct"><b>'+esc(c.title)+'</b><span>'+esc(c.sum)+'</span><small>'+(s[0]?'練習 '+s[0]+'問・正解率 '+pc+'%':'まだ練習していません')+'</small></div></div>'
+      +'<div class="chap-a"><button class="btn2 sm" data-read="'+c.k+'">読む</button><button class="btn1 sm" data-tut="'+c.k+'">練習する</button></div></div>';
+  });
+  return h;
+}
+function readView(k){
+  var i=chIdx(k),c=CH[i];
+  return '<button class="back" data-lback>'+IC.back+'覚える</button><div class="rd"><p class="k">'+(i+1)+'章 / '+CH.length+'章</p><h2>'+esc(c.title)+'</h2>'+CHAPTER[k]()+'</div>'
+    +'<div class="rd-act"><button class="btn1 wide" data-tut="'+k+'">この章を練習する</button>'
+    +(i<CH.length-1?'<button class="btn2 wide" data-read="'+CH[i+1].k+'">次の章：'+esc(CH[i+1].title)+'</button>':'<button class="btn2 wide" data-tab="practice">「練習」で3ステップを解く</button>')+'</div>';
+}
+function drillView(){
+  var i=chIdx(T.ch),c=CH[i];
+  var h='<button class="back" data-lback>'+IC.back+'覚える</button><div class="tut-h"><b>'+(i+1)+'章の練習：'+esc(c.drill)+'</b><span>今回 <b class="tnum">'+T.sc[1]+' / '+T.sc[0]+'</b></span></div>';
+  FRESH=!!T.fresh;h+=T.q.setup();FRESH=false;T.fresh=false;
+  T.q.steps.forEach(function(st,k){h+=tStepHTML(k);});
+  if(T.done)h+='<div class="qfoot"><button class="more" data-read="'+T.ch+'">この章を読み直す ›</button></div><div class="nextbar"><button class="btn1 wide" data-tnext>次の問題</button></div>';
+  return h;
+}
+
+/* ===================== パネル（早見表・設定・くわしく） ===================== */
+var sheet=$('#sheet'),shIn=$('#shIn'),scrim=$('#scrim'),SHMODE=null;
+function openPanel(title,html){
+  sheet.className='sheet on';
+  shIn.innerHTML='<div class="sh-bar"><h3>'+esc(title)+'</h3><button class="iconbtn" data-close aria-label="閉じる">'+IC.x+'</button></div>'+html;
+  shIn.scrollTop=0;scrim.classList.add('on');SHMODE='panel';
+}
+function closeSheet(){sheet.className='sheet';scrim.classList.remove('on');SHMODE=null;}
+function refHTML(){
+  var h='<div class="card" style="background:var(--surface2)"><div class="rule"><b>ルール</b>当たる確率 ≧ 必要な確率 ならコール。</div>'
+    +'<p class="note">コールは、参加費を払ってくじを引くのと同じです。1回ごとの勝ち負けは運で決まります。同じ場面を100回くり返したときにトータルで得をするなら、そのコールは正解です。</p>'
+    +'<div class="memo" style="padding:0;margin:4px 0 0;background:transparent"><p class="ey">覚えるのは3つ</p><ol>'
+    +'<li><b>必要な確率</b><span>ポットはベットの何倍？＋2で、100を割り勘</span></li>'
+    +'<li><b>当たる確率</b><span>当たりの枚数×2（マークは13−4、数字は×4）</span></li>'
+    +'<li><b>階段</b><span>当たりが多いほど、大きいベットまでコール</span></li></ol></div><p class="note" style="margin:10px 0 0">やさしい説明と覚えるための練習は、下の「覚える」タブにあります。</p></div>';
+  h+='<div class="card" style="background:var(--surface2)"><h4>① 必要な確率は割り勘</h4><p class="note">ポットは相手のベットの何倍？ それに2を足して、100をその数で割り勘します。</p>'
+    +BETS.map(function(b){var m=b.box[0]/b.box[1],n=m+2;return '<div class="grow"><span class="gl">'+esc(betName(b))+'</span><span class="gm"><b>'+numTxt(m)+'</b>倍＋2＝'+numTxt(n)+'</span><span class="gn"><b>'+b.need+'</b>%</span></div>';}).join('')
+    +'<p class="note" style="margin-top:8px">「ハーフは25%」だけ覚えて、ベットが大きければ数字も大きい、と考えれば見当がつきます。オンラインで画面のポットに相手のベットが入っているときは、その額を引いてから見ます。</p></div>';
+  h+='<div class="card" style="background:var(--surface2)"><h4>② 当たる確率は枚数×2</h4><div class="rows" style="background:var(--surface3)">'+row('フラッシュ（マーク）','13−4＝<b>9</b>枚')+row('ストレート（数字）','種類×<b>4</b>枚')+row('両方あるとき','重なりは<b>1回</b>だけ')+'</div><p class="note">答えは 15・12・9・8・4・0 のどれか。フロップでオールインして2枚見られるときは×4です。</p>'
+    +DRAWS.map(function(d){var ex=GEX[d.k],hh=exCards(ex[0]),bb=exCards(ex[1]);return '<div class="drow"><div class="dh"><span class="dchip tnum" style="'+dstyle(d)+'">'+(d.outs*2)+'%</span><b>'+esc(d.name)+'</b><span>当たり'+d.outs+'枚×2・'+esc(d.desc)+'</span></div><div class="dex">例<span class="cards">'+hh.map(function(c){return cardHTML(c,'sm');}).join('')+'</span>＋<span class="cards">'+bb.map(function(c){return cardHTML(c,'sm');}).join('')+'</span></div></div>';}).join('')+'</div>';
+  h+='<div class="card" style="background:var(--surface2)"><h4>③ 階段</h4><p class="note">①と②を比べた結果です。プレー中はこれだけ思い出せば十分です。</p>'+stairsHTML(null,null)+'</div>';
+  h+='<div class="card" style="background:var(--surface2)"><h4>例外：あとで取れる見込み</h4><p class="note">確率が足りなくても、当たったあとに相手からさらにチップを取れる見込みが大きいなら、コールしてもかまいません（インプライドオッズ）。相手の残りチップが少ないときや、当たっても払ってくれない相手には使えません。</p><h4>役がすでにできているとき</h4><p class="note">トップペアのように数える当たりがないときは、「相手が自分より弱い手やブラフで打ってくる確率」が、当たる確率の代わりになります。必要な確率の出し方は同じです。</p></div>';
+  h+='<div class="card" style="background:var(--surface2)"><h4>用語</h4><dl class="terms"><dt>アウツ（当たり）</dt><dd>来れば自分の役が完成するカードのことです。</dd><dt>ポットオッズ</dt><dd>コールするのに必要な勝率。このアプリでいう「必要な確率」です。</dd><dt>両面（オープンエンド）</dt><dd>数字が4枚続いていて、上か下のどちらかが来れば完成するストレートドローです。ダブルガットも当たりは同じ8枚です。</dd><dt>ガットショット</dt><dd>真ん中が1つ抜けていて、そこにしか入らないストレートドローです。</dd><dt>コンボドロー</dt><dd>フラッシュドローと両面を同時に持っている状態です。</dd><dt>インプライドオッズ</dt><dd>当たったあとに、さらに取れる見込みのチップのことです。</dd></dl></div>';
+  return h;
+}
+var resetArmed=false;
+function settingsHTML(){
+  function seg(key,opts){return '<div class="seg">'+opts.map(function(o){return '<button'+(String(SET[key])===String(o[0])?' class="on"':'')+' data-set="'+key+'" data-val="'+o[0]+'">'+o[1]+'</button>';}).join('')+'</div>';}
+  return '<div class="setrow"><p class="lbl">練習の形</p>'+seg('mode',[['steps','3ステップで解く'],['call','判断だけ']])+'<p class="note">3ステップでは、必要な確率→当たりの枚数→コールかどうか、の順に答えます。慣れたら「判断だけ」で、実戦に近いテンポで練習できます。</p></div>'
+    +'<div class="setrow"><p class="lbl">難易度</p>'+seg('hard',[['true','境目中心'],['false','ランダム']])+'<p class="note">境目中心にすると、判断が分かれやすい問題が多く出ます。</p></div>'
+    +'<div class="setrow"><p class="lbl">カードのマークの色</p>'+seg('four',[['false','2色'],['true','4色']])+'<p class="note">4色にすると♦が青、♣が緑になり、フラッシュを見分けやすくなります。</p></div>'
+    +'<div class="setrow"><p class="lbl">振動</p>'+seg('vib',[['true','オン'],['false','オフ']])+'<p class="note">正解・不正解のときに振動します（対応している端末のみ）。</p></div>'
+    +'<div class="setrow"><p class="lbl">成績</p><button class="danger" data-reset>'+(resetArmed?'もう一度押すと、すべて消えます':'成績と復習をすべてリセット')+'</button></div>';
+}
+function refreshSettings(extra){var y=shIn.scrollTop;openPanel('設定',settingsHTML()+(extra||''));shIn.scrollTop=y;}
+
+/* ===================== 描画 ===================== */
+var TABS=[['practice','練習',IC.home],['learn','覚える',IC.cap],['tool','実戦',IC.tool]];
+function render(){
+  var v=['practice','learn','tool'].indexOf(UI.tab)>=0?UI.tab:'practice';UI.tab=v;
+  document.body.classList.add('tabs');
+  document.body.classList.toggle('four',!!SET.four);
+  $('#top').innerHTML=(v==='practice'?'<h1>'+IC.chip+'ポットオッズ練習</h1>':v==='learn'?'<h1>覚える</h1>':'<h1>実戦ツール</h1>')
+    +'<div class="top-act"><button class="iconbtn" data-ref aria-label="早見表">'+IC.book+'</button><button class="iconbtn" data-settings aria-label="設定">'+IC.set+'</button></div>';
+  $('#tabbar').innerHTML=TABS.map(function(t){return '<button class="'+(t[0]===v?'on':'')+'" data-tab="'+t[0]+'">'+t[2]+t[1]+'</button>';}).join('');
+  $('#view').innerHTML=v==='practice'?renderPractice():v==='learn'?renderLearn():renderTools();
+  save();
+}
+
+/* ===================== 操作 ===================== */
+document.addEventListener('click',function(e){
+  if(e.target===scrim){closeSheet();return;}
+  var t=e.target.closest('button');
+  if(!t||t.disabled)return;
+  var d=t.dataset;
+  if(d.tab!==undefined){if(d.tab==='learn'&&UI.tab==='learn')LV.view='list';UI.tab=d.tab;closeSheet();render();window.scrollTo(0,0);return;}
+  if(d.read!==undefined){LV.view='read';LV.ch=d.read;UI.tab='learn';closeSheet();render();window.scrollTo(0,0);return;}
+  if(d.tut!==undefined){tutStart(d.tut);UI.tab='learn';closeSheet();render();window.scrollTo(0,0);return;}
+  if(d.lback!==undefined){LV.view='list';render();window.scrollTo(0,0);return;}
+  if(d.tstep!==undefined){tutAnswer(parseInt(d.tstep,10),d.v);return;}
+  if(d.tnext!==undefined){tutNext();render();window.scrollTo(0,0);return;}
+  if(d.ref!==undefined){openPanel('早見表',refHTML());return;}
+  if(d.settings!==undefined){resetArmed=false;openPanel('設定',settingsHTML());return;}
+  if(d.close!==undefined){closeSheet();return;}
+  if(d.set!==undefined){
+    var k=d.set,val=d.val;
+    if(k==='mode'){if(SET.mode!==val){SET.mode=val;newQ();}}else SET[k]=val==='true';
+    save();refreshSettings();render();return;
+  }
+  if(d.reset!==undefined){
+    if(resetArmed){store.hist=[];store.streak=0;store.best=0;store.total=0;store.rev={};store.cat={};store.tut={};resetArmed=false;save();refreshSettings('<p class="note" style="color:var(--ok)">リセットしました。</p>');render();}
+    else{resetArmed=true;refreshSettings();}
+    return;
+  }
+  if(d.mode!==undefined){if(SET.mode!==d.mode){SET.mode=d.mode;newQ();render();window.scrollTo(0,0);}return;}
+  if(d.step!==undefined){answerStep(parseInt(d.step,10),d.v);return;}
+  if(d.qmore!==undefined){
+    Q.more=!Q.more;var el=$('#qmore');
+    if(Q.more&&!el.innerHTML)el.innerHTML=detailHTML();
+    el.hidden=!Q.more;t.textContent=Q.more?'くわしくを閉じる':'くわしく ›';
+    if(Q.more)el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+    return;
+  }
+  if(d.nextq!==undefined){newQ();render();window.scrollTo(0,0);return;}
+  if(d.pobet!==undefined){store.po.bet=d.pobet;render();return;}
+  if(d.poincl!==undefined){store.po.incl=d.poincl==='1';render();return;}
+  if(d.podraw!==undefined){store.po.draw=d.podraw;render();return;}
+  if(d.poouts!==undefined){store.po.outs=Math.min(20,Math.max(1,store.po.outs+parseInt(d.poouts,10)));render();return;}
+  if(d.post!==undefined){store.po.st=d.post;render();return;}
+  if(d.podetail!==undefined){openPanel('くわしく',poDetailHTML());return;}
+});
+document.addEventListener('input',function(e){
+  if(e.target.id==='poPot'){store.po.pot=e.target.value;refreshPoRes();save();}
+  else if(e.target.id==='poB'){store.po.b=e.target.value;refreshPoRes();save();}
+});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&SHMODE==='panel')closeSheet();});
+
+render();
+})();
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
+</body>
+</html>

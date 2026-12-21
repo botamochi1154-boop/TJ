@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Parlons</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Parlons">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f3f6fd" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c1838" media="(prefers-color-scheme: dark)">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Nunito:wght@500;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f6fd; --ink:#1d2b6b; --soft:#56618f; --card:#fff; --line:#d3dcf3; --edge:#c0cceb; --field:#eef3ff;
+  --hero:#1f66f2; --hero-edge:#1546b3; --on-hero:#fff;
+  --accent:#a3e417; --accent-edge:#74a800; --on-accent:#1d2b6b;
+  --ok:#a3e417; --ok-edge:#74a800; --no:#ff5964; --no-edge:#d63c47; --no-text:#cf2c3a; --ok-bg:#eaf8c6; --no-bg:#ffe6e8;
+  --m:#1663d6; --f:#d6247e; --vb:#1648b8;
+  --fr:"Nunito","M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Arial Rounded MT Bold",sans-serif;
+  --body:"Nunito","M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#0c1838; --ink:#f2f5ff; --soft:#b4c0e6; --card:#182958; --line:#2c3f7c; --edge:#060e26; --field:#101d47;
+  --hero:#1f55d6; --hero-edge:#12358f; --accent-edge:#6b9a00; --ok-edge:#6b9a00; --no:#ff6470; --no-edge:#c23641; --no-text:#ff8c95;
+  --ok-bg:#25400d; --no-bg:#4a1a28; --m:#86b9ff; --f:#ff8cc4; --vb:#a9c1ff; color-scheme:dark;}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-weight:500;font-size:1rem;line-height:1.6;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+p,h1,h2,h3{margin:0}
+.wrap{max-width:520px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 18px calc(110px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px}
+.focus .wrap{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
+.fb.warn{background:#fff3cf;border:2px solid #e0b030}
+@media (prefers-color-scheme:dark){.fb.warn{background:#4a3c12;border-color:#c9a02a}}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-family:var(--fr);font-weight:900;font-size:1.7rem;line-height:1;letter-spacing:-.01em}
+h2{font-size:1.125rem;font-weight:800}
+.soft{color:var(--soft);font-size:.875rem}
+.ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--ink)}
+.ib:active{background:var(--line)}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn{border:2px solid var(--edge);background:var(--card);border-radius:18px;padding:12px 18px;font-weight:800;min-height:54px;text-align:center;box-shadow:0 5px 0 var(--edge);margin-bottom:5px;transition:transform .06s,box-shadow .06s;width:100%}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--edge)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent);box-shadow:0 5px 0 var(--accent-edge)}
+.btn.pri:active{box-shadow:0 1px 0 var(--accent-edge)}
+.btn.xl{min-height:62px;font-size:1.15rem;border-radius:22px}
+.btn.sm{min-height:44px;padding:8px 16px;font-size:.9rem;border-radius:14px;box-shadow:0 3px 0 var(--edge);margin-bottom:3px;width:auto}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.btn.no{background:#d02a3a;border-color:#d02a3a;color:#fff;box-shadow:0 5px 0 var(--no-edge)}
+.meter{position:relative;height:16px;border-radius:99px;background:var(--line);overflow:hidden}
+.hero .meter{background:rgba(255,255,255,.28)}
+.meter i.l{position:absolute;left:0;top:0;opacity:.35;box-shadow:none}
+.meter i{position:relative;display:block;height:100%;min-width:16px;background:var(--ok);border-radius:99px;box-shadow:inset 0 4px 0 rgba(255,255,255,.35);transition:width .25s}
+.hero{background:var(--hero);color:var(--on-hero);border-radius:26px;padding:20px 20px 18px;box-shadow:0 6px 0 var(--hero-edge);display:flex;flex-direction:column;gap:12px;margin-bottom:6px}
+.hero .cap{font-weight:800;font-size:.875rem;opacity:.9}
+.hero .big{font-family:var(--fr);font-weight:900;font-size:3rem;line-height:1;font-variant-numeric:tabular-nums}
+.hero .big small{font-size:1.1rem;font-weight:800;opacity:.85;margin-left:6px}
+.hero .two{display:flex;gap:18px;font-weight:800;font-size:.9rem}
+.hero .two span b{font-family:var(--fr);font-size:1.15rem;font-variant-numeric:tabular-nums}
+.card{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:16px 18px}
+.scene{display:flex;align-items:center;gap:14px;text-align:left;width:100%;background:var(--card);border:2px solid var(--line);border-radius:20px;padding:14px 16px}
+.scene:active{background:var(--field)}
+.scene .n{flex:none;width:40px;height:40px;border-radius:14px;background:var(--field);color:var(--vb);font-family:var(--fr);font-weight:900;display:grid;place-items:center}
+.scene .t{flex:1;min-width:0}.scene .t b{display:block;font-weight:800}
+.scene .meter{height:10px;margin-top:6px}
+.scene .c{font-size:.8rem;color:var(--soft);font-variant-numeric:tabular-nums}
+.scene.next{border-color:var(--accent-edge);box-shadow:0 0 0 2px var(--accent)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:2px solid var(--line);padding:6px 10px calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:6px;z-index:5}
+nav button{flex:1;max-width:160px;display:flex;flex-direction:column;align-items:center;gap:0;font-size:.72rem;font-weight:800;color:var(--soft);min-height:52px;border-radius:14px;justify-content:center}
+nav button[aria-current="page"]{color:var(--vb);background:var(--field)}
+.focus nav{display:none}
+body:not(.focus) .fixed{bottom:calc(64px + env(safe-area-inset-bottom));padding-bottom:8px}
+body:not(.focus) .wrap{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
+.fixed{position:fixed;left:0;right:0;bottom:var(--kb,0px);padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 70%,transparent);z-index:6}
+.fixed .in{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+.run{display:flex;align-items:center;gap:10px}.run .meter{flex:1}
+.run .cnt{font-weight:800;font-size:.85rem;color:var(--soft);font-variant-numeric:tabular-nums;min-width:48px;text-align:right}
+.kind{font-weight:800;font-size:.8rem;color:var(--vb);letter-spacing:.02em}
+.sent{font-family:var(--fr);font-weight:900;font-size:clamp(1.5rem,6.6vw,2rem);line-height:1.3;word-break:keep-all;overflow-wrap:break-word}
+.sent .vb{color:var(--vb);border-bottom:3px solid var(--accent)}
+.sent .nm.m{color:var(--m)}.sent .nm.f{color:var(--f)}
+.ja{font-size:1.1rem;font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--line);border-radius:14px;padding:4px 12px;font-size:.9rem;font-weight:800;background:var(--card)}
+.chip.m{color:var(--m)}.chip.f{color:var(--f)}
+.chip small{color:var(--soft);font-weight:500;margin-left:6px}
+.spk{width:52px;height:52px;border-radius:50%;background:var(--field);display:grid;place-items:center;color:var(--vb);border:2px solid var(--line)}
+.spk:active{transform:scale(.95)}
+.forms{display:grid;gap:2px}
+.forms .r{display:grid;grid-template-columns:88px 1fr 44px;align-items:center;gap:8px;padding:2px 8px;border-radius:12px;min-height:44px}
+.forms .r.on{background:var(--ok-bg)}
+.forms .p{color:var(--soft);font-weight:800;text-align:right;font-size:.95rem}
+.forms .f{font-family:var(--fr);font-weight:900;font-size:1.25rem}
+.forms .f b{color:var(--vb);font-weight:900}
+.forms .f u{text-decoration:none;color:var(--ink)}
+.forms .s{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--vb)}
+.forms .s:active{background:var(--line)}
+.tip{background:var(--field);border-radius:14px;padding:10px 12px;font-size:.875rem;font-weight:800;color:var(--vb)}
+.slots{min-height:64px;display:flex;flex-wrap:wrap;gap:8px;padding:12px;border:2px dashed var(--edge);border-radius:18px;background:var(--card);align-content:flex-start}
+.bank{display:flex;flex-wrap:wrap;gap:8px}
+.tok{font-family:var(--fr);font-weight:800;font-size:1.15rem;border:2px solid var(--edge);background:var(--card);border-radius:14px;padding:6px 12px;min-height:44px;box-shadow:0 3px 0 var(--edge);margin-bottom:3px}
+.tok:active{transform:translateY(2px);box-shadow:0 1px 0 var(--edge)}
+.tok.used{visibility:hidden}
+.opts{display:grid;gap:10px}
+.opt{font-family:var(--fr);font-weight:800;font-size:1.25rem;border:2px solid var(--edge);background:var(--card);border-radius:18px;min-height:56px;box-shadow:0 4px 0 var(--edge);margin-bottom:4px;text-align:center}
+.opts.col{grid-template-columns:1fr}.opt.wide{font-size:1.05rem;padding:12px 14px;text-align:left;font-weight:700;line-height:1.4}
+.opt:active{transform:translateY(3px);box-shadow:0 1px 0 var(--edge)}
+.opt.good{background:var(--ok-bg);border-color:var(--ok-edge);box-shadow:0 4px 0 var(--ok-edge)}
+.opt.bad{background:var(--no-bg);border-color:var(--no);box-shadow:0 4px 0 var(--no-edge)}
+.blank{display:inline-block;min-width:3.2em;border-bottom:4px solid var(--accent);vertical-align:baseline}
+.ans{width:100%;font-family:var(--fr);font-weight:800;font-size:1.25rem;border:2px solid var(--edge);border-radius:18px;padding:14px 16px;background:var(--card);box-shadow:0 4px 0 var(--edge);outline:none}
+.ans:focus{border-color:var(--hero)}
+.keys{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+.keys button{flex:none;min-width:44px;height:46px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-family:var(--fr);font-weight:800;font-size:1.1rem}
+.keys button:active{background:var(--field)}
+.fb{border-radius:18px;padding:12px 14px;font-weight:800;display:flex;flex-direction:column;gap:4px}
+.fb.ok{background:var(--ok-bg);border:2px solid var(--ok-edge)}
+.fb.ng{background:var(--no-bg);border:2px solid var(--no)}
+.link{background:none;border:0;color:var(--soft);font-weight:800;padding:10px;text-decoration:underline;align-self:center}
+textarea.ans{resize:none;line-height:1.35;display:block}
+mark.bad{background:var(--no-bg);color:inherit;border-bottom:3px solid var(--no);border-radius:4px;padding:0 2px}
+.fb .fr{font-family:var(--fr);font-size:1.2rem;font-weight:900}
+.fb small{font-weight:500;color:var(--soft)}
+.seg{display:flex;background:var(--field);border-radius:16px;padding:4px;gap:4px}
+.seg button{flex:1;min-height:44px;border-radius:12px;font-weight:800;color:var(--soft)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 2px 0 var(--edge)}
+.list{display:flex;flex-direction:column}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 4px;border-bottom:2px solid var(--line);text-align:left;width:100%}
+.row .w{font-family:var(--fr);font-weight:900;font-size:1.15rem}
+.row .w.m{color:var(--m)}.row .w.f{color:var(--f)}
+.row .j{margin-left:auto;font-size:.9rem;color:var(--soft);text-align:right}
+.dot{flex:none;width:12px;height:12px;border-radius:50%;border:2px solid var(--edge)}
+.dot.mid{background:var(--field);border-color:var(--ok-edge)}
+.dot.on{background:var(--ok);border-color:var(--ok-edge)}
+.sheet{position:fixed;inset:0;background:rgba(10,20,60,.5);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet .p{background:var(--bg);width:100%;max-width:520px;border-radius:28px 28px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.set{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:2px solid var(--line)}
+.set b{font-weight:800}
+.err{background:var(--no-bg);border:2px solid var(--no);border-radius:14px;padding:8px 12px;font-size:.85rem}
+@media (prefers-reduced-motion:no-preference){.card.enter{animation:pop .22s ease-out}@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+const VERBS = [{"inf": "être", "g": 3, "ja": "〜である・いる", "f": ["suis", "es", "est", "sommes", "êtes", "sont"]}, {"inf": "avoir", "g": 3, "ja": "〜がある・〜を持っている", "f": ["ai", "as", "a", "avons", "avez", "ont"]}, {"inf": "aller", "g": 3, "ja": "行く", "f": ["vais", "vas", "va", "allons", "allez", "vont"]}, {"inf": "venir", "g": 3, "ja": "来る", "f": ["viens", "viens", "vient", "venons", "venez", "viennent"]}, {"inf": "dire", "g": 3, "ja": "言う", "f": ["dis", "dis", "dit", "disons", "dites", "disent"]}, {"inf": "voir", "g": 3, "ja": "目に入る・会う", "f": ["vois", "vois", "voit", "voyons", "voyez", "voient"]}, {"inf": "faire", "g": 3, "ja": "する・作る", "f": ["fais", "fais", "fait", "faisons", "faites", "font"]}, {"inf": "savoir", "g": 3, "ja": "(事実を)知っている・(習得して)できる", "f": ["sais", "sais", "sait", "savons", "savez", "savent"]}, {"inf": "pouvoir", "g": 3, "ja": "〜できる", "f": ["peux", "peux", "peut", "pouvons", "pouvez", "peuvent"]}, {"inf": "vouloir", "g": 3, "ja": "〜がほしい・〜したい", "f": ["veux", "veux", "veut", "voulons", "voulez", "veulent"]}, {"inf": "devoir", "g": 3, "ja": "〜しなければならない", "f": ["dois", "dois", "doit", "devons", "devez", "doivent"]}, {"inf": "prendre", "g": 3, "ja": "取る・(乗り物に)乗る", "f": ["prends", "prends", "prend", "prenons", "prenez", "prennent"]}, {"inf": "élever", "g": 1, "ja": "育てる", "f": ["élève", "élèves", "élève", "élevons", "élevez", "élèvent"]}, {"inf": "laver", "g": 1, "ja": "洗う", "f": ["lave", "laves", "lave", "lavons", "lavez", "lavent"]}, {"inf": "porter", "g": 1, "ja": "身につける・運ぶ", "f": ["porte", "portes", "porte", "portons", "portez", "portent"]}, {"inf": "dormir", "g": 3, "ja": "眠る", "f": ["dors", "dors", "dort", "dormons", "dormez", "dorment"]}, {"inf": "regarder", "g": 1, "ja": "じっと見る・眺める", "f": ["regarde", "regardes", "regarde", "regardons", "regardez", "regardent"]}, {"inf": "entendre", "g": 3, "ja": "聞こえる", "f": ["entends", "entends", "entend", "entendons", "entendez", "entendent"]}, {"inf": "mourir", "g": 3, "ja": "死ぬ", "f": ["meurs", "meurs", "meurt", "mourons", "mourez", "meurent"]}, {"inf": "tomber", "g": 1, "ja": "落ちる・倒れる", "f": ["tombe", "tombes", "tombe", "tombons", "tombez", "tombent"]}, {"inf": "marcher", "g": 1, "ja": "歩く", "f": ["marche", "marches", "marche", "marchons", "marchez", "marchent"]}, {"inf": "battre", "g": 3, "ja": "叩く・打つ", "f": ["bats", "bats", "bat", "battons", "battez", "battent"]}, {"inf": "asseoir", "g": 3, "ja": "座らせる(s'asseoir＝座る)", "f": ["assieds", "assieds", "assied", "asseyons", "asseyez", "asseyent"]}, {"inf": "toucher", "g": 1, "ja": "触る", "f": ["touche", "touches", "touche", "touchons", "touchez", "touchent"]}, {"inf": "bouger", "g": 1, "ja": "動く・動かす", "f": ["bouge", "bouges", "bouge", "bougeons", "bougez", "bougent"]}, {"inf": "déjeuner", "g": 1, "ja": "昼食をとる", "f": ["déjeune", "déjeunes", "déjeune", "déjeunons", "déjeunez", "déjeunent"]}, {"inf": "manger", "g": 1, "ja": "食べる", "f": ["mange", "manges", "mange", "mangeons", "mangez", "mangent"]}, {"inf": "boire", "g": 3, "ja": "飲む", "f": ["bois", "bois", "boit", "buvons", "buvez", "boivent"]}, {"inf": "finir", "g": 2, "ja": "終える", "f": ["finis", "finis", "finit", "finissons", "finissez", "finissent"]}, {"inf": "commencer", "g": 1, "ja": "始める", "f": ["commence", "commences", "commence", "commençons", "commencez", "commencent"]}, {"inf": "attendre", "g": 3, "ja": "待つ", "f": ["attends", "attends", "attend", "attendons", "attendez", "attendent"]}, {"inf": "continuer", "g": 1, "ja": "続ける・続く", "f": ["continue", "continues", "continue", "continuons", "continuez", "continuent"]}, {"inf": "compter", "g": 1, "ja": "数える", "f": ["compte", "comptes", "compte", "comptons", "comptez", "comptent"]}, {"inf": "lire", "g": 3, "ja": "読む", "f": ["lis", "lis", "lit", "lisons", "lisez", "lisent"]}, {"inf": "travailler", "g": 1, "ja": "働く・勉強する", "f": ["travaille", "travailles", "travaille", "travaillons", "travaillez", "travaillent"]}, {"inf": "écrire", "g": 3, "ja": "書く", "f": ["écris", "écris", "écrit", "écrivons", "écrivez", "écrivent"]}, {"inf": "apprendre", "g": 3, "ja": "学ぶ・教える", "f": ["apprends", "apprends", "apprend", "apprenons", "apprenez", "apprennent"]}, {"inf": "revoir", "g": 3, "ja": "見直す", "f": ["revois", "revois", "revoit", "revoyons", "revoyez", "revoient"]}, {"inf": "demander", "g": 1, "ja": "尋ねる・頼む", "f": ["demande", "demandes", "demande", "demandons", "demandez", "demandent"]}, {"inf": "répondre", "g": 3, "ja": "答える", "f": ["réponds", "réponds", "répond", "répondons", "répondez", "répondent"]}, {"inf": "téléphoner", "g": 1, "ja": "電話する", "f": ["téléphone", "téléphones", "téléphone", "téléphonons", "téléphonez", "téléphonent"]}, {"inf": "quitter", "g": 1, "ja": "離れる・別れる", "f": ["quitte", "quittes", "quitte", "quittons", "quittez", "quittent"]}, {"inf": "tenir", "g": 3, "ja": "つかむ・保つ", "f": ["tiens", "tiens", "tient", "tenons", "tenez", "tiennent"]}, {"inf": "occuper", "g": 1, "ja": "従事する・占める", "f": ["occupe", "occupes", "occupe", "occupons", "occupez", "occupent"]}, {"inf": "envoyer", "g": 1, "ja": "送る", "f": ["envoie", "envoies", "envoie", "envoyons", "envoyez", "envoient"]}, {"inf": "partir", "g": 3, "ja": "出発する", "f": ["pars", "pars", "part", "partons", "partez", "partent"]}, {"inf": "arriver", "g": 1, "ja": "到着する", "f": ["arrive", "arrives", "arrive", "arrivons", "arrivez", "arrivent"]}, {"inf": "emmener", "g": 1, "ja": "連れて行く", "f": ["emmène", "emmènes", "emmène", "emmenons", "emmenez", "emmènent"]}, {"inf": "monter", "g": 1, "ja": "登る・上がる", "f": ["monte", "montes", "monte", "montons", "montez", "montent"]}, {"inf": "ramener", "g": 1, "ja": "連れ戻す・持ち帰る", "f": ["ramène", "ramènes", "ramène", "ramenons", "ramenez", "ramènent"]}, {"inf": "voyager", "g": 1, "ja": "旅行する", "f": ["voyage", "voyages", "voyage", "voyageons", "voyagez", "voyagent"]}, {"inf": "visiter", "g": 1, "ja": "見学する・訪れる", "f": ["visite", "visites", "visite", "visitons", "visitez", "visitent"]}, {"inf": "préférer", "g": 1, "ja": "〜の方を好む", "f": ["préfère", "préfères", "préfère", "préférons", "préférez", "préfèrent"]}, {"inf": "intéresser", "g": 1, "ja": "興味をひく", "f": ["intéresse", "intéresses", "intéresse", "intéressons", "intéressez", "intéressent"]}, {"inf": "aimer", "g": 1, "ja": "好きである・愛する", "f": ["aime", "aimes", "aime", "aimons", "aimez", "aiment"]}, {"inf": "inquiéter", "g": 1, "ja": "心配させる", "f": ["inquiète", "inquiètes", "inquiète", "inquiétons", "inquiétez", "inquiètent"]}, {"inf": "espérer", "g": 1, "ja": "望む・期待する", "f": ["espère", "espères", "espère", "espérons", "espérez", "espèrent"]}, {"inf": "plaire", "g": 3, "ja": "〜の気に入る", "f": ["plais", "plais", "plaît", "plaisons", "plaisez", "plaisent"]}, {"inf": "pleuvoir", "g": 3, "ja": "雨が降る", "f": ["-", "-", "pleut", "-", "-", "-"]}, {"inf": "acheter", "g": 1, "ja": "買う", "f": ["achète", "achètes", "achète", "achetons", "achetez", "achètent"]}, {"inf": "choisir", "g": 2, "ja": "選ぶ", "f": ["choisis", "choisis", "choisit", "choisissons", "choisissez", "choisissent"]}, {"inf": "payer", "g": 1, "ja": "支払う", "f": ["paie", "paies", "paie", "payons", "payez", "paient"]}, {"inf": "jouer", "g": 1, "ja": "遊ぶ・演奏する", "f": ["joue", "joues", "joue", "jouons", "jouez", "jouent"]}, {"inf": "chanter", "g": 1, "ja": "歌う", "f": ["chante", "chantes", "chante", "chantons", "chantez", "chantent"]}, {"inf": "danser", "g": 1, "ja": "踊る", "f": ["danse", "danses", "danse", "dansons", "dansez", "dansent"]}, {"inf": "connaître", "g": 3, "ja": "(人・場所を)知っている", "f": ["connais", "connais", "connaît", "connaissons", "connaissez", "connaissent"]}, {"inf": "voler", "g": 1, "ja": "盗む・飛ぶ", "f": ["vole", "voles", "vole", "volons", "volez", "volent"]}, {"inf": "suivre", "g": 3, "ja": "ついて行く・従う", "f": ["suis", "suis", "suit", "suivons", "suivez", "suivent"]}, {"inf": "sauver", "g": 1, "ja": "救う・助ける", "f": ["sauve", "sauves", "sauve", "sauvons", "sauvez", "sauvent"]}, {"inf": "protéger", "g": 1, "ja": "守る・保護する", "f": ["protège", "protèges", "protège", "protégeons", "protégez", "protègent"]}, {"inf": "mentir", "g": 3, "ja": "嘘をつく", "f": ["mens", "mens", "ment", "mentons", "mentez", "mentent"]}, {"inf": "comprendre", "g": 3, "ja": "理解する", "f": ["comprends", "comprends", "comprend", "comprenons", "comprenez", "comprennent"]}, {"inf": "penser", "g": 1, "ja": "考える", "f": ["pense", "penses", "pense", "pensons", "pensez", "pensent"]}, {"inf": "croire", "g": 3, "ja": "信じる", "f": ["crois", "crois", "croit", "croyons", "croyez", "croient"]}, {"inf": "tirer", "g": 1, "ja": "引く", "f": ["tire", "tires", "tire", "tirons", "tirez", "tirent"]}, {"inf": "retrouver", "g": 1, "ja": "見つけ出す・再会する", "f": ["retrouve", "retrouves", "retrouve", "retrouvons", "retrouvez", "retrouvent"]}, {"inf": "poser", "g": 1, "ja": "置く・(質問を)する", "f": ["pose", "poses", "pose", "posons", "posez", "posent"]}, {"inf": "rappeler", "g": 1, "ja": "再び電話する・思い出させる", "f": ["rappelle", "rappelles", "rappelle", "rappelons", "rappelez", "rappellent"]}, {"inf": "cacher", "g": 1, "ja": "隠す", "f": ["cache", "caches", "cache", "cachons", "cachez", "cachent"]}, {"inf": "imaginer", "g": 1, "ja": "想像する", "f": ["imagine", "imagines", "imagine", "imaginons", "imaginez", "imaginent"]}, {"inf": "pendre", "g": 3, "ja": "掛ける・吊るす", "f": ["pends", "pends", "pend", "pendons", "pendez", "pendent"]}, {"inf": "parler", "g": 1, "ja": "話す", "f": ["parle", "parles", "parle", "parlons", "parlez", "parlent"]}, {"inf": "écouter", "g": 1, "ja": "耳をすます・聴く", "f": ["écoute", "écoutes", "écoute", "écoutons", "écoutez", "écoutent"]}, {"inf": "chercher", "g": 1, "ja": "探す", "f": ["cherche", "cherches", "cherche", "cherchons", "cherchez", "cherchent"]}, {"inf": "habiter", "g": 1, "ja": "住む", "f": ["habite", "habites", "habite", "habitons", "habitez", "habitent"]}, {"inf": "rester", "g": 1, "ja": "とどまる・残る", "f": ["reste", "restes", "reste", "restons", "restez", "restent"]}, {"inf": "rentrer", "g": 1, "ja": "帰宅する・戻る", "f": ["rentre", "rentres", "rentre", "rentrons", "rentrez", "rentrent"]}, {"inf": "sortir", "g": 3, "ja": "出る・出かける", "f": ["sors", "sors", "sort", "sortons", "sortez", "sortent"]}, {"inf": "donner", "g": 1, "ja": "与える・あげる", "f": ["donne", "donnes", "donne", "donnons", "donnez", "donnent"]}, {"inf": "mettre", "g": 3, "ja": "入れる・着る", "f": ["mets", "mets", "met", "mettons", "mettez", "mettent"]}, {"inf": "laisser", "g": 1, "ja": "残す・放っておく", "f": ["laisse", "laisses", "laisse", "laissons", "laissez", "laissent"]}, {"inf": "ouvrir", "g": 3, "ja": "開ける・開く", "f": ["ouvre", "ouvres", "ouvre", "ouvrons", "ouvrez", "ouvrent"]}, {"inf": "fermer", "g": 1, "ja": "閉める・閉まる", "f": ["ferme", "fermes", "ferme", "fermons", "fermez", "ferment"]}, {"inf": "jeter", "g": 1, "ja": "捨てる", "f": ["jette", "jettes", "jette", "jetons", "jetez", "jettent"]}, {"inf": "passer", "g": 1, "ja": "過ごす・通る", "f": ["passe", "passes", "passe", "passons", "passez", "passent"]}, {"inf": "arrêter", "g": 1, "ja": "止める", "f": ["arrête", "arrêtes", "arrête", "arrêtons", "arrêtez", "arrêtent"]}, {"inf": "revenir", "g": 3, "ja": "戻ってくる", "f": ["reviens", "reviens", "revient", "revenons", "revenez", "reviennent"]}, {"inf": "vivre", "g": 3, "ja": "生きる・暮らす", "f": ["vis", "vis", "vit", "vivons", "vivez", "vivent"]}, {"inf": "entrer", "g": 1, "ja": "入る", "f": ["entre", "entres", "entre", "entrons", "entrez", "entrent"]}];
+const NOUNS = [["maison", "f", "家"], ["père", "m", "父"], ["mère", "f", "母"], ["parent", "m", "親・親戚"], ["frère", "m", "兄・弟"], ["fils", "m", "息子"], ["fille", "f", "娘・女の子"], ["bébé", "m", "赤ちゃん"], ["mari", "m", "夫"], ["femme", "f", "女の人・妻"], ["grand-père", "m", "祖父"], ["grand-mère", "f", "祖母"], ["famille", "f", "家族"], ["oncle", "m", "おじ"], ["madame", "f", "〜夫人・奥様"], ["tante", "f", "おば"], ["maman", "f", "お母さん"], ["cousin", "m", "いとこ(男)"], ["papa", "m", "お父さん"], ["garçon", "m", "男の子"], ["mariage", "m", "結婚・結婚式"], ["sœur", "f", "姉・妹"], ["tête", "f", "頭"], ["main", "f", "手"], ["pied", "m", "足"], ["œil", "m", "目"], ["bouche", "f", "口"], ["nez", "m", "鼻"], ["oreille", "f", "耳"], ["cœur", "m", "心臓・心"], ["bras", "m", "腕"], ["jambe", "f", "脚"], ["dos", "m", "背中"], ["cheveu", "m", "髪の毛"], ["corps", "m", "体"], ["visage", "m", "顔"], ["dent", "f", "歯"], ["pomme", "f", "りんご"], ["pain", "m", "パン"], ["eau", "f", "水"], ["vin", "m", "ワイン"], ["lait", "m", "牛乳"], ["thé", "m", "紅茶・お茶"], ["restaurant", "m", "レストラン"], ["cuisine", "f", "台所・料理"], ["fromage", "m", "チーズ"], ["viande", "f", "肉"], ["poisson", "m", "魚"], ["légume", "m", "野菜"], ["fruit", "m", "果物"], ["œuf", "m", "卵"], ["gâteau", "m", "ケーキ"], ["riz", "m", "米・ごはん"], ["soupe", "f", "スープ"], ["café", "m", "コーヒー・カフェ"], ["chocolat", "m", "チョコレート"], ["sel", "m", "塩"], ["sucre", "m", "砂糖"], ["orange", "f", "オレンジ"], ["reste", "m", "残り・その他"], ["verre", "m", "グラス・コップ"], ["âge", "m", "年齢"], ["heure", "f", "〜時・時刻"], ["matin", "m", "朝"], ["midi", "m", "正午・昼"], ["soir", "m", "晩"], ["nuit", "f", "夜"], ["jour", "m", "日"], ["semaine", "f", "週"], ["mois", "m", "月(つき・暦)"], ["an", "m", "〜年(年数)"], ["année", "f", "1年間・〜年"], ["moment", "m", "瞬間・ちょっとの間"], ["lundi", "m", "月曜日"], ["mardi", "m", "火曜日"], ["mercredi", "m", "水曜日"], ["jeudi", "m", "木曜日"], ["vendredi", "m", "金曜日"], ["samedi", "m", "土曜日"], ["dimanche", "m", "日曜日"], ["janvier", "m", "1月"], ["février", "m", "2月"], ["mars", "m", "3月"], ["avril", "m", "4月"], ["mai", "m", "5月"], ["juin", "m", "6月"], ["juillet", "m", "7月"], ["août", "m", "8月"], ["septembre", "m", "9月"], ["octobre", "m", "10月"], ["novembre", "m", "11月"], ["décembre", "m", "12月"], ["printemps", "m", "春"], ["été", "m", "夏"], ["automne", "m", "秋"], ["hiver", "m", "冬"], ["temps", "m", "時間・天気"], ["fin", "f", "終わり・最後"], ["train", "m", "電車"], ["rue", "f", "通り"], ["voiture", "f", "車"], ["point", "m", "点・時点"], ["numéro", "m", "番号"], ["leçon", "f", "授業・レッスン"], ["école", "f", "学校"], ["livre", "m", "本"], ["travail", "m", "仕事・勉強"], ["question", "f", "質問"], ["mot", "m", "単語"], ["sujet", "m", "テーマ・主題"], ["bureau", "m", "机・事務所"], ["téléphone", "m", "電話"], ["boulot", "m", "仕事(くだけた語・travailと同じ意味)"], ["équipe", "f", "チーム"], ["plan", "m", "市街図・計画"], ["service", "m", "サービス・奉仕"], ["message", "m", "メッセージ"], ["route", "f", "道路・道のり"], ["chemin", "m", "小道・進む道"], ["hôtel", "m", "ホテル"], ["ville", "f", "町・都市"], ["pays", "m", "国"], ["endroit", "m", "場所(具体的な所)"], ["place", "f", "広場・席"], ["suite", "f", "続き"], ["souvenir", "m", "思い出・記憶"], ["retour", "m", "帰り・戻り"], ["carte", "f", "地図・カード"], ["amour", "m", "愛・恋愛"], ["peur", "f", "恐怖"], ["confiance", "f", "信頼・信用"], ["plaisir", "m", "喜び・楽しみ"], ["peine", "f", "苦労・悲しみ"], ["rêve", "m", "夢"], ["jardin", "m", "庭"], ["air", "m", "様子・空気"], ["terre", "f", "地球・土"], ["feu", "m", "火・火事"], ["chien", "m", "犬"], ["jupe", "f", "スカート"], ["magasin", "m", "店"], ["sac", "m", "かばん"], ["argent", "m", "お金・銀"], ["pièce", "f", "(家の)部屋・硬貨"], ["cinéma", "m", "映画館"], ["dieu", "m", "神"], ["fête", "f", "パーティー・祭り"], ["personne", "f", "人"], ["journal", "m", "新聞"], ["ami", "m", "友達(男)"], ["homme", "m", "男の人"], ["monde", "m", "世界・人々"], ["mec", "m", "男・やつ"], ["type", "m", "タイプ・型"], ["aide", "f", "助け・援助"], ["police", "f", "警察"], ["faute", "f", "誤り・過失"], ["guerre", "f", "戦争"], ["ordre", "m", "命令・順序"], ["sécurité", "f", "安全・安全保障"], ["prison", "f", "刑務所"], ["avis", "m", "意見・忠告"], ["vie", "f", "人生・生活"], ["chose", "f", "もの・こと"], ["origine", "f", "起源・出身"], ["problème", "m", "問題"], ["raison", "f", "理由・道理"], ["idée", "f", "考え"], ["chance", "f", "運・幸運"], ["besoin", "m", "必要"], ["cas", "m", "場合・ケース"], ["genre", "m", "種類・ジャンル"], ["côté", "m", "側・横"], ["façon", "f", "方法・やり方"], ["partie", "f", "一部・部分"], ["lieu", "m", "場所・所"], ["vérité", "f", "真実"], ["attention", "f", "注意"], ["sens", "m", "意味・感覚"], ["choix", "m", "選択・選択肢"], ["erreur", "f", "間違い"], ["fil", "m", "針金・糸"], ["chambre", "f", "寝室"], ["salle", "f", "(用途のある)部屋・ホール"], ["lit", "m", "ベッド"], ["table", "f", "テーブル"], ["chaise", "f", "椅子"], ["porte", "f", "ドア"], ["fenêtre", "f", "窓"], ["clé", "f", "鍵"], ["monsieur", "m", "〜さん・〜氏"], ["nom", "m", "名前"], ["coup", "m", "一撃・打つこと"]];
+const SENTS = [[1, "avoir", 0, "J'ai du {pain} et du {fromage}.", "パンとチーズがある。"], [1, "vouloir", 0, "Je veux un {café}.", "コーヒーがほしい。"], [1, "prendre", 3, "Nous prenons du {thé} le {matin}.", "私たちは朝、紅茶を飲む。"], [1, "manger", 0, "Je mange une {pomme}.", "りんごを食べる。"], [1, "boire", 1, "Tu bois du {lait} ?", "牛乳を飲む?"], [1, "aimer", 0, "J'aime le {chocolat}.", "チョコレートが好きだ。"], [1, "préférer", 2, "Elle préfère le {riz}.", "彼女はごはんの方が好きだ。"], [1, "avoir", 2, "Il a un {œuf}.", "彼は卵を1つ持っている。"], [1, "vouloir", 4, "Vous voulez du {sucre} ?", "砂糖はいりますか。"], [1, "prendre", 1, "Tu prends de la {viande} ?", "肉をとる?(食べる?)"], [1, "manger", 3, "Nous mangeons du {poisson} et des {légumes=légume}.", "私たちは魚と野菜を食べる。"], [1, "boire", 0, "Je bois de l'{eau}.", "水を飲む。"], [1, "avoir", 4, "Vous avez un {verre} ?", "コップはありますか。"], [1, "faire", 3, "Nous faisons une {soupe}.", "私たちはスープを作る。"], [1, "vouloir", 1, "Tu veux un {gâteau} ?", "ケーキはいる?"], [1, "manger", 4, "Vous mangez un {fruit} ou une {orange} ?", "果物を食べますか、それともオレンジですか。"], [1, "boire", 5, "Ils boivent du {vin} au {restaurant}.", "彼らはレストランでワインを飲む。"], [1, "être", 2, "La {cuisine} est petite.", "台所は小さい。"], [1, "mettre", 3, "Nous mettons le {pain} sur la {table}.", "パンをテーブルの上に置く。"], [1, "asseoir", 0, "J'assieds le {bébé} sur la {chaise}.", "赤ちゃんを椅子に座らせる。"], [1, "prendre", 0, "Je prends du {sel}.", "塩を取る。"], [2, "être", 2, "Mon {père} est grand.", "父は背が高い。"], [2, "avoir", 0, "J'ai une {sœur} et un {frère}.", "姉(妹)と兄(弟)がいる。"], [2, "habiter", 5, "Mes {parents=parent} habitent à Lyon.", "両親はリヨンに住んでいる。"], [2, "vivre", 5, "Mon {grand-père} et ma {grand-mère} vivent à Nice.", "祖父と祖母はニースで暮らしている。"], [2, "aimer", 0, "J'aime ma {famille}.", "私は家族が好きだ。"], [2, "avoir", 2, "Ma {tante} a une {fille}.", "おばには娘がいる。"], [2, "parler", 3, "Nous parlons à {maman} et à {papa}.", "私たちはお母さんとお父さんに話す。"], [2, "travailler", 2, "Mon {mari} travaille ici.", "夫はここで働いている。"], [2, "être", 3, "Nous sommes {cousins=cousin}.", "私たちはいとこ同士だ。"], [2, "élever", 2, "Elle élève un {garçon} et une {fille}.", "彼女は男の子と女の子を育てている。"], [2, "aller", 5, "Ils vont au {mariage}.", "彼らは結婚式に行く。"], [2, "dire", 4, "Vous dites bonjour à {madame} et à {monsieur}.", "あなたは、マダムとムッシュにあいさつする。"], [2, "mourir", 0, "Je meurs de {peur} !", "怖くて死にそうだ。"], [2, "avoir", 2, "Mon {oncle} a un {fils}.", "おじには息子がいる。"], [2, "être", 2, "Ma {mère} est ici.", "母はここにいる。"], [2, "avoir", 2, "Sa {femme} a un {chien}.", "彼の妻は犬を飼っている。"], [3, "dormir", 0, "Je dors dans mon {lit}.", "私は自分のベッドで寝る。"], [3, "laver", 0, "Je lave la {voiture}.", "車を洗う。"], [3, "ouvrir", 0, "J'ouvre la {porte}.", "ドアを開ける。"], [3, "fermer", 0, "Je ferme la {fenêtre}.", "窓を閉める。"], [3, "entrer", 5, "Ils entrent dans la {chambre}.", "彼らは寝室に入る。"], [3, "sortir", 2, "Elle sort de la {maison}.", "彼女は家から出る。"], [3, "rester", 3, "Nous restons dans le {jardin}.", "私たちは庭にいる。"], [3, "rentrer", 0, "Je rentre à la {maison} le {soir}.", "夜に家に帰る。"], [3, "jeter", 1, "Tu jettes le {journal} ?", "新聞を捨てるの?"], [3, "poser", 4, "Vous posez la {clé} sur la {table}.", "鍵をテーブルの上に置く。"], [3, "laisser", 0, "Je laisse mon {sac} dans la {salle}.", "かばんを部屋に置いておく。"], [3, "chercher", 0, "Je cherche mon {téléphone}.", "携帯電話を探している。"], [3, "retrouver", 0, "Je retrouve mon {sac}.", "かばんを見つける。"], [3, "regarder", 3, "Nous regardons un film au {cinéma}.", "映画館で映画を見る。"], [3, "écouter", 4, "Vous écoutez un {message}.", "メッセージを聞く。"], [3, "attendre", 0, "J'attends le {train}.", "電車を待つ。"], [3, "passer", 3, "Nous passons la {nuit} à l'{hôtel}.", "ホテルで夜を過ごす。"], [3, "être", 2, "Il est {midi}.", "正午だ。"], [3, "être", 2, "C'est un beau {jour}.", "いい日だ。"], [3, "arrêter", 0, "J'arrête la {voiture}.", "車を止める。"], [3, "cacher", 2, "Elle cache la {clé}.", "彼女は鍵を隠す。"], [3, "pendre", 0, "Je pends mon {sac} à la {porte}.", "かばんをドアに掛ける。"], [4, "avoir", 0, "J'ai mal à la {tête}.", "頭が痛い。"], [4, "toucher", 0, "Je touche mon {nez}.", "自分の鼻に触る。"], [4, "bouger", 1, "Tu bouges la {main} ?", "手を動かす?"], [4, "tomber", 0, "Je tombe et j'ai mal au {dos}.", "転んで背中が痛い。"], [4, "marcher", 3, "Nous marchons à {pied}.", "私たちは歩いて行く。"], [4, "battre", 2, "Son {cœur} bat vite.", "彼の心臓は速く打つ。"], [4, "voir", 0, "Je vois avec mes {yeux=œil}.", "私は目で見る。"], [4, "entendre", 0, "J'entends avec mes {oreilles=oreille}.", "私は耳で聞く。"], [4, "avoir", 2, "Elle a un joli {visage}.", "彼女はきれいな顔をしている。"], [4, "avoir", 2, "Il a de longs {cheveux=cheveu}.", "彼は髪が長い。"], [4, "avoir", 2, "Elle a mal à la {jambe}.", "彼女は脚が痛い。"], [4, "laver", 2, "Il se lave les {dents=dent}.", "彼は歯をみがく。"], [4, "porter", 2, "Elle porte un {sac} sur le {bras}.", "彼女は腕にかばんをかけている。"], [4, "avoir", 2, "Mon {corps} a {besoin} de repos.", "体は休息が必要だ。"], [4, "avoir", 0, "J'ai {peur}.", "怖い。"], [4, "avoir", 0, "J'ai {confiance} en toi.", "君を信頼している。"], [4, "faire", 0, "Je fais un {rêve}.", "夢を見る。"], [4, "plaire", 2, "Le {jardin} me plaît.", "この庭が気に入っている。"], [4, "prendre", 0, "Je prends {plaisir} à chanter.", "歌うのが楽しい。"], [4, "avoir", 2, "Elle a de l'{amour} pour son {chien}.", "彼女は犬を愛している。"], [4, "avoir", 2, "Il a de la {peine}.", "彼は悲しんでいる。"], [4, "mentir", 1, "Tu mens à ta {mère}.", "お母さんに嘘をつく。"], [4, "protéger", 2, "Il protège sa {famille}.", "彼は家族を守る。"], [4, "tenir", 0, "Je tiens la {main} de mon {fils}.", "息子の手を握る。"], [5, "aller", 0, "Je vais à l'{école}.", "学校に行く。"], [5, "venir", 2, "Elle vient d'un autre {pays}.", "彼女は別の国から来た。"], [5, "partir", 3, "Nous partons en {voiture}.", "車で出発する。"], [5, "arriver", 2, "Le {train} arrive à {midi}.", "電車は正午に着く。"], [5, "monter", 0, "Je monte dans le {train}.", "電車に乗る。"], [5, "voyager", 3, "Nous voyageons dans un autre {pays}.", "私たちは別の国を旅行する。"], [5, "visiter", 3, "Nous visitons la {ville}.", "私たちは町を見学する。"], [5, "passer", 5, "Ils passent par la {route}.", "彼らはこの道を通る。"], [5, "quitter", 0, "Je quitte le {magasin}.", "店を出る。"], [5, "emmener", 2, "Il emmène sa {fille} à l'{école}.", "彼は娘を学校に連れて行く。"], [5, "ramener", 0, "Je ramène mon {oncle} au {restaurant}.", "おじをレストランに連れて帰る。"], [5, "revenir", 3, "Nous revenons au même {endroit}.", "私たちは同じ場所に戻る。"], [5, "retrouver", 0, "Je retrouve mon {ami} au {cinéma}.", "映画館で友達と会う。"], [5, "suivre", 0, "Je suis le {chemin}.", "道に沿って行く。"], [5, "connaître", 4, "Vous connaissez un bon {restaurant} ?", "いいレストランを知っていますか。"], [5, "connaître", 0, "Je connais ce {lieu}.", "この場所を知っている。"], [5, "voir", 3, "Nous voyons la {place} de la {ville}.", "私たちは町の広場を見る。"], [5, "avoir", 4, "Vous avez un {plan} de la {ville} ?", "町の地図はありますか。"], [5, "être", 2, "C'est un bon {point}.", "いい点だ。"], [5, "être", 2, "Le {retour} est demain.", "帰りは明日だ。"], [5, "être", 2, "La {route} est longue.", "道は長い。"], [5, "avoir", 2, "Il y a beaucoup de {monde}.", "人がたくさんいる。"], [5, "arriver", 2, "La {suite} arrive demain.", "続きは明日来る。"], [5, "déjeuner", 3, "Nous déjeunons au {restaurant}.", "レストランで昼食をとる。"], [5, "voyager", 0, "Cette {année}, je voyage.", "今年は旅行する。"], [6, "acheter", 0, "J'achète un {sac}.", "かばんを買う。"], [6, "payer", 3, "Nous payons avec de l'{argent}.", "私たちはお金で払う。"], [6, "choisir", 1, "Tu choisis une {jupe} ?", "スカートを選ぶ?"], [6, "envoyer", 0, "J'envoie une {carte} à ma {mère}.", "母にカードを送る。"], [6, "donner", 4, "Vous donnez une {pièce}.", "硬貨を渡す。"], [6, "voler", 2, "Il vole un {sac}.", "彼はかばんを盗む。"], [6, "porter", 1, "Tu portes une {jupe}.", "君はスカートをはいている。"], [6, "mettre", 0, "Je mets de l'{argent} dans le {sac}.", "かばんにお金を入れる。"], [6, "chercher", 3, "Nous cherchons un {magasin}.", "私たちは店を探している。"], [6, "vouloir", 3, "Nous voulons un {service}.", "私たちはサービスを求めている。"], [6, "être", 2, "C'est un bon {choix}.", "いい選択だ。"], [6, "donner", 0, "Je donne mon {numéro}.", "番号を伝える。"], [6, "dire", 0, "Je dis mon {nom}.", "名前を言う。"], [7, "travailler", 0, "Je travaille au {bureau}.", "事務所で働く。"], [7, "apprendre", 3, "Nous apprenons une {leçon}.", "私たちは授業で学ぶ。"], [7, "lire", 0, "Je lis un {livre}.", "本を読む。"], [7, "écrire", 1, "Tu écris un {mot}.", "君は言葉を書く。"], [7, "comprendre", 0, "Je comprends la {question}.", "質問がわかる。"], [7, "demander", 2, "Il demande un {service}.", "彼はお願いをする。"], [7, "répondre", 4, "Vous répondez à la {question}.", "質問に答える。"], [7, "téléphoner", 0, "Je téléphone à l'{équipe}.", "チームに電話する。"], [7, "compter", 0, "Je compte les {jours=jour}.", "日を数える。"], [7, "penser", 3, "Nous pensons à un {plan}.", "私たちは計画を考える。"], [7, "savoir", 0, "Je sais la {raison}.", "理由を知っている。"], [7, "dire", 2, "Il dit la {vérité}.", "彼は本当のことを言う。"], [7, "commencer", 2, "Le {travail} commence à huit {heures=heure}.", "仕事は8時に始まる。"], [7, "finir", 3, "Nous finissons le {boulot}.", "私たちは仕事を終える。"], [7, "continuer", 1, "Tu continues le {sujet} ?", "その話を続ける?"], [7, "attendre", 4, "Vous attendez la {suite} ?", "続きを待ちますか。"], [7, "pouvoir", 0, "Je peux écrire un {mot} ?", "一言書いてもいい?"], [7, "devoir", 0, "Je dois finir le {travail}.", "仕事を終えなければならない。"], [7, "faire", 0, "Je fais une {faute}.", "間違いをする。"], [7, "faire", 2, "Il fait une {erreur}.", "彼は間違いをする。"], [7, "être", 2, "À mon {avis}, c'est facile.", "私の意見では、簡単だ。"], [7, "être", 2, "Dans ce {cas}, c'est facile.", "その場合は簡単だ。"], [7, "lire", 1, "Quel {genre} de {livre} tu lis ?", "どんな種類の本を読む?"], [7, "aimer", 0, "Je n'aime pas cette {façon} de faire.", "このやり方は好きじゃない。"], [7, "lire", 0, "Je lis une {partie} du {journal}.", "新聞の一部を読む。"], [7, "avoir", 2, "Ce mot a deux {sens}.", "この語には2つの意味がある。"], [7, "avoir", 2, "Il y a un {problème}.", "問題がある。"], [7, "avoir", 1, "Tu as {raison}.", "君の言う通りだ。"], [7, "être", 2, "Quelle est ton {origine} ?", "あなたの出身はどこですか。"], [7, "être", 2, "La {sécurité} est importante.", "安全は大切だ。"], [7, "donner", 2, "Il donne un {ordre}.", "彼は命令を出す。"], [7, "avoir", 0, "J'ai {besoin} d'{aide}.", "助けが必要だ。"], [7, "avoir", 0, "J'ai de la {chance}.", "運がいい。"], [7, "rappeler", 0, "Je rappelle la {police}.", "警察にかけ直す。"], [7, "être", 2, "Il est en {prison}.", "彼は刑務所にいる。"], [7, "finir", 2, "La {guerre} finit enfin.", "戦争がやっと終わる。"], [7, "tirer", 0, "Je tire le {fil}.", "糸を引く。"], [7, "donner", 0, "Je donne un {coup} de {pied}.", "足で蹴る。"], [7, "être", 2, "Ce {mot} est difficile.", "この語は難しい。"], [8, "travailler", 0, "Je travaille le {lundi}.", "月曜日は働く。"], [8, "avoir", 0, "J'ai un cours le {mardi}.", "火曜日に授業がある。"], [8, "aller", 0, "Le {mercredi}, je vais au {cinéma}.", "水曜日は映画に行く。"], [8, "être", 0, "Le {jeudi}, je suis libre.", "木曜日は空いている。"], [8, "faire", 3, "Le {vendredi}, nous faisons la {fête}.", "金曜日はパーティーをする。"], [8, "rester", 0, "Le {samedi}, je reste à la {maison}.", "土曜日は家にいる。"], [8, "manger", 3, "Le {dimanche}, nous mangeons ensemble.", "日曜日は一緒に食べる。"], [8, "faire", 2, "En {janvier}, il fait froid.", "1月は寒い。"], [8, "être", 2, "{Février=février} est court.", "2月は短い。"], [8, "être", 2, "Mon anniversaire est en {mars}.", "誕生日は3月だ。"], [8, "avoir", 0, "J'ai vingt {ans=an}.", "私は20歳だ。"], [8, "pleuvoir", 2, "En {avril}, il pleut.", "4月は雨が降る。"], [8, "avoir", 2, "En {mai}, il y a des fleurs.", "5月には花がある。"], [8, "être", 2, "Le mariage est en {juin}.", "結婚式は6月だ。"], [8, "partir", 0, "Je pars en {juillet}.", "7月に出発する。"], [8, "faire", 2, "En {août}, il fait chaud.", "8月は暑い。"], [8, "commencer", 2, "L'école commence en {septembre}.", "学校は9月に始まる。"], [8, "être", 2, "{Octobre=octobre} est froid.", "10月は寒い。"], [8, "être", 3, "Nous sommes en {novembre}.", "今は11月だ。"], [8, "être", 2, "Noël est en {décembre}.", "クリスマスは12月だ。"], [8, "aimer", 0, "J'aime le {printemps} et l'{été}.", "春と夏が好きだ。"], [8, "aimer", 0, "J'aime l'{automne} et l'{hiver}.", "秋と冬が好きだ。"], [8, "avoir", 0, "Je n'ai pas le {temps}.", "時間がない。"], [8, "passer", 0, "Je passe un bon {moment}.", "楽しい時を過ごす。"], [8, "arriver", 3, "Nous arrivons à la {fin} du {mois}.", "私たちは月末に着く。"], [8, "travailler", 0, "Je travaille toute la {semaine}.", "一週間ずっと働く。"], [8, "vivre", 0, "Je vis ma {vie}.", "私は自分の人生を生きる。"], [8, "être", 2, "Il est huit {heures=heure}.", "8時だ。"], [8, "être", 2, "La {nuit} est longue.", "夜は長い。"], [8, "avoir", 1, "Tu as quel {âge} ?", "いくつ?"], [8, "manger", 0, "Je mange le {reste}.", "残りを食べる。"], [8, "avoir", 0, "J'ai un bon {souvenir}.", "いい思い出がある。"], [9, "jouer", 2, "Un {garçon} joue dans le {jardin}.", "男の子が庭で遊ぶ。"], [9, "chanter", 2, "La {femme} chante.", "女の人が歌う。"], [9, "danser", 2, "Un {homme} danse avec sa {femme}.", "男の人が妻と踊る。"], [9, "imaginer", 0, "J'imagine une belle {vie}.", "素敵な人生を想像する。"], [9, "revoir", 0, "Je revois mon {ami} demain.", "明日、友達にまた会う。"], [9, "intéresser", 2, "Ce {livre} m'intéresse.", "この本に興味がある。"], [9, "inquiéter", 2, "Ce {problème} m'inquiète.", "この問題が心配だ。"], [9, "espérer", 0, "J'espère avoir de la {chance}.", "運に恵まれたい。"], [9, "occuper", 2, "Le {travail} occupe tout mon {temps}.", "仕事が時間を全部使う。"], [9, "sauver", 2, "Il sauve le {chien}.", "彼は犬を助ける。"], [9, "croire", 2, "Il croit en {Dieu=dieu}.", "彼は神を信じている。"], [9, "vivre", 5, "Ils vivent sur la {terre}.", "彼らは地上で暮らす。"], [9, "avoir", 2, "Il a l'{air} content.", "彼は嬉しそうだ。"], [9, "avoir", 2, "Il y a du {feu} dans la {cuisine}.", "台所で火が出ている。"], [9, "être", 2, "C'est un {mec} sympa.", "いいやつだ。"], [9, "être", 2, "C'est mon {type}.", "僕のタイプだ。"], [9, "faire", 3, "Nous faisons la {fête}.", "私たちはパーティーをする。"], [9, "dormir", 2, "Le {chien} dort.", "犬が寝ている。"], [9, "battre", 2, "Mon {cœur} bat.", "心臓が打つ。"], [9, "croire", 0, "Je crois à la {chance}.", "運を信じる。"], [9, "aimer", 3, "Nous aimons ce {genre}.", "私たちはこのジャンルが好きだ。"], [9, "dire", 0, "Je dis une {chose}.", "ひとつ言う。"], [9, "pouvoir", 2, "Il peut faire une {fête}.", "彼はパーティーを開ける。"], [9, "savoir", 2, "Il sait la {vérité}.", "彼は真実を知っている。"], [4, "ouvrir", 1, "Tu ouvres la {bouche}.", "口を開ける。"], [7, "faire", 0, "Je fais {attention}.", "気をつける。"], [7, "avoir", 0, "J'ai une {idée}.", "いい考えがある。"], [5, "aller", 3, "Nous allons de l'autre {côté} de la {rue}.", "通りの反対側に行く。"], [5, "avoir", 2, "Il y a une {personne} dans la {rue}.", "通りにひとがいる。"]];
+const SCENES = [null, "朝ごはん", "家族", "家の中", "からだと気持ち", "町と移動", "買い物とお金", "学校と仕事", "曜日・月・季節", "友だちと日常"];
+const SCSUB = [null, "食べる・飲む", "家族のことを話す", "ドアを開けて、帰って、寝る", "からだ・体調・気持ち", "行く・来る・乗る", "買う・払う・送る", "勉強・仕事・考える", "いつ何をするか", "遊ぶ・好き・信じる"];
+const PERS = ["je", "tu", "il / elle", "nous", "vous", "ils / elles"];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const ty = s => esc(s).replace(/'/g, "’");
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+const q1 = s => String(s).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+
+/* ---------- data ---------- */
+const VB = {}; VERBS.forEach(v => { VB[v.inf] = v; });
+const NB = {}; const NS = NOUNS.map(r => { const n = { fr: r[0], g: r[1], ja: r[2], ind: r[1] === "m" ? "un" : "une" }; NB[n.fr] = n; return n; });
+const SS = SENTS.map((r, id) => {
+  const [sc, v, p, fr, ja] = r;
+  const brace = []; const plain = fr.replace(/\{([^}=]*)(?:=([^}]*))?\}/g, (m, s, l) => { brace.push({ s, l: l || s }); return s; });
+  return { id, sc, v, p, fr, plain, ja, brace, nouns: [] };
+});
+(function () { // find noun lemmas in every sentence
+  const irr = { "œil": ["yeux"], cheveu: ["cheveux"], an: ["ans"] };
+  SS.forEach(s => {
+    const flat = new Set(); (s.plain.toLowerCase().match(/[\wœ'’-]+/g) || []).forEach(t => { flat.add(t); t.split(/['’-]/).forEach(x => flat.add(x)); });
+    const set = new Set(s.brace.map(b => b.l));
+    NS.forEach(n => { const f = n.fr; if (flat.has(f) || flat.has(f + "s") || flat.has(f + "x") || (irr[f] || []).some(x => flat.has(x))) set.add(f); });
+    s.nouns = [...set].filter(x => NB[x]);
+  });
+})();
+SS.forEach(x => { const fs = new Set(VB[x.v].f.map(f => f.toLowerCase())); x.nouns = x.nouns.filter(n => !fs.has(n.toLowerCase())); });
+const ORDER = SS.slice().sort((a, b) => a.sc - b.sc || a.id - b.id);
+const SB = {}; SS.forEach(s => { SB[s.id] = s; });
+
+/* ---------- saved progress ---------- */
+const LK = "parlons-v1", DAY = 864e5, SIX = 216e5;
+const INT = [0, 6e5, DAY - SIX, 2 * DAY - SIX, 4 * DAY - SIX, 8 * DAY - SIX, 16 * DAY - SIX];
+const blank = () => ({ s: {}, days: {}, set: { cards: 20, voice: true, strict: false }, c: {}, n: {}, w: {}, bk: 0 });
+function norm(r) { const b = blank(); if (!r || typeof r !== "object") return b; try { r = JSON.parse(JSON.stringify(r)); } catch (e) { return b; } const o = { ...b, ...r, s: r.s || {}, days: r.days || {}, c: r.c || {}, n: r.n || {}, set: { ...b.set, ...(r.set || {}) } };
+  Object.values(o.s).forEach(x => { if (x.lv == null) x.lv = x.st >= 2 ? 5 : 1; });
+  Object.values(o.c).forEach(x => { if (x.t == null) x.t = x.ok || 0; });
+  Object.keys(o.w || {}).forEach(k => { const t = k[0], id = k.slice(2); if (!((t === "n" && NB[id]) || (t === "v" && VB[id]) || (t === "c" && VB[id.split("/")[0]]))) delete o.w[k]; });
+  if (!r.w) { o.w = {}; const mk = () => ({ lv: 2, st: 1, d: 0, ok: 1, ng: 0 });
+    Object.keys(o.n).forEach(k => { if (o.n[k].ok > 0) o.w["n:" + k] = mk(); });
+    Object.keys(o.c).forEach(k => { if (o.c[k].t > 0) o.w["c:" + k] = mk(); });
+    SS.forEach(x => { const q = o.s[x.id]; if (q && q.st >= 2) { if (!o.w["v:" + x.v]) o.w["v:" + x.v] = mk(); x.nouns.forEach(n => { if (!o.w["n:" + n]) o.w["n:" + n] = mk(); }); } }); }
+  return o; }
+let P = blank(), ref = null, saveT = 0, saving = false;
+try { const t = localStorage.getItem(LK); if (t) P = norm(JSON.parse(t)); } catch (e) {}
+const nAll = p => Object.keys(p.s).length + Object.keys(p.w || {}).length;
+function save() { try { localStorage.setItem(LK, JSON.stringify(P)); } catch (e) {} if (ref) { clearTimeout(saveT); saveT = setTimeout(flush, 800); } }
+async function flush() { if (!ref) return; if (saving) { saveT = setTimeout(flush, 800); return; } saving = true; try { await ref.set(JSON.parse(JSON.stringify(P))); } catch (e) {} saving = false; }
+const key = () => new Date().toLocaleDateString("sv");
+const dayRec = () => P.days[key()] || (P.days[key()] = { n: 0, c: 0 });
+const so = id => P.s[id];
+const learned = s => { const r = so(s.id); return !!r && ((r.lv || 1) >= 3 || r.st >= 2); };
+const solid = s => { const r = so(s.id); return !!r && r.st >= 2; };
+const usable = solid;
+const pending = s => { const r = so(s.id); return !!r && r.st === 1 && !r.ok && !r.ng && !r.pt; };
+const cok = (inf, p) => { const c = P.c[inf + "/" + p]; return !!c && c.t > 0; };
+const nok = fr => { const c = P.n[fr]; return !!c && c.ok > 0; };
+function typed(id, ok, retry) {
+  const r = P.s[id] || (P.s[id] = { st: 1, d: 0, ok: 0, ng: 0 }), now = Date.now();
+  const late = r.st >= 2 && r.d && now - r.d > 3 * DAY, d = dayRec(); d.n++; if (ok === true) d.c++;
+  if (retry) { if (ok === true) r.ok++; else r.ng++; r.d = now + 8 * 36e5; save(); return; }
+  if (ok === true) { r.ok++; if (!late) r.st = Math.min(6, Math.max(2, r.st + 1)); r.d = now + INT[Math.max(2, r.st)]; }
+  else if (ok === "p") { r.pt = (r.pt || 0) + 1; r.st = Math.max(2, r.st); r.d = now + DAY; }
+  else { r.ng++; r.st = Math.max(1, r.st - 1); r.d = now + 8 * 36e5; r.lw = 1; }
+  if (ok) r.lw = 0;
+  save();
+}
+function drill(map, key, ok) { const c = map[key] || (map[key] = { ok: 0, ng: 0 }); ok ? c.ok++ : c.ng++; save(); }
+const vUsable = new Map(), nUsable = new Map(), vLearn = new Map(), nLearn = new Map(), vSeen = new Map(), nSeen = new Map();
+const WTOP = { n: 3, v: 3, c: 2 }, WMAST = { n: 3, v: 3, c: 2 };
+const wt = k => k[0], wid = k => k.slice(2);
+const wMast = k => { const r = P.w[k]; return !!r && r.lv >= WTOP[k[0]] && r.st >= WMAST[k[0]]; };
+const vForms = v => [0, 1, 2, 3, 4, 5].filter(p => v.f[p] !== "-");
+const regEr = v => { if (!v.inf.endsWith("er") || v.g !== 1) return false; const st = v.inf.slice(0, -2); return ["e", "es", "e", "ons", "ez", "ent"].every((e, i) => v.f[i] === st + e); };
+const needP = v => regEr(v) ? [0, 3, 4] : vForms(v);
+function refreshUse() {
+  [vUsable, nUsable, vLearn, nLearn, vSeen, nSeen].forEach(m => m.clear());
+  NS.forEach(n => { const k = "n:" + n.fr; if (P.w[k]) { nLearn.set(n.fr, 1); nSeen.set(n.fr, 1); if (wMast(k)) nUsable.set(n.fr, 1); } });
+  VERBS.forEach(v => { const k = "v:" + v.inf; if (P.w[k]) { vLearn.set(v.inf, 1); vSeen.set(v.inf, 1); if (wMast(k) && needP(v).every(p => wMast("c:" + v.inf + "/" + p))) vUsable.set(v.inf, 1); } });
+}
+const dotCls = (u, l, sn) => u.has(sn) ? "on" : (l.has(sn) || false) ? "mid" : "";
+
+/* ---------- voice ---------- */
+let tts = null;
+function speak(text) {
+  if (!P.set.voice) return;
+  try {
+    if (tts) { const p = tts.speak(text, { language: "fr", rate: .9 }); if (p && p.catch) p.catch(() => { tts = null; }); return; }
+    if ("speechSynthesis" in window) { const u = new SpeechSynthesisUtterance(text); u.lang = "fr-FR"; u.rate = .9; speechSynthesis.cancel(); speechSynthesis.speak(u); }
+  } catch (e) {}
+}
+
+
+/* ---------- extra words ---------- */
+const EXTRA = { bon: "よい・おいしい", bonne: "よい", grand: "大きい・背が高い", grande: "大きい・背が高い", mal: "悪く・痛い", autre: "ほかの", demain: "あした", ici: "ここ", longue: "長い", longs: "長い", huit: "8", facile: "かんたんな", quel: "どんな", quelle: "どんな", froid: "冷たい・寒い", petite: "小さい", petit: "小さい", lyon: "リヨン(地名)", nice: "ニース(地名)", bonjour: "こんにちは", film: "映画", beau: "美しい", belle: "美しい", joli: "きれいな", nos: "私たちの", vite: "速く", yeux: "目(複数)", repos: "休み", toi: "君", même: "同じ・〜さえ", beaucoup: "たくさん", deux: "2", importante: "大切な", enfin: "やっと", difficile: "むずかしい", cours: "授業", libre: "自由な・空いている", ensemble: "いっしょに", court: "短い", anniversaire: "誕生日", vingt: "20", fleurs: "花(複数)", chaud: "暑い・熱い", noël: "クリスマス", toute: "全部の", tout: "すべて", content: "うれしい", sympa: "感じがいい", trop: "〜すぎる", très: "とても", aussi: "〜も", jamais: "決して〜ない", toujours: "いつも", souvent: "よく" };
+const PJ = ["私", "君", "彼・彼女", "私たち", "あなた(たち)", "彼ら・彼女ら"];
+function hintHtml(sn) {
+  const v = VB[sn.v], toks = (sn.plain.toLowerCase().match(/[\p{L}œ]+/gu) || []), ex = [], sx = new Set();
+  toks.forEach(t => { if (EXTRA[t] && !sx.has(t)) { sx.add(t); ex.push(`<span class="chip">${ty(t)}<small>${esc(EXTRA[t])}</small></span>`); } });
+  const nch = sn.nouns.map(l => `<span class="chip ${NB[l].g}">${NB[l].ind} ${ty(l)}<small>${esc(NB[l].ja)}</small></span>`).join("");
+  return `<div class="chips"><span class="chip">主語：${ty(PERS[sn.p])}<small>${PJ[sn.p]}</small></span><span class="chip">${ty(v.inf)}<small>${esc(v.ja)}</small></span>${nch}${ex.join("")}</div>`;
+}
+const diffHtml = (good, mine) => { const m = new Set(nz(mine).split(" ").map(x => x.replace(/^[a-zà-ÿœ]+'/i, w => w))); return good.split(" ").map(t => (m.has(nz(t)) || !nz(t)) ? ty(t) : `<mark class="bad">${ty(t)}</mark>`).join(" "); };
+
+/* ---------- grammar hints ---------- */
+function gram(sn) {
+  const t = sn.plain.toLowerCase().replace(/[’]/g, "'"), v = VB[sn.v], pts = [];
+  const art = [
+    [/\b(?:près|loin|côté|début|fin|bout|nom|chien|chat|sac|livre|frère|père|fils|ami|livre|jardin|fromage|vin|prix|goût|mur|toit|bruit|centre|haut|bas|milieu) du\b/, "du ＝ de + le。「〜の」の意味で使うこともある (le livre du professeur ＝ 先生の本)"],
+    [/\bdu\b/, "du ＝ de + le。男性名詞の前で「いくらか」(数えられないもの)"],
+    [/\bde la\b/, "de la ＝ 女性名詞の前で「いくらか」(数えられないもの)"],
+    [/\bde l'/, "de l' ＝ 母音で始まる名詞の前の「いくらか」"],
+    [/\bdes\b/, "des ＝ 複数の「いくつかの」。un / une の複数形"],
+    [/\bau\b/, "au ＝ à + le。男性名詞の前で「〜に・〜で」"],
+    [/\bà la\b/, "à la ＝ 女性名詞の前で「〜に・〜で」"],
+    [/\bà l'/, "à l' ＝ 母音で始まる名詞の前で「〜に・〜で」"],
+    [/\b(un|une)\b/, "un(男性)・une(女性) ＝「ひとつの」。名詞の性に合わせる"],
+    [/\b(le|la|les)\b|\bl'/, "le(男性)・la(女性)・les(複数) ＝「その」。母音の前は l'"],
+    [/\b(mon|ma|mes)\b/, "mon(男)・ma(女)・mes(複数) ＝「私の」。名詞の性・数に合わせて形が変わる"],
+    [/\b(ton|ta|tes)\b/, "ton(男)・ta(女)・tes(複数) ＝「君の」"],
+    [/\b(son|sa|ses)\b/, "son(男)・sa(女)・ses(複数) ＝「彼・彼女の」"],
+    [/\b(notre|nos)\b/, "notre(単数)・nos(複数) ＝「私たちの」"],
+    [/\b(votre|vos)\b/, "votre(単数)・vos(複数) ＝「あなた(たち)の」"],
+  ];
+  for (const [re, tx] of art) if (re.test(t)) { pts.push(tx); break; }
+  if (/\b(ne|n')\b[^?.]*\bpas\b|\bn'[^?.]*\bpas\b/.test(t)) pts.push("ne … pas ＝ 動詞をはさんで「〜ない」。母音の前は n'");
+  if (/\bil y a\b/.test(t)) pts.push("il y a ＝「〜がある・いる」");
+  if (/\bc'est\b/.test(t)) pts.push("c'est ＝「それは〜だ」");
+  if (/(^|[\s'])(j'|l'|d'|m'|t'|s'|qu')/.test(t) && pts.length < 2) pts.push("j'・l'・d' ＝ 母音(とh)の前で je・le・de が縮まった形。次の語と続けて読む");
+  if (/\?$/.test(t)) pts.push("文末を上げて言えば質問になる。est-ce que を前につける言い方もある");
+  const inf = v.inf;
+  let vt;
+  if (["être", "avoir", "aller", "faire"].includes(inf)) vt = inf + " は不規則。6つの形を丸ごと覚える";
+  else if (v.inf === "ouvrir") vt = "ouvrir は -ir で終わるが、現在形は -er動詞と同じ語尾 (j'ouvre・tu ouvres)";
+  else if (v.g === 1 && inf.endsWith("er") && v.f[0] && v.f[3] && v.f[0].replace(/e$/, "") !== v.f[3].replace(/ons$/, "")) vt = inf + "：語尾は -er動詞と同じ。ただし語幹の綴りが少し変わる (je と nous を見比べる)";
+  else if (v.g === 1 && inf.endsWith("er") && inf !== "aller") vt = "-er動詞：語幹 ＋ e・es・e・ons・ez・ent。je・tu・il・ils は同じ音";
+  else if (v.g === 2) vt = "-ir動詞(2群)：語幹 ＋ is・is・it・issons・issez・issent";
+  else vt = inf + " は不規則動詞。形ごと覚える";
+  pts.push(vt);
+  return pts.slice(0, 3);
+}
+const gramHtml = sn => `<div class="card" style="display:flex;flex-direction:column;gap:8px"><b>この文のポイント</b>${gram(sn).map(x => `<p style="font-size:.92rem;font-weight:500;line-height:1.55">${ty(x)}</p>`).join("")}</div>`;
+const GRAM = [
+  ["名詞には性がある", "フランス語の名詞は、男性名詞か女性名詞のどちらか。名詞は un pain、une pomme のように、冠詞とセットで覚える。"],
+  ["冠詞 (名詞の前につく語)", "ひとつの：un(男)・une(女)・des(複数)。\nその：le(男)・la(女)・les(複数)。母音の前は l'。\nいくらか：du(男)・de la(女)・de l'(母音の前)。食べ物や飲み物など、数えないものに使う。"],
+  ["à と de は、le・les と合体する", "à + le ＝ au　　à + les ＝ aux\nde + le ＝ du　　de + les ＝ des\nà la、de la、à l'、de l' は合体しない。"],
+  ["主語と動詞", "je(私)・tu(君)・il/elle(彼・彼女)・nous(私たち)・vous(あなた・あなたたち)・ils/elles(彼ら・彼女ら)。話すときの on は「私たち」の意味でよく使う。動詞の形は主語で変わる。"],
+  ["-er動詞の活用", "語幹 ＋ e / es / e / ons / ez / ent。je・tu・il・ils は同じ音で、ちがうのは nous と vous だけ。je は母音の前で j' になる (j'aime)。"],
+  ["être と avoir", "être(〜である・いる)：suis・es・est・sommes・êtes・sont。\navoir(持つ)：ai・as・a・avons・avez・ont。\nil y a ＝「〜がある・いる」。"],
+  ["否定：ne … pas", "動詞を ne と pas ではさむ。Je ne mange pas. 母音の前は n'。話し言葉では ne を言わないことも多い。否定の後ろの du・de la・un・une は de になる (Je n'ai pas de pain)。ただし être のあとは変わらない (Ce n'est pas un livre)。"],
+  ["質問のしかた", "文末を上げて言う：Tu bois du lait ?\nest-ce que を前につける：Est-ce que tu bois du lait ?\n書くときは文末に ? をつける。"],
+];
+
+/* ---------- icons ---------- */
+const IC = {
+  spk: '<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>', home: '<path d="M4 11l8-7 8 7v8a1 1 0 01-1 1h-4v-6h-6v6H5a1 1 0 01-1-1z"/>',
+  book: '<path d="M5 4h10a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h10"/>',
+  set: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+};
+const ico = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+
+/* ---------- shell ---------- */
+const app = document.getElementById("app");
+let tab = "home", RUN = null, nextT = 0, vseg = "v";
+function nav() {
+  const t = (k, l, i) => `<button onclick="goTab('${k}')" ${tab === k ? 'aria-current="page"' : ""}>${ico(i)}${l}</button>`;
+  return `<nav>${t("home", "ホーム", "home")}${t("words", "ことば", "book")}${t("set", "設定", "set")}</nav>`;
+}
+let uiT = 0;
+function show(html, bar, focus, keep) {
+  const y = window.scrollY; uiT = Date.now();
+  document.body.className = focus ? "focus" : "";
+  app.innerHTML = `<div class="wrap">${html}</div>` + (bar ? `<div class="fixed"><div class="in">${bar}</div></div>` : "") + (focus ? "" : nav());
+  window.scrollTo(0, keep ? y : 0);
+  const fb = app.querySelector(".fb"); if (fb && focus) setTimeout(() => fb.scrollIntoView({ block: "center", behavior: "smooth" }), 60);
+}
+if (window.visualViewport) { const f = () => { const v = window.visualViewport; document.documentElement.style.setProperty("--kb", Math.max(0, window.innerHeight - v.height - v.offsetTop) + "px"); }; }
+function ask(title, body, label, fn) {
+  const el = document.createElement("div"); el.className = "sheet"; window.__ask = () => { el.remove(); fn(); };
+  el.innerHTML = `<div class="p" role="dialog" aria-label="${esc(title)}"><h2>${esc(title)}</h2><p class="soft">${esc(body)}</p><button class="btn pri xl" onclick="this.closest('.sheet').remove()">もどる</button><button class="btn no" onclick="__ask()">${esc(label)}</button></div>`;
+  document.body.appendChild(el);
+}
+function goTab(k) { clearTimeout(nextT); RUN = null; tab = k; ({ home, words, set })[k](); }
+
+/* ---------- home ---------- */
+function dueList() { const now = Date.now(); return SS.filter(s => { const r = so(s.id); return r && !pending(s) && r.d <= now; }).sort((a, b) => so(a.id).d - so(b.id).d); }
+function home() {
+  refreshUse();
+  const cMast = Object.keys(P.w).filter(k => k[0] === "c" && wMast(k)).length, cTot = VERBS.reduce((a, v) => a + needP(v).length, 0), vu = vUsable.size, nu = nUsable.size, tot = VERBS.length + NS.length, pc = (vu + nu) / tot * 100, lc = (vLearn.size + nLearn.size) / tot * 100;
+  const due = dueList().length + Object.keys(P.w).filter(k => P.w[k].d <= Date.now()).length, td = (P.days[key()] || {}).n || 0;
+  let streak = 0; for (let i = 0; i < 400; i++) { const r = P.days[new Date(Date.now() - i * DAY).toLocaleDateString("sv")]; if (r && r.n) streak++; else if (i > 0) break; }
+  let an = 0, ac = 0; for (let i = 0; i < 7; i++) { const r = P.days[new Date(Date.now() - i * DAY).toLocaleDateString("sv")]; if (r) { an += r.n; ac += r.c; } } const acc7 = an >= 10 ? Math.round(ac / an * 100) : null;
+  const nextSc = [1, 2, 3, 4, 5, 6, 7, 8, 9].find(n => SS.some(s => s.sc === n && !so(s.id))) || 0;
+  const scs = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => {
+    const l = SS.filter(s => s.sc === n), u = l.filter(solid).length, lr = l.filter(learned).length;
+    return `<button class="scene ${n === nextSc ? "next" : ""}" onclick="start(${n})"><span class="n">${n}</span><span class="t"><b>${SCENES[n]}</b><span class="soft">${SCSUB[n]}</span><div class="meter"><i class="l" style="width:${lr / l.length * 100}%"></i><i style="width:${u / l.length * 100}%"></i></div></span><span class="c">${lr}/${l.length}</span></button>`;
+  }).join("");
+  show(`<header><h1>Parlons</h1><span class="soft">${streak ? `連続 <b>${streak}</b>日 ・ ` : ""}今日 ${td}枚</span></header>
+  <div class="hero"><div class="cap">完璧な語</div><div class="big">${vu + nu}<small>/ ${tot}</small></div><div class="meter"><i class="l" style="width:${lc}%"></i><i style="width:${pc}%"></i></div><div class="two"><span>練習中 <b>${vLearn.size + nLearn.size}</b></span><span>動詞 <b>${vu}</b>/${VERBS.length}</span><span>名詞 <b>${nu}</b>/${NS.length}</span><span>活用 <b>${cMast}</b>/${cTot}</span></div></div>
+  <div class="card" style="display:flex;flex-direction:column;gap:10px"><b>今日の量</b><div class="seg">${CARDS.map(c => `<button class="${P.set.cards === c[0] ? "on" : ""}" onclick="setCards(${c[0]})">${c[0]}枚<small style="display:block;font-weight:600">${c[1]}</small></button>`).join("")}</div>${acc7 === null ? "" : `<span class="soft">直近7日の正解率 <b>${acc7}%</b></span>`}${due + Object.keys(P.w).filter(k => P.w[k].d <= Date.now()).length > (P.set.cards || 20) * 1.5 ? `<span class="soft">復習がたまっているので、新しい単語は少なめにしています。</span>` : ""}</div>
+  ${nAll(P) >= 15 && !ref && (!P.bk || Date.now() - P.bk > 14 * DAY) ? `<button class="card" style="text-align:left" onclick="goTab('set')"><b>進み具合をコピーしておくと安心</b><p style="font-size:.88rem;color:var(--soft)">このアプリでは、データは端末の中にあります。設定からコピーして、メモなどに保存してください。</p></button>` : ""}
+  ${nAll(P) ? "" : `<div class="card" style="display:flex;flex-direction:column;gap:6px"><b>はじめかた</b><p style="font-size:.92rem">1枚3〜10秒の小さなカードを回します。<br>【単語】名詞と動詞を、日本語から綴りまで書けるようにします（名詞は un/une つき、動詞は6つの活用も）。<br>【文】覚えた単語を使って、文を言う・書く練習をします。<br>知っているものは「もう知ってる」でとばせます。<br>「完璧」は、ヒントなしで、別の日にも書けた状態です。</p></div>`}
+  <h2>場面ごとに、文で使う</h2><div style="display:flex;flex-direction:column;gap:10px">${scs}</div>
+  <p class="soft">動詞${VERBS.length}語・名詞${NS.length}語は、仏検5級の単語リスト(No.1〜537)から抜き出したものです。動詞の「完璧」は、動詞そのものと6つの活用がすべて、ヒントなしで書けた状態です。</p>`,
+  `<button class="btn pri xl" onclick="start(0)">はじめる（${P.set.cards || 20}枚${due ? "・復習 " + due : ""}）</button>`);
+}
+
+/* ---------- session ---------- */
+const CARDS = [[10, "ちょっと"], [20, "ふつう"], [40, "たっぷり"], [60, "がっつり"]];
+const lvOf = id => { const r = so(id); return r ? (r.lv || 1) : 1; };
+function blankSplit(sn) {
+  const f = VB[sn.v].f[sn.p]; if (!f || f === "-") return null;
+  const re = new RegExp("(^|[^\\p{L}])(" + f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")(?![\\p{L}])", "iu"), m = re.exec(sn.plain);
+  if (!m) return null; const i = m.index + m[1].length; return [sn.plain.slice(0, i), m[2], sn.plain.slice(i + m[2].length)];
+}
+function cardFor(id) {
+  const lv = lvOf(id), sn = SB[id], v = VB[sn.v], okChoice = new Set(v.f.filter(x => x !== "-").map(nz)).size >= 3;
+  if (lv <= 1) return { k: "choose", id, lv: 1 };
+  if (lv === 2) return blankSplit(sn) && okChoice ? { k: "cloze", id, lv: 2 } : { k: "build", id, lv: 3 };
+  if (lv === 3) return { k: "build", id, lv: 3 };
+  if (lv === 4) return blankSplit(sn) ? { k: "fix", id, lv: 4, g: 1 } : { k: "type", id, lv: 5 };
+  return { k: "type", id, lv: 5 };
+}
+function setCards(n) { P.set.cards = n; save(); home(); }
+function wordOrder(sc) {
+  const out = [], seen = new Set(), add = k => { if (!seen.has(k)) { seen.add(k); out.push(k); } };
+  ORDER.filter(x => !sc || x.sc === sc).forEach(x => { add("v:" + x.v); x.nouns.forEach(n => add("n:" + n)); });
+  return out;
+}
+function start(sc) {
+  clearTimeout(nextT); refreshUse();
+  const N = P.set.cards || 20, now = Date.now();
+  const dueAll = [
+    ...Object.keys(P.w).filter(k => P.w[k].d <= now).map(k => ({ w: k, d: P.w[k].d })),
+    ...dueList().map(x => ({ s: x.id, d: so(x.id).d }))
+  ].sort((a, b) => a.d - b.d);
+  const dueTot = dueAll.length, heavy = dueTot > N * 1.5;
+  const rv = Math.min(dueTot, Math.ceil(N * 0.65)), room = N - rv;
+  const dueSn = dueAll.filter(x => x.s != null).length;
+  const nW = heavy ? 1 : Math.max(1, Math.floor(room * 0.6 / 2));
+  const nS = dueSn > N ? 0 : Math.max(room >= 6 ? 1 : 0, Math.floor(room * 0.4 / 3));
+  const R = dueAll.slice(0, rv).map(x => x.w ? { k: "w", key: x.w, lv: P.w[x.w].lv } : cardFor(x.s));
+  SS.filter(x => pending(x) && (!sc || x.sc === sc)).slice(0, 1).forEach(x => R.push(cardFor(x.id)));
+  const cand = [];
+  if (!heavy) VERBS.forEach(v => { const r = P.w["v:" + v.inf]; if (r && r.lv >= 2) needP(v).forEach(p => { const k = "c:" + v.inf + "/" + p; if (!P.w[k]) cand.push(k); }); });
+  cand.slice(0, 3).forEach(k => R.push({ k: "w", key: k, lv: 2, fresh: 1 }));
+  const newW = wordOrder(sc).filter(k => !P.w[k]).slice(0, nW);
+  const known = new Set([...Object.keys(P.w), ...newW]);
+  const ready = x => { const ks = ["v:" + x.v, ...x.nouns.map(n => "n:" + n)]; return ks.filter(k => known.has(k)).length / ks.length; };
+  const pool = ORDER.filter(x => !so(x.id) && (!sc || x.sc === sc));
+  const freshS = [...pool.filter(x => ready(x) >= 0.5), ...pool.filter(x => ready(x) < 0.5)].slice(0, nS);
+  const rest = shuffle(R), q = [];
+  const pull = n => { for (let i = 0; i < n && rest.length; i++) q.push(rest.shift()); };
+  newW.forEach(k => q.push({ k: "wintro", key: k }));
+  newW.forEach(k => { pull(1); q.push({ k: "w", key: k, lv: 1, fresh: 1 }); });
+  freshS.forEach(x => { q.push({ k: "intro", id: x.id }); pull(2); q.push({ k: "choose", id: x.id, lv: 1 }); pull(1); });
+  while (rest.length) q.push(rest.shift());
+  if (!q.length) Object.keys(P.w).sort((a, b) => P.w[a].st - P.w[b].st || Math.random() - .5).slice(0, 8).forEach(k => q.push({ k: "w", key: k, lv: P.w[k].lv }));
+  if (!q.length) { home(); return; }
+  RUN = { steps: q, i: 0, ok: 0, ng: 0, miss: [], missW: [], sc, cap: Math.round(q.length * 1.2) + 2, u0: vUsable.size + nUsable.size, l0: vLearn.size + nLearn.size, over: heavy };
+  step();
+}
+const ins = (c, gap) => { RUN.steps.splice(Math.min(RUN.steps.length, RUN.i + gap), 0, c); };
+const runBar = () => `<div class="run"><button class="ib" onclick="askQuit()" aria-label="やめる">${ico("close")}</button><div class="meter"><i style="width:${RUN.i / RUN.steps.length * 100}%"></i></div><span class="cnt">${RUN.i + 1}/${RUN.steps.length}</span></div>`;
+function askQuit() { ask("やめますか", "ここまでの答えは保存されています。", "やめる", quit); }
+function quit() { clearTimeout(nextT); RUN = null; home(); }
+function step() {
+  clearTimeout(nextT); window.scrollTo(0, 0);
+  if (RUN.i >= RUN.steps.length) return finish();
+  const c = RUN.steps[RUN.i], sn = c.id != null ? SB[c.id] : null; 
+  ({ w: () => wcard(c), wintro: () => wintro(c), intro: () => intro(sn), choose: () => choose(sn, c), cloze: () => cloze(sn, c), build: () => build(sn, c), type: () => typing(sn, c), fix: () => fix(sn, c), conj: () => conj(c), gen: () => gen(c) })[c.k]();
+}
+function advance() { if (!RUN || Date.now() - uiT < 150) return; RUN.i++; step(); }
+const ruleHtml = sn => { const g = gram(sn); return `<div class="tip" style="font-weight:600">${ty(g[g.length - 1])}</div>`; };
+
+/* grading */
+function grade(id, res, c) {
+  const r = P.s[id] || (P.s[id] = { st: 1, lv: 1, d: 0, ok: 0, ng: 0 }), now = Date.now(), lv = (c && c.lv) || r.lv || 1, d = dayRec();
+  d.n++; if (res === true) d.c++;
+  if (res === true || (res === "p" && lv < 5)) {
+    if (res === true) r.ok++; else r.pt = (r.pt || 0) + 1;
+    if (lv < 5) { r.lv = Math.max(r.lv || 1, lv + 1); r.d = now + (lv < 3 ? 3 : 8) * 36e5; }
+    else { r.st = Math.min(6, Math.max(2, r.st + 1)); r.lv = 5; r.d = now + INT[Math.max(2, r.st)]; }
+  } else if (res === "p") { r.pt = (r.pt || 0) + 1; r.d = now + DAY; }
+  else { r.ng++; r.lv = Math.max(1, lv - 1); r.d = now + 3 * 36e5; }
+  save();
+}
+function post(sn, res, c, fixable) {
+  if (res === false) {
+    RUN.ng++; RUN.miss.push(sn.id); const fx = fixable && blankSplit(sn);
+    if (fx) ins({ k: "fix", id: sn.id }, 1);
+    if (!c.again) ins({ ...cardFor(sn.id), again: true }, fx ? 9 : 8);
+  } else {
+    RUN.ok++;
+  }
+}
+function seen(id) { if (!P.s[id]) { P.s[id] = { st: 1, lv: 1, d: 0, ok: 0, ng: 0 }; save(); } }
+
+const hl = (sn, withN) => { // highlight verb form + braced nouns
+  const form = VB[sn.v].f[sn.p]; let out = ""; const parts = sn.fr.split(/(\{[^}]*\})/);
+  parts.forEach(pt => {
+    const m = pt.match(/^\{([^}=]*)(?:=([^}]*))?\}$/);
+    if (m) { const lem = m[2] || m[1]; out += `<span class="nm ${NB[lem] ? NB[lem].g : ""}">${ty(m[1])}</span>`; return; }
+    let h = ty(pt); const fe = esc(form); const re = new RegExp("(^|[^\\p{L}])(" + fe.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")(?![\\p{L}])", "iu");
+    out += h.replace(re, (mm, a, b) => `${a}<span class="vb">${b}</span>`);
+  });
+  return out;
+};
+
+/* intro */
+function intro(sn) {
+  const v = VB[sn.v], form = v.f[sn.p];
+  const nch = sn.nouns.map(l => `<span class="chip ${NB[l].g}">${NB[l].ind} ${ty(l)}<small>${esc(NB[l].ja)}</small></span>`).join("");
+  seen(sn.id);
+  show(`${runBar()}<div class="card enter" style="display:flex;flex-direction:column;gap:14px"><span class="kind">新しい文：聞いて、声に出す</span>
+   <div class="sent" lang="fr">${hl(sn)}</div><div class="ja">${esc(sn.ja)}</div>
+   <div style="display:flex;align-items:center;gap:12px"><button class="spk" onclick="speak('${q1(sn.plain)}')" aria-label="もう一度聞く">${ico("spk")}</button><span class="soft">聞いたあと、まねして2回声に出します。</span></div>
+   <div class="chips"><span class="chip">${ty(v.inf)}<small>${esc(v.ja)}</small></span>${nch}</div></div>
+   <div class="card" style="display:flex;flex-direction:column;gap:6px"><b>${ty(v.inf)} の形</b>${formsHtml(v, sn.p)}${tipHtml(v)}</div>${gramHtml(sn)}`,
+   `<button class="btn pri xl" onclick="advance()">つぎへ</button><button class="btn" onclick="knowS(${sn.id})">もう知ってる</button>`, true);
+  setTimeout(() => speak(sn.plain), 250);
+}
+const vow = w => /^[aeiouyhâéèêœîôû]/i.test(w);
+function formsHtml(v, on) {
+  const nz = v.f.filter(x => x !== "-"); let pre = ""; if (nz.length > 1) { pre = nz[0]; nz.forEach(f => { while (!f.startsWith(pre)) pre = pre.slice(0, -1); }); }
+  const usePre = pre.length >= 2;
+  return `<div class="forms">` + v.f.map((f, i) => {
+    if (f === "-") return "";
+    const lab = i === 0 && vow(f) ? "j'" : PERS[i];
+    const body = usePre ? `<u>${ty(f.slice(0, pre.length))}</u><b>${ty(f.slice(pre.length))}</b>` : `<b>${ty(f)}</b>`;
+    const say = (i === 0 && vow(f) ? "j'" : (["je", "tu", "il", "nous", "vous", "ils"][i] + " ")) + f;
+    return `<div class="r ${i === on ? "on" : ""}"><span class="p">${lab}</span><span class="f" lang="fr">${body}</span><button class="s" onclick="speak('${q1(say)}')" aria-label="発音">${ico("spk")}</button></div>`;
+  }).join("") + `</div>`;
+}
+const tipHtml = v => (v.inf.endsWith("er") && v.inf !== "aller") ? `<div class="tip">je・tu・il・ils は同じ音。ちがう音は nous と vous だけ。</div>` : "";
+
+
+/* choose a sentence (level 1) */
+function choose(sn, c) {
+  const others = SS.filter(x => x.id !== sn.id && x.plain !== sn.plain);
+  const pick = [...shuffle(others.filter(x => x.v === sn.v)), ...shuffle(others.filter(x => x.sc === sn.sc && x.v !== sn.v)), ...shuffle(others)];
+  const ds = []; pick.forEach(x => { if (ds.length < 2 && !ds.some(d => d.plain === x.plain)) ds.push(x); });
+  RUN.o = { sn, c, opts: shuffle([sn, ...ds]), done: false }; drawChoose();
+}
+function drawChoose(pickId) {
+  const o = RUN.o, sn = o.sn;
+  const opts = o.opts.map(x => `<button class="opt wide ${o.done ? (x === sn ? "good" : (x.id === pickId ? "bad" : "")) : ""}" onclick="pickChoose(${x.id})" ${o.done ? "disabled" : ""} lang="fr">${ty(x.plain)}</button>`).join("");
+  show(`${runBar()}<div class="card enter" style="display:flex;flex-direction:column;gap:14px"><span class="kind">フランス語を選ぶ</span><div class="ja" style="font-size:1.25rem">${esc(sn.ja)}</div><div class="opts col">${opts}</div>
+   ${o.done ? (pickId === sn.id ? `<div class="fb ok" role="status"><b>正解</b></div>` : `<div class="fb ng" role="status"><b>正しくは</b><span class="fr" lang="fr">${ty(sn.plain)}</span><small>声に出して、2回言ってみましょう。すぐ、また出ます。</small></div>${ruleHtml(sn)}`) : `<button class="link" onclick="knowS(${sn.id})">もう知ってる（とばす）</button>`}</div>`,
+   o.done ? `<button class="btn pri xl" onclick="advance()">つぎへ</button>` : "", true, true);
+}
+function pickChoose(id) { const o = RUN.o; if (o.done) return; o.done = true; const ok = id === o.sn.id; speak(o.sn.plain); grade(o.sn.id, ok, o.c); post(o.sn, ok, o.c, true); drawChoose(id); }
+
+/* choose the verb form (level 2) */
+function cloze(sn, c) {
+  const v = VB[sn.v], f = v.f[sn.p], ds = confusers(v, sn.p);
+  RUN.z = { sn, c, opts: shuffle([f, ...ds]), done: false }; drawCloze();
+}
+function drawCloze(pick) {
+  const z = RUN.z, sn = z.sn, f = VB[sn.v].f[sn.p], [a, m, b] = blankSplit(sn);
+  const text = ty(a) + (z.done ? `<b class="vb">${ty(m)}</b>` : `<span class="blank"></span>`) + ty(b);
+  const opts = z.opts.map(x => `<button class="opt ${z.done ? (x === f ? "good" : (x === pick ? "bad" : "")) : ""}" onclick="pickCloze(${JSON.stringify(x).replace(/"/g, "&quot;")})" ${z.done ? "disabled" : ""} lang="fr">${ty(x)}</button>`).join("");
+  show(`${runBar()}<div class="card enter" style="display:flex;flex-direction:column;gap:14px"><span class="kind">動詞の形を選ぶ</span><div class="ja">${esc(sn.ja)}</div><div class="sent" lang="fr">${text}</div>
+   <div class="chips"><span class="chip">主語：${ty(PERS[sn.p])}<small>${PJ[sn.p]}</small></span><span class="chip">${ty(VB[sn.v].inf)}<small>${esc(VB[sn.v].ja)}</small></span></div><div class="opts">${opts}</div>
+   ${z.done ? (pick === f ? `<div class="fb ok" role="status"><b>正解</b></div>` : `<div class="fb ng" role="status"><b>正しくは ${ty(f)}</b><small>すぐ、また出ます。</small></div>${ruleHtml(sn)}`) : ""}</div>`,
+   z.done ? `<button class="btn pri xl" onclick="advance()">つぎへ</button>` : "", true, true);
+}
+function pickCloze(x) { const z = RUN.z; if (z.done) return; z.done = true; const f = VB[z.sn.v].f[z.sn.p], ok = x === f; speak(z.sn.plain); grade(z.sn.id, ok, z.c); post(z.sn, ok, z.c, false); drawCloze(x); }
+
+/* build */
+function build(sn, c) {
+  const toks = sn.plain.split(" "), bank = shuffle(toks.map((t, i) => ({ t, i })));
+  RUN.b = { sn, toks, bank, put: [], done: false, c };
+  drawBuild();
+}
+function drawBuild(msg) {
+  const b = RUN.b, sn = b.sn;
+  const slots = b.put.map((x, k) => `<button class="tok" onclick="unput(${k})" lang="fr">${ty(x.t)}</button>`).join("");
+  const bank = b.bank.map((x, k) => `<button class="tok ${b.put.includes(x) ? "used" : ""}" onclick="put(${k})" lang="fr" ${b.done ? "disabled" : ""}>${ty(x.t)}</button>`).join("");
+  const all = b.put.length === b.toks.length;
+  show(`${runBar()}<div class="card enter" style="display:flex;flex-direction:column;gap:12px"><span class="kind">ならべて文にする</span><div class="ja">${esc(sn.ja)}</div>
+   <div class="slots" id="slots">${slots}</div><div class="bank">${bank}</div>${msg || ""}</div>`,
+   b.done ? `<button class="btn pri xl" onclick="advance()">つぎへ</button>` : `<button class="btn pri xl" onclick="checkBuild()" ${all ? "" : "disabled"}>確認</button>`, true, true);
+}
+function put(k) { const b = RUN.b; if (b.done || b.put.includes(b.bank[k])) return; b.put.push(b.bank[k]); drawBuild(); }
+function unput(k) { const b = RUN.b; if (b.done) return; b.put.splice(k, 1); drawBuild(); }
+function checkBuild() {
+  const b = RUN.b, mine = b.put.map(x => x.t).join(" "), ok = mine === b.toks.join(" "); b.done = true;
+  speak(b.sn.plain); grade(b.sn.id, ok, b.c); post(b.sn, ok, b.c, true);
+  if (ok) drawBuild(`<div class="fb ok" role="status"><b>正解</b><span class="fr" lang="fr">${ty(b.sn.plain)}</span></div>`);
+  else drawBuild(`<div class="fb ng" role="status"><b>正しくは</b><span class="fr" lang="fr">${ty(b.sn.plain)}</span><small>声に出して、2回言ってみましょう。すぐ、また出ます。</small></div>${ruleHtml(b.sn)}`);
+}
+
+
+/* write (levels 4 and 5) */
+const nz = s => s.toLowerCase().replace(/[’‘`]/g, "'").replace(/[.?!,;:«»"]/g, "").replace(/\s+/g, " ").trim();
+const nd = s => nz(s).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/œ/g, "oe");
+function typing(sn, c) {
+  RUN.t = { sn, c, done: false, mask: true, hint: false, used: false };
+  drawType();
+}
+const KEYS = ["é", "è", "à", "ç", "ê", "â", "î", "ô", "û", "ù", "ï", "ë", "ü", "œ"];
+const keysHtml = () => `<div class="keys">${KEYS.map(c => `<button type="button" onpointerdown="event.preventDefault()" onclick="addCh('${c}')" aria-label="${c}">${c}</button>`).join("")}</div>`;
+function maskHtml(pl) { return pl.split(" ").map(w => { const m = w.match(/^([^\p{L}]*\p{L}(?:['’]\p{L})?)(.*)$/u); return m ? ty(m[1]) + "＿".repeat(Math.min(4, [...m[2].replace(/[^\p{L}]/gu, "")].length)) : ty(w); }).join(" "); }
+function moreHint() { RUN.t.val = (document.getElementById("ans") || {}).value; RUN.t.mask = true; drawType(); }
+function showHint() { RUN.t.val = (document.getElementById("ans") || {}).value; RUN.t.hint = true; RUN.t.used = true; drawType(); }
+function drawType(fb) {
+  const t = RUN.t, sn = t.sn;
+  show(`${runBar()}<div class="card enter" style="display:flex;flex-direction:column;gap:12px"><span class="kind">日本語から、フランス語で書く</span><div class="ja" style="font-size:1.25rem">${esc(sn.ja)}</div>
+   ${t.mask && !t.done ? `<div class="tip" lang="fr" style="font-family:var(--fr);font-size:1.05rem">${maskHtml(sn.plain)}</div>` : ""}${t.hint ? hintHtml(sn) : (t.done ? "" : `<button class="link" style="align-self:flex-start;padding:0" onclick="showHint()">ヒントを見る</button>`)}
+   ${t.done ? "" : `<textarea id="ans" class="ans" rows="2" lang="fr" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Je …" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();checkType()}"></textarea>${keysHtml()}<button class="btn pri xl" onclick="checkType()">確認</button><button class="link" onclick="giveUp()">答えを見る</button>`}
+   ${fb || ""}</div>`, t.done ? `<button class="btn pri xl" onclick="advance()">つぎへ</button>` : "", true, !!fb);
+  if (!t.done) { const el = document.getElementById("ans"); if (el) el.value = t.val || ""; }
+}
+function addCh(c) { const el = document.getElementById("ans"); if (!el) return; const a = el.selectionStart == null ? el.value.length : el.selectionStart, b = el.selectionEnd == null ? a : el.selectionEnd; el.value = el.value.slice(0, a) + c + el.value.slice(b); el.focus(); const p = a + c.length; el.setSelectionRange(p, p); }
+function checkType() {
+  const t = RUN.t; if (t.done) return; const el = document.getElementById("ans"), v = el ? el.value : "";
+  if (!v.trim()) { el && el.focus(); return; }
+  t.val = v; t.done = true; const pl = t.sn.plain;
+  let res = nz(v) === nz(pl) ? true : false, acc = false;
+  if (!res && !P.set.strict && nd(v) === nd(pl)) { res = true; acc = true; }
+  if (res === true && t.used) res = "p";
+  speak(pl); grade(t.sn.id, res, t.c); post(t.sn, res !== false, t.c, true);
+  if (res === true) drawType(`<div class="fb ok" role="status"><b>正解</b><span class="fr" lang="fr">${acc ? diffHtml(pl, v) : ty(pl)}</span>${acc ? "<small>アクセント記号だけ違います。正解にしています。</small>" : ""}</div>`);
+  else if (res === "p") drawType(`<div class="fb ok" role="status"><b>ほぼ正解</b><span class="fr" lang="fr">${diffHtml(pl, v)}</span><small>${t.used ? "ヒントを使ったので、また出ます。" : "アクセント記号を確認しましょう。"}</small></div>`);
+  else drawType(`<div class="fb ng" role="status"><b>正しくは</b><span class="fr" lang="fr">${diffHtml(pl, v)}</span><small>あなたの答え：${ty(v)}。すぐ、また出ます。</small></div>${ruleHtml(t.sn)}`);
+}
+function giveUp() { const t = RUN.t; if (t.done) return; t.done = true; grade(t.sn.id, false, t.c); post(t.sn, false, t.c, true); speak(t.sn.plain); drawType(`<div class="fb ng" role="status"><b>答え</b><span class="fr" lang="fr">${ty(t.sn.plain)}</span><small>声に出して、2回言ってみましょう。すぐ、また出ます。</small></div>${ruleHtml(t.sn)}`); }
+
+/* repair: type just the missed verb form */
+function fix(sn, c) { RUN.f = { sn, c: c && c.g ? c : null, done: false, val: "" }; drawFix(); }
+function drawFix(fb) {
+  const f = RUN.f, sn = f.sn, [a, m, b] = blankSplit(sn);
+  show(`${runBar()}<div class="card enter" style="display:flex;flex-direction:column;gap:12px"><span class="kind">動詞の形だけ、書く</span><div class="ja">${esc(sn.ja)}</div>
+   <div class="sent" lang="fr">${ty(a)}${f.done ? `<b class="vb">${ty(m)}</b>` : `<span class="blank"></span>`}${ty(b)}</div>
+   <div class="chips"><span class="chip">${ty(VB[sn.v].inf)}<small>${esc(VB[sn.v].ja)}</small></span></div>
+   ${f.done ? "" : `<input id="ans" class="ans" lang="fr" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="…" onkeydown="if(event.key==='Enter'){event.preventDefault();checkFix()}">${keysHtml()}<button class="btn pri xl" onclick="checkFix()">確認</button>`}
+   ${fb || ""}</div>`, f.done ? `<button class="btn pri xl" onclick="advance()">つぎへ</button>` : "", true, !!fb);
+  if (!f.done) { const el = document.getElementById("ans"); if (el) el.value = f.val || ""; }
+}
+function checkFix() {
+  const f = RUN.f; if (f.done) return; const el = document.getElementById("ans"), raw = el ? el.value : ""; if (!raw.trim()) { el && el.focus(); return; }
+  f.done = true; const m = blankSplit(f.sn)[1], ok = nd(raw) === nd(m); speak(f.sn.plain);
+  if (f.c) { grade(f.sn.id, ok, f.c); post(f.sn, ok, f.c, false); }
+  drawFix(`<div class="fb ${ok ? "ok" : "ng"}" role="status"><b>${ok ? "正解" : "正しくは " + ty(m)}</b><small>${ok ? "この文は、あとでまた出ます。" : "もう一度、声に出して言いましょう。"}</small></div>`);
+}
+
+/* conjugation drill */
+const PRO = ["je", "tu", "il", "nous", "vous", "ils"];
+function conj(st) {
+  const key = st.inf + "/" + st.p, c = P.c[key] || {}, v = VB[st.inf], f = v.f[st.p], typed = (c.ok || 0) > 0;
+  const seenF = new Set([nz(f)]), ds = []; shuffle(v.f).forEach(x => { if (x !== "-" && !seenF.has(nz(x)) && ds.length < 2) { seenF.add(nz(x)); ds.push(x); } });
+  RUN.c = { inf: st.inf, p: st.p, done: false, val: "", mode: typed ? "type" : "choose", opts: shuffle([f, ...ds]) }; drawConj();
+}
+function drawConj(fb, pick) {
+  const c = RUN.c, v = VB[c.inf], f = v.f[c.p];
+  const body = c.done ? "" : c.mode === "choose"
+    ? `<div class="opts">${c.opts.map(x => `<button class="opt" onclick="pickConj(${JSON.stringify(x).replace(/"/g, "&quot;")})" lang="fr">${PRO[c.p]} ${ty(x)}</button>`).join("")}</div>`
+    : `<input id="ans" class="ans" lang="fr" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="${PRO[c.p]} …" onkeydown="if(event.key==='Enter'){event.preventDefault();checkConj()}">${keysHtml()}<button class="btn pri xl" onclick="checkConj()">確認</button>`;
+  show(`${runBar()}<div class="card enter" style="display:flex;flex-direction:column;gap:12px"><span class="kind">活用：${c.mode === "choose" ? "選ぶ" : "書く"}</span>
+   <div class="sent" lang="fr">${ty(v.inf)}</div><div class="ja">${esc(v.ja)}　主語：${ty(PERS[c.p])}（${PJ[c.p]}）</div>${body}${fb || ""}</div>${c.done ? `<div class="card" style="display:flex;flex-direction:column;gap:6px"><b>${ty(v.inf)} の形</b>${formsHtml(v, c.p)}</div>` : ""}`,
+   c.done ? `<button class="btn pri xl" onclick="advance()">つぎへ</button>` : "", true, !!fb);
+  if (!c.done && c.mode === "type") { const el = document.getElementById("ans"); if (el) el.value = c.val || ""; }
+}
+function convRes(ok, loose) {
+  const c = RUN.c, v = VB[c.inf], f = v.f[c.p], say = (c.p === 0 && vow(f) ? "j'" : PRO[c.p] + " ") + f, key = c.inf + "/" + c.p;
+  const r = P.c[key] || (P.c[key] = { ok: 0, ng: 0, t: 0 }); c.done = true; speak(say);
+  if (ok) { c.mode === "type" ? r.t++ : r.ok++; RUN.ok++; } else { r.ng++; RUN.ng++; ins({ k: "conj", inf: c.inf, p: c.p }, 6); } save();
+  drawConj(`<div class="fb ${ok ? "ok" : "ng"}" role="status"><b>${ok ? (loose ? "ほぼ正解" : "正解") : "正しくは"}</b><span class="fr" lang="fr">${ty(say)}</span>${ok ? (loose ? "<small>アクセント記号を確認しましょう。</small>" : "") : "<small>すぐ、また出ます。</small>"}</div>`);
+}
+function pickConj(x) { const c = RUN.c; if (c.done) return; convRes(x === VB[c.inf].f[c.p], false); }
+function checkConj() {
+  const c = RUN.c; if (c.done) return; const el = document.getElementById("ans"), raw = el ? el.value : ""; if (!raw.trim()) { el && el.focus(); return; }
+  const f = VB[c.inf].f[c.p], a = nz(raw).replace(/^(?:(?:je|tu|il|elle|on|nous|vous|ils|elles)\s+|j')/, ""), exact = a === nz(f), loose = !exact && !P.set.strict && nd(a) === nd(f);
+  c.val = raw; convRes(exact || loose, loose);
+}
+
+/* ---------- word cards ---------- */
+function wnew(k) { if (!P.w[k]) P.w[k] = { lv: wt(k) === "c" ? 2 : 1, st: 1, d: 0, ok: 0, ng: 0 }; return P.w[k]; }
+const pron = (p, f) => (p === 0 && vow(f) ? "j'" : PRO[p] + " ");
+function wans(k) { const t = wt(k), id = wid(k); if (t === "n") return NB[id].ind + " " + NB[id].fr; if (t === "v") return id; const [inf, p] = id.split("/"); return VB[inf].f[+p]; }
+function wsay(k) { if (wt(k) === "c") { const [inf, p] = wid(k).split("/"), f = VB[inf].f[+p]; return pron(+p, f) + f; } return wans(k); }
+function wpromptHtml(k) {
+  const t = wt(k), id = wid(k);
+  if (t === "n") return `<span class="kind">日本語→フランス語（名詞）</span><div class="ja" style="font-size:1.4rem">${esc(NB[id].ja)}</div>`;
+  if (t === "v") return `<span class="kind">日本語→フランス語（動詞）</span><div class="ja" style="font-size:1.4rem">${esc(VB[id].ja)}</div>`;
+  const [inf, p] = id.split("/"), v = VB[inf];
+  return `<span class="kind">活用</span><div class="sent" lang="fr">${ty(v.inf)}</div><div class="ja">${esc(v.ja)}　主語：${ty(PERS[+p])}（${PJ[+p]}）</div>`;
+}
+function wintro(c) {
+  const k = c.key, t = wt(k), id = wid(k); wnew(k); save();
+  let body, say;
+  if (t === "n") { const n = NB[id]; say = n.ind + " " + n.fr; body = `<span class="kind">新しい名詞</span><div class="sent ${n.g}" lang="fr">${n.ind} ${ty(n.fr)}</div><div class="ja" style="font-size:1.3rem">${esc(n.ja)}</div><span class="soft">${n.g === "m" ? "男性名詞 (un)" : "女性名詞 (une)"}。聞いて、声に出しましょう。</span>`; }
+  else { const v = VB[id]; say = id; body = `<span class="kind">新しい動詞</span><div class="sent" lang="fr">${ty(v.inf)}</div><div class="ja" style="font-size:1.3rem">${esc(v.ja)}</div><div class="card" style="display:flex;flex-direction:column;gap:6px;box-shadow:none"><b>現在形</b>${formsHtml(v, -1)}${tipHtml(v)}</div>`; }
+  show(`${runBar()}<div class="card enter" style="display:flex;flex-direction:column;gap:12px">${body}<button class="spk" onclick="speak('${q1(say)}')" aria-label="聞く">${ico("spk")}</button></div>`,
+   `<button class="btn pri xl" onclick="advance()">覚える</button><button class="btn" onclick="knowW('${q1(k)}')">もう知ってる</button>`, true);
+  setTimeout(() => speak(say), 250);
+}
+function dropLater(fn) { RUN.steps = RUN.steps.filter((x, i) => i <= RUN.i || !fn(x)); }
+function knowW(k) { const r = wnew(k); r.lv = WTOP[wt(k)]; r.st = 2; r.d = Date.now() + 2 * DAY; save(); dropLater(x => x.k === "w" && x.key === k); RUN.i++; step(); }
+function knowS(id) { P.s[id] = { st: 1, lv: 3, d: Date.now() + DAY, ok: 1, ng: 0 }; save(); dropLater(x => x.id === id); RUN.i++; step(); }
+function gradeW(k, res, c) {
+  const r = P.w[k], now = Date.now(), top = WTOP[wt(k)], lv = (c && c.lv) || r.lv, d = dayRec(); d.n++; if (res === true) d.c++;
+  if (res === true) { r.ok++; if (lv < top) { r.lv = Math.max(r.lv, lv + 1); r.d = now + (lv < 2 ? 3 : 8) * 36e5; } else { r.st = Math.min(6, Math.max(2, r.st + 1)); r.lv = top; r.d = now + INT[Math.max(2, r.st)]; } }
+  else if (res === "p") { r.pt = (r.pt || 0) + 1; r.d = now + DAY * 0.75; }
+  else { r.ng++; r.lv = Math.max(1, lv - 1); r.d = now + 3 * 36e5; }
+  save();
+}
+function postW(k, res, c) {
+  const top = WTOP[wt(k)];
+  if (res === false) { RUN.ng++; RUN.missW.push(k); if (!c.again) ins({ k: "w", key: k, lv: P.w[k].lv, again: true }, 8); }
+  else { RUN.ok++; if (res === true && (c.lv || 1) < top && !c.rep && !c.again && c.fresh && RUN.steps.length < RUN.cap) ins({ k: "w", key: k, lv: P.w[k].lv, rep: 1 }, 7); }
+}
+function wcard(c) { wnew(c.key); const r = P.w[c.key]; c.lv = c.lv || r.lv; if (c.lv <= 1 && wt(c.key) === "c" && !choiceOk(c.key)) c.lv = 2; if (c.lv <= 1) wchoose(c); else wtype(c); }
+function confusers(v, p) {
+  const f = v.f[p], seen = new Set([nz(f)]), out = [];
+  const add = x => { if (x && x !== "-" && !seen.has(nz(x)) && out.length < 2) { seen.add(nz(x)); out.push(x); } };
+  shuffle(v.f).forEach(add);
+  [f + "s", f.replace(/s$/, ""), f + "e", f.replace(/e$/, ""), f.replace(/é/g, "è"), f.replace(/è/g, "é"), f + "ent"].forEach(add);
+  return out;
+}
+const choiceOk = k => { const [inf, p] = wid(k).split("/"), v = VB[inf]; return new Set(v.f.filter(x => x !== "-").map(nz)).size >= 3; };
+function wchoose(c) {
+  const k = c.key, t = wt(k), id = wid(k); let right, opts;
+  if (t === "n") { const n = NB[id]; right = n.ind + " " + n.fr; const other = shuffle(NS.filter(x => x.fr !== id)), same = other.filter(x => x.g === n.g && x.fr[0] === n.fr[0]).concat(other.filter(x => x.g === n.g)).slice(0, 1).map(x => x.ind + " " + x.fr); opts = shuffle([right, (n.g === "m" ? "une " : "un ") + n.fr, ...same, ...other.slice(0, 2).map(x => x.ind + " " + x.fr)].filter((x, i, a) => a.indexOf(x) === i).slice(0, 4)); }
+  else if (t === "v") { right = id; opts = shuffle([id, ...shuffle(VERBS.filter(x => x.inf !== id)).slice(0, 3).map(x => x.inf)]); }
+  else { const [inf, p] = id.split("/"), v = VB[inf], f = v.f[+p], ds = confusers(v, +p); right = pron(+p, f) + f; opts = shuffle([right, ...ds.map(x => pron(+p, x) + x)]); }
+  RUN.w = { c, right, opts, done: false }; drawWchoose();
+}
+function drawWchoose(pick) {
+  const w = RUN.w, k = w.c.key, t = wt(k);
+  const o = w.opts.map((x, i) => `<button class="opt ${w.done ? (x === w.right ? "good" : (i === pick ? "bad" : "")) : ""}" onclick="pickW(${i})" ${w.done ? "disabled" : ""} lang="fr">${ty(x)}</button>`).join("");
+  show(`${runBar()}<div class="card enter" style="display:flex;flex-direction:column;gap:14px">${wpromptHtml(k)}<div class="opts ${t === "c" ? "col" : ""}">${o}</div>
+   ${w.done ? (w.opts[pick] === w.right ? `<div class="fb ok" role="status"><b>正解</b></div>` : `<div class="fb ng" role="status"><b>正しくは</b><span class="fr" lang="fr">${ty(w.right)}</span><small>声に出して、2回言ってみましょう。すぐ、また出ます。</small></div>`) : (t === "c" ? "" : `<button class="link" onclick="knowW('${q1(k)}')">もう知ってる（とばす）</button>`)}</div>`,
+   w.done ? `<button class="btn pri xl" onclick="advance()">つぎへ</button>` : "", true, true);
+}
+function pickW(i) { const w = RUN.w; if (w.done) return; w.done = true; const ok = w.opts[i] === w.right; speak(wsay(w.c.key)); gradeW(w.c.key, ok, w.c); postW(w.c.key, ok, w.c); drawWchoose(i); }
+function wmask(k) { const a = wid(k), t = wt(k); if (t === "n") return "？ " + ty(NB[a].fr[0]) + "＿".repeat(NB[a].fr.length - 1); if (t === "v") return ty(a[0]) + "＿".repeat(a.length - 1); return ""; }
+function wtype(c) { const t = wt(c.key); RUN.wt = { c, done: false, mask: c.lv < WTOP[t] && t !== "c", dict: t !== "c" && c.lv === 2 && Math.random() < 0.5, val: "" }; if (RUN.wt.dict) { RUN.wt.mask = false; setTimeout(() => speak(wsay(c.key)), 300); } drawWtype(); }
+function drawWtype(fb) {
+  const w = RUN.wt, k = w.c.key, t = wt(k);
+  show(`${runBar()}<div class="card enter" style="display:flex;flex-direction:column;gap:12px">${w.dict ? `<span class="kind">聞いて、書く（un/une もつけて）</span><button class="spk" onclick="speak('${q1(wsay(k))}')" aria-label="もう一度聞く">${ico("spk")}</button><span class="soft">${esc(t === "n" ? NB[wid(k)].ja : VB[wid(k)].ja)}</span>` : wpromptHtml(k)}${w.mask && !w.done ? `<div class="tip" lang="fr" style="font-family:var(--fr);font-size:1.15rem">${wmask(k)}</div>` : ""}
+   ${w.done ? "" : `<input id="ans" class="ans" lang="fr" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="${t === "n" ? "un / une …" : t === "c" ? PRO[+wid(k).split("/")[1]] + " …" : "…"}" onkeydown="if(event.key==='Enter'){event.preventDefault();checkW()}">${keysHtml()}<button class="btn pri xl" onclick="checkW()">確認</button><button class="link" onclick="giveUpW()">答えを見る</button>${t === "c" ? "" : `<button class="link" onclick="knowW('${q1(k)}')">もう知ってる（とばす）</button>`}`}
+   ${fb || ""}</div>${w.done && t === "c" ? `<div class="card" style="display:flex;flex-direction:column;gap:6px"><b>${ty(wid(k).split("/")[0])} の形</b>${formsHtml(VB[wid(k).split("/")[0]], +wid(k).split("/")[1])}</div>` : ""}`,
+   w.done ? `<button class="btn pri xl" onclick="advance()">つぎへ</button>` : "", true, !!fb);
+  if (!w.done) { const el = document.getElementById("ans"); if (el) el.value = w.val || ""; }
+}
+function checkW() {
+  const w = RUN.wt; if (w.done) return; const el = document.getElementById("ans"), raw = el ? el.value : ""; if (!raw.trim()) { el && el.focus(); return; }
+  const k = w.c.key, t = wt(k), exp = wans(k); let mine = nz(raw); w.val = raw; w.done = true;
+  if (t === "c") mine = mine.replace(/^(?:(?:je|tu|il|elle|on|nous|vous|ils|elles)\s+|j')/, "");
+  let res = mine === nz(exp) ? true : (nd(mine) === nd(exp) ? (P.set.strict ? false : "p") : false);
+  speak(wsay(k)); gradeW(k, res, w.c); postW(k, res, w.c);
+  const g = t === "c" ? pron(+wid(k).split("/")[1], exp) + exp : exp;
+  if (res === true) drawWtype(`<div class="fb ok" role="status"><b>正解</b><span class="fr" lang="fr">${ty(g)}</span></div>`);
+  else if (res === "p") drawWtype(`<div class="fb warn" role="status"><b>アクセント記号が違います</b><span class="fr" lang="fr">${diffHtml(g, raw)}</span><small>綴りも覚える対象です。次の復習で、もう一度出ます。${/œ|oe/i.test(g) ? " (œ は oe とは書きません)" : ""}</small></div>`);
+  else drawWtype(`<div class="fb ng" role="status"><b>正しくは</b><span class="fr" lang="fr">${diffHtml(g, raw)}</span><small>あなたの答え：${ty(raw)}。声に出して、すぐまた出ます。</small></div>`);
+}
+function giveUpW() { const w = RUN.wt; if (w.done) return; w.done = true; const k = w.c.key; speak(wsay(k)); gradeW(k, false, w.c); postW(k, false, w.c); const e = wans(k); drawWtype(`<div class="fb ng" role="status"><b>答え</b><span class="fr" lang="fr">${ty(wt(k) === "c" ? pron(+wid(k).split("/")[1], e) + e : e)}</span><small>声に出して、2回言ってみましょう。すぐ、また出ます。</small></div>`); }
+
+/* gender drill */
+function gen(st) { RUN.g = { n: NB[st.fr], done: false }; drawGen(); }
+function drawGen(pick) {
+  const g = RUN.g, n = g.n, b = (a, l) => `<button class="opt ${g.done ? (a === n.g ? "good" : (a === pick ? "bad" : "")) : ""}" onclick="pickGen('${a}')" ${g.done ? "disabled" : ""} lang="fr">${l}</button>`;
+  show(`${runBar()}<div class="card enter" style="display:flex;flex-direction:column;gap:14px"><span class="kind">男性か女性か</span><div class="sent" lang="fr">${ty(n.fr)}</div><div class="ja">${esc(n.ja)}</div>
+   <div class="opts">${b("m", "un")}${b("f", "une")}</div>${g.done ? `<div class="fb ${pick === n.g ? "ok" : "ng"}" role="status"><b>${n.ind} ${ty(n.fr)} ＝ ${esc(n.ja)}</b><small>${n.g === "m" ? "男性名詞" : "女性名詞"}${pick === n.g ? "" : "。この練習は次回また出ます。"}</small></div>` : ""}</div>`,
+   g.done ? `<button class="btn pri xl" onclick="advance()">つぎへ</button>` : "", true, true);
+}
+function pickGen(a) { const g = RUN.g; if (g.done) return; g.done = true; speak(g.n.ind + " " + g.n.fr); drill(P.n, g.n.fr, a === g.n.g); a === g.n.g ? RUN.ok++ : (RUN.ng++, ins({ k: "gen", fr: g.n.fr }, 6)); drawGen(a); }
+
+
+/* finish */
+function finish() {
+  refreshUse(); const gu = vUsable.size + nUsable.size - RUN.u0, gl = vLearn.size + nLearn.size - RUN.l0;
+  const miss = [...[...new Set(RUN.missW)].map(k => wsay(k)), ...[...new Set(RUN.miss)].map(id => SB[id].plain)].map(t => `<div class="row"><span class="w" lang="fr" style="font-size:1rem">${ty(t)}</span></div>`).join("");
+  const sc = RUN.sc, over = RUN.over, tot = RUN.ok + RUN.ng;
+  show(`<header><h1>おつかれさま</h1><span></span></header>
+   <div class="hero"><div class="cap">${tot}枚やりました</div><div class="big">${tot ? Math.round(RUN.ok / tot * 100) : 0}<small>% 正解</small></div><div class="two"><span>練習中 <b>${vLearn.size + nLearn.size}</b>${gl > 0 ? ` (+${gl})` : ""}</span><span>完璧 <b>${vUsable.size + nUsable.size}</b>${gu > 0 ? ` (+${gu})` : ""}</span></div></div>
+   ${over ? `<p class="soft">復習がたまっているので、新しい単語は少なめにしています。</p>` : ""}
+   <p class="soft">間違えたカードは、少しあとにもう一度出ます。</p>
+   ${miss ? `<h2>間違えたもの</h2><div class="list">${miss}</div>` : `<p class="soft">全部合っていました。</p>`}`,
+   `<button class="btn pri xl" onclick="start(${sc || 0})">もう${P.set.cards || 20}枚</button><button class="btn" onclick="goTab('home')">ホームへ</button>`, true);
+  RUN = null;
+}
+
+/* ---------- words ---------- */
+function words() {
+  refreshUse();
+  const rows = vseg === "v"
+    ? VERBS.map(v => `<button class="row" onclick="vsheet('${q1(v.inf)}')"><span class="dot ${vUsable.has(v.inf) ? "on" : (vLearn.has(v.inf) ? "mid" : "")}"></span><span class="w" lang="fr">${ty(v.inf)}</span><span class="j">${esc(v.ja)}</span></button>`).join("")
+    : NS.map(n => `<button class="row" onclick="speak('${q1(n.ind + " " + n.fr)}')"><span class="dot ${nUsable.has(n.fr) ? "on" : (nLearn.has(n.fr) ? "mid" : "")}"></span><span class="w ${n.g}" lang="fr">${n.ind} ${ty(n.fr)}</span><span class="j">${esc(n.ja)}</span></button>`).join("");
+  const sg = `<div class="seg"><button class="${vseg === "v" ? "on" : ""}" onclick="vseg='v';words()">動詞 ${VERBS.length}</button><button class="${vseg === "n" ? "on" : ""}" onclick="vseg='n';words()">名詞 ${NS.length}</button><button class="${vseg === "g" ? "on" : ""}" onclick="vseg='g';words()">文法</button></div>`;
+  if (vseg === "g") { show(`<header><h1>ことば</h1><span></span></header>${sg}` + GRAM.map(g => `<div class="card" style="display:flex;flex-direction:column;gap:6px"><b>${esc(g[0])}</b><p style="white-space:pre-line;font-size:.95rem">${ty(g[1])}</p></div>`).join(""), "", false, false); return; }
+  show(`<header><h1>ことば</h1><span class="soft">${vseg === "v" ? vUsable.size + "/" + VERBS.length : nUsable.size + "/" + NS.length} 完璧</span></header>${sg}
+   <p class="soft">○ 練習中　● 完璧</p><div class="list">${rows}</div>`, "", false, false);
+}
+function vsheet(inf) {
+  const v = VB[inf], el = document.createElement("div"); el.className = "sheet"; el.onclick = e => { if (e.target === el) el.remove(); };
+  el.innerHTML = `<div class="p"><div style="display:flex;justify-content:space-between;align-items:center"><div><h2 lang="fr" style="font-family:var(--fr);font-size:1.6rem">${ty(v.inf)}</h2><span class="soft">${esc(v.ja)}・${v.g}群</span></div><button class="ib" onclick="this.closest('.sheet').remove()" aria-label="閉じる">${ico("close")}</button></div>${formsHtml(v, -1)}${tipHtml(v)}<p class="soft">活用 ${needP(v).filter(p => wMast("c:" + v.inf + "/" + p)).length}/${needP(v).length} 完璧${regEr(v) ? "（規則動詞は je・nous・vous で確認。tu・il・ils は je と同じ規則）" : ""}</p></div>`;
+  document.body.appendChild(el); speak(v.inf);
+}
+
+/* ---------- settings ---------- */
+function set() {
+  const seg = (name, opts, cur) => `<div class="seg" style="min-width:150px">${opts.map(o => `<button class="${o[0] === cur ? "on" : ""}" onclick="setv('${name}',${JSON.stringify(o[0])})">${o[1]}</button>`).join("")}</div>`;
+  show(`<header><h1>設定</h1><span></span></header>
+   <div class="set"><b>音声</b>${seg("voice", [[true, "あり"], [false, "なし"]], P.set.voice)}</div>
+   <div class="set"><b>1回の量</b>${seg("cards", CARDS.map(c => [c[0], c[0] + "枚"]), P.set.cards)}</div>
+   <div class="set"><b>アクセント記号だけの違い</b>${seg("strict", [[false, "見のがす"], [true, "まちがい"]], P.set.strict)}</div>
+   <p class="soft">文の練習では、「見のがす」なら é と e の違いだけは正解にします。単語の練習では、綴りも覚える対象なので、違うと翌日にもう一度出ます。</p>
+   <h2>データ</h2><div style="display:flex;flex-direction:column;gap:10px"><button class="btn" onclick="copyData()">進み具合をコピー</button><button class="btn" onclick="restore()">コピーしたものから復元</button><button class="btn no" onclick="resetAll()">最初からやり直す</button></div><div id="msg"></div>`);
+}
+function setv(k, v) { P.set[k] = v; save(); set(); }
+const msg = (t, bad) => { const m = document.getElementById("msg"); if (m) m.innerHTML = `<div class="${bad ? "err" : "soft"}">${esc(t)}</div>`; };
+async function copyData() { try { await navigator.clipboard.writeText(JSON.stringify({ app: "parlons", v: 1, data: P })); P.bk = Date.now(); save(); msg("コピーしました。メモなどに貼って保存してください。"); } catch (e) { msg("コピーできませんでした。", true); } }
+async function restore() { try { const t = await navigator.clipboard.readText(), o = JSON.parse(t); if (o.app !== "parlons") throw 0; P = norm(o.data); save(); msg("復元しました。"); } catch (e) { msg("復元できませんでした。コピーした内容を確認してください。", true); } }
+function resetAll() { ask("最初からやり直しますか", "進み具合がすべて消えます。元には戻せません。", "全部消す", () => { P = blank(); save(); goTab("home"); }); }
+
+home();
+(async function () {
+  try {
+    const c = window.claude; if (!c || !c.use) return;
+    const sf = p => Promise.resolve(p).catch(() => null);
+    const [d, u, t] = await Promise.all([sf(c.use("db")), sf(c.use("user")), sf(c.use("tts"))]);
+    tts = t; let uid = null; try { uid = u ? await u.id() : null; } catch (e) {}
+    if (d && uid) {
+      const r = d.doc("data/users/" + uid + "/parlons");
+      const sn = await Promise.race([r.get(), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 10000))]);
+      const ex = typeof sn.exists === "function" ? sn.exists() : sn.exists; ref = r;
+      if (ex) { const cp = norm(sn.data()); if (nAll(cp) >= nAll(P)) { P = cp; try { localStorage.setItem(LK, JSON.stringify(P)); } catch (e) {} if (tab === "home" && !RUN) home(); } else flush(); } else flush();
+    }
+  } catch (e) { ref = null; }
+})();
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
+</body>
+</html>
