@@ -9,6 +9,7 @@
 
 1. `public/<英小文字の名前>/` に `index.html` を置く（1アプリ1フォルダ）。
    新規なら `manifest.json` と、192px・512px の PNG アイコン（角丸・透過なし）も作る。書き方は `public/odds/` を参考に。
+   React などの組み立てが要るプロジェクトは、ソースを `sources/<名前>/` に置き、`npm install && npx vite build` で `public/<名前>/` に出力する（例: `sources/poker-leak-trainer/`）。直すときはソース側を編集して組み立て直す。
 2. `node build.mjs` を必ず実行する。`sw.js` とアプリ一覧が作り直される。「注意」が出たら直す。
 3. スマホの画面幅で、オフラインでも開けるか確認する。
 4. 持ち主が zip を置いて「公開して」と言ったら、それが公開の了承。`main` に push する。
