@@ -1,0 +1,66 @@
+@import "tailwindcss";
+@theme{
+  /* 色の役割：ink=操作と本文 / gold=獲得とあなたの番 / ok・ng=正誤 / red・blue=赤線と青線だけ */
+  --color-bg:#0c1512; --color-panel:#15221c; --color-line:#2a3d35; --color-felt:#0f4a37; --color-ink:#f3efe4; --color-mute:#a9b8b0;
+  --color-gold:#f0c860; --color-ok:#43b98a; --color-ng:#f0955c; --color-red:#ff6b62; --color-blue:#6ea8ff;
+  --font-sans:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;
+}
+@layer base{button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;border:0}h1,h2,p,ol{margin:0;padding:0}}
+
+:root{color-scheme:dark}
+html,body{margin:0;background:#0c1512;color:#f3efe4}
+body{font:500 16px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.d{font-family:"Dela Gothic One","Zen Kaku Gothic New","Hiragino Sans",sans-serif;font-weight:400;letter-spacing:-.01em}
+.app{max-width:480px;margin:0 auto;min-height:100dvh;position:relative;overflow-x:clip}
+p,h1,h2,b,label{text-wrap:pretty;word-break:auto-phrase}
+button:focus-visible{outline:3px solid #f0c860;outline-offset:2px}
+.wait{padding:30vh 20px 0;text-align:center}
+.rule{border:0 solid #2a3d35;border-top-width:1px}
+
+/* カードとチップ */
+.card{background:#f8f5ec;border-radius:.22em;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:.04em;font-family:"Dela Gothic One","Zen Kaku Gothic New",sans-serif;line-height:1;letter-spacing:-.05em;box-shadow:0 2px 0 #0005;flex:none}
+.card.s{color:#22252b}.card.h{color:#c8372d}.card.d{color:#2360bd}.card.c{color:#1b7a47}
+.card i{font:normal 900 1.12em/1 "Zen Kaku Gothic New",sans-serif}
+.big{position:relative;border-radius:11px;align-items:flex-start;padding:10px 12px;justify-content:flex-start}
+.ts{font-family:"Zen Kaku Gothic New","Hiragino Sans",sans-serif!important;font-weight:900!important}
+.ts.s{color:#f3efe4}.ts.h{color:#ff938a}.ts.d{color:#8fbaff}.ts.c{color:#7fd6a6}
+.back{width:18px;height:25px;border-radius:3px;background:#8c2f28;border:2px solid #f3efe4;display:inline-block}
+.disc{display:block;border-radius:5px;background:repeating-linear-gradient(90deg,var(--a) 0 16%,var(--b) 16% 25%)}
+.win{--a:#43b98a;--b:#f3efe4}.lose{--a:#6f8379;--b:#c5cdc6}.old{--a:#2f6f58;--b:#8fb3a4}.gold{--a:#f0c860;--b:#0c1512}.opp{--a:#c8372d;--b:#f3efe4}.deep{--a:#0f4a37;--b:#f3efe4}
+
+/* 押したぶんだけ沈むボタン */
+.key{background:#f3efe4;color:#0c1512;border-radius:14px;box-shadow:0 5px 0 #a9a28f;transition:transform .09s,box-shadow .09s}
+.key:active{transform:translateY(5px);box-shadow:0 0 0 #a9a28f}.key:disabled{opacity:.35}
+.tap{transition:transform .1s}.tap:active{transform:scale(.97)}
+
+/* ハンド再生。カードはテーブルの大きさに合わせて伸び縮みする */
+.oval{container-type:size;background:#0f4a37;border:9px solid #2b1d16;border-radius:150px;box-shadow:inset 0 0 0 2px #2a6b53}
+.card:not(.big){font-family:"Zen Kaku Gothic New","Hiragino Sans",sans-serif;font-weight:900}
+.hc{font-size:clamp(21px,9.8cqh,36px);width:1.9em;height:2.6em}.bc{font-size:clamp(18px,min(7.6cqh,6.6cqw),30px);width:1.95em;height:2.6em}.boardrow{height:clamp(47px,min(19.8cqh,17.2cqw),78px)}
+.at{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%)}
+.seat{transition:background .3s,color .3s,box-shadow .2s}.seat.now{box-shadow:0 0 0 2.5px #f0c860}
+.chip{background:#f0c860;color:#0c1512;border-radius:99px;font-weight:900;font-size:14px;line-height:23px;padding:0 9px;white-space:nowrap;animation:chipin .38s cubic-bezier(.2,.8,.3,1) both}
+.chip.gather{animation:gather .42s ease-in both}
+@keyframes chipin{from{left:var(--sx);top:var(--sy);opacity:.2}}
+@keyframes gather{to{left:50%;top:52%;opacity:0}}
+.flip{animation:flip .4s ease-out both}@keyframes flip{from{transform:perspective(300px) rotateY(90deg) translateY(-14px);opacity:.2}}
+.deal{animation:deal .42s cubic-bezier(.2,.8,.3,1) both}@keyframes deal{from{transform:translateY(-150px) rotate(-40deg);opacity:0}}
+.muck{animation:muck .45s ease-in forwards}@keyframes muck{to{transform:translateY(-60px) rotate(14deg) scale(.7);opacity:0}}
+.backs{transition:opacity .3s,transform .35s}.backs.out{opacity:0;transform:translateY(16px) scale(.5)}
+.pop{display:inline-block;animation:pop .3s ease-out}@keyframes pop{40%{transform:scale(1.16);color:#f0c860}}
+.up{animation:up .3s cubic-bezier(.2,.8,.3,1) both}@keyframes up{from{transform:translateY(90px);opacity:0}}
+.drop{animation:drop .62s ease-in both}@keyframes drop{0%{transform:translateY(-260px) rotate(-14deg)}62%{transform:none}76%{transform:translateY(-12px)}100%{transform:none}}
+.slip{animation:slip .4s ease-out both}@keyframes slip{from{transform:translateX(120px);opacity:0}}
+.thud{animation:thud .62s ease-out}@keyframes thud{0%,62%{transform:none}70%{transform:translateY(4px)}100%{transform:none}}
+.land{animation:land .42s ease-out backwards}@keyframes land{0%{transform:translateY(-80px);opacity:0}75%{transform:none}87%{transform:translateY(-4px)}100%{transform:none}}
+.lean{animation:lean .5s ease-out backwards}@keyframes lean{from{transform:translateY(70px)}}
+.turn{animation:turn .5s ease-out}@keyframes turn{from{transform:rotate(6deg) scaleX(.05)}}
+.stepin{animation:stepin .22s ease-out both}@keyframes stepin{from{transform:translateX(24px);opacity:0}}
+.grow{transform-origin:left;animation:grow .6s .35s cubic-bezier(.2,.8,.3,1) both}@keyframes grow{from{transform:scaleX(0)}}
+.dot{animation:dot .25s both}@keyframes dot{from{transform:scale(0)}}
+.draw{stroke-dasharray:1;animation:draw .5s ease-out both}@keyframes draw{from{stroke-dashoffset:1}}
+/* 不正解の紙面では、図の色を明るい地に合わせる */
+.paper{--color-bg:#e2dccb;--color-line:#c9c2af;--color-mute:#5b625c;--color-ink:#0c1512;--color-ok:#0f6146;--color-ng:#c24d1d;--color-gold:#8a6200;--color-panel:#f3efe4;background:#f3efe4;color:#0c1512}
+.paper .deep{--b:#d3c8a6}
+.paper .rule{border-color:#c9c2af}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.chip.gather{display:none}.muck{opacity:0}}
