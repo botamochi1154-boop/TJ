@@ -11,7 +11,7 @@ const D=()=>S.get(),SS=()=>D().sess;
 const persist=()=>S.dirty();
 U.start=(qs,o)=>{qs=qs.filter(Boolean);if(!qs.length)return false;D().sess={qs,i:0,ok:0,n:0,ng:[],title:o.title,block:o.block||null,t:S.now()};S.flush();U.open();return true};
 U.open=()=>{box.hidden=false;document.body.style.overflow="hidden";show()};
-U.close=()=>{auto++;V.stop();V.stopListen();V.stopRecord();const s=SS();box.hidden=true;box.innerHTML="";document.body.style.overflow="";if(s&&s.i>=s.qs.length)D().sess=null;S.flush();U.render()};
+U.close=()=>{V.stop();V.stopListen();V.stopRecord();const s=SS();box.hidden=true;box.innerHTML="";document.body.style.overflow="";if(s&&s.i>=s.qs.length)D().sess=null;S.flush();U.render()};
 const gap=(q,fill,no)=>esc(q).replace("___",fill?`<span class="blank in${no?" no":""}">${esc(fill)}</span>`:'<span class="blank" aria-label="空欄"></span>');
 // 今日のコース：分野を順につないで進む。出題がない分野は飛ばす
 U.course=()=>{const p=Q.plan();for(const b of Q.ORDER()){if(p.done[b])continue;if(U.start(Q.build(b),{title:U.BL[b],block:b}))return true;p.done[b]=1}return false};
@@ -21,7 +21,7 @@ const ACC="éèêàâçùûîôœ’";
 const accBar=()=>`<div class="acc" aria-label="アクセント記号">${[...ACC].map(c=>`<button type="button" data-ins="${c}" lang="fr">${c}</button>`).join("")}</div>`;
 const inp=(id,ph,area,cls="",val="")=>{const at=`id="${id}" class="inp ${cls}" lang="fr" placeholder="${esc(ph)}" aria-label="${esc(ph)}" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="${area===2?"enter":"done"}"`;return area?`<textarea ${at} rows="${area===2?5:2}">${esc(val)}</textarea>`:`<input ${at} type="text" value="${esc(val)}">`};
 const line=t=>/^[A-Za-zÀ-ÿœ’'“(]/.test(t)&&!/^(vouloir|avec|ce の)/.test(t)?`<p class="fr" lang="fr">${esc(t)}</p>`:`<p>${esc(t)}</p>`;
-function show(){const s=SS();if(!s)return;auto++;V.stop();if(s.i>=s.qs.length)return finish();
+function show(){const s=SS();if(!s)return;V.stop();if(s.i>=s.qs.length)return finish();
  cur=s.qs[s.i];phase="ask";pick=[];hint=0;pend=null;t0=performance.now();box.innerHTML=bar()+`<div class="q">${body(cur,s.draft&&s.draft.i===s.i?s.draft.v:"")}</div>`;box.scrollTop=0;
  const i=$("#ans");if(i&&(cur.ty==="ty"||cur.ty==="tr"))i.focus({preventScroll:true});
  if(cur.show&&$("#hint")){showWords();box.querySelector("[data-do=hint]").remove()}
@@ -54,15 +54,11 @@ function feedback(html){phase="fb";lock=performance.now();const f=$("#fb");f.inn
 const commit=(res,o={})=>{const s=SS(),q=cur;if(!q.again||res<1){}Q.save(q,res,performance.now()-t0,{...o,again:q.again});s.n+=q.again?0:1;if(res===1&&!q.again)s.ok++;delete s.draft;
  if(res===0&&q.ty!=="sp"&&q.ty!=="gd"&&q.ty!=="fe"){s.ng.push(q.jp||(q.q+(q.sub?"　"+q.sub:"")));if((q.again||0)<2){const c={...q,again:(q.again||0)+1};if(c.ty==="ch"){const a=c.o[c.a];c.o=Q.shuf(c.o);c.a=c.o.indexOf(a)}s.qs.splice(Math.min(s.i+4,s.qs.length),0,c)}}
  q.saved=1;persist();
- said=D().set.auto&&q.say&&(q.sayAfter||q.ty!=="ch"||q.sent)&&q.ty!=="sp"?V.say(q.say):null};
-let said=null,auto=0;
-const stop=()=>{auto++;const n=$("#next");n&&n.classList.remove("auto")};
-const flow=(q,res)=>{if(res!==1||hint||!D().set.next||!(q.f==="v"||q.f==="n")||!(q.ty==="ch"||q.ty==="ty"))return;const n=$("#next");if(!n)return;n.classList.add("auto");const id=++auto,wait=ms=>new Promise(r=>setTimeout(r,ms));
- Promise.all([wait(1300),Promise.race([said,wait(3200)])]).then(()=>{if(id===auto&&cur===q&&phase==="fb"&&!box.hidden)next()})};
+ if(D().set.auto&&q.say&&(q.sayAfter||q.ty!=="ch"||q.sent)&&q.ty!=="sp")V.say(q.say)};
 function choose(i){if(phase!=="ask")return;const q=cur,good=i===q.a;box.querySelectorAll(".opt").forEach((b,j)=>{b.disabled=true;if(j===q.a)b.classList.add("ok");else if(j===i)b.classList.add("no")});
  const a=box.querySelector(".ask");if(q.q.includes("___"))a.innerHTML=gap(q.q,q.o[q.a]);
  commit(good?1:0,{tags:[tagOf(q)],user:q.o[i],near:q.o[q.a],why:q.w||q.note});
- feedback(`<div class="fb ${good?"ok":"no"}"><h2>${good?ic("ok")+"正解":"正解は「"+esc(q.o[q.a])+"」"}</h2>${q.w||q.note?`<p class="pre">${esc(q.w||q.note)}</p>`:""}${q.say?`<div class="line">${sayB(q.say)}</div>`:""}</div>`+nextB());flow(q,good?1:0)}
+ feedback(`<div class="fb ${good?"ok":"no"}"><h2>${good?ic("ok")+"正解":"正解は「"+esc(q.o[q.a])+"」"}</h2>${q.w||q.note?`<p class="pre">${esc(q.w||q.note)}</p>`:""}${q.say?`<div class="line">${sayB(q.say)}</div>`:""}</div>`+nextB());}
 const tagOf=q=>q.f==="v"?(/意味|原形/.test(q.lab)?"word":"conj"):q.f==="n"?(/冠詞/.test(q.lab)?"article":"word"):q.f==="g"?"gram":L.forms.has(L.norm(q.o?q.o[q.a]:""))?"conj":"article";
 function submit(){if(phase!=="ask")return;const q=cur,i=$("#ans"),u=i.value.trim();if(!u){i.focus();return}
  if(q.ty==="gd"||q.ty==="fe")return compose(u);
@@ -74,7 +70,7 @@ const notice=t=>{let n=$("#note");if(!n){n=document.createElement("p");n.id="not
 function typed(u,g){const q=cur,res=g.res==="ok"?1:g.res==="accent"?.5:0,[c,t]=HD[g.res],near=(q.acc.includes(g.near)||!q.also?g.near:q.acc[0]).replace(/'/g,"’"),why=g.why.filter(w=>/accent|elision|spell/.test(w[0])||w[0]==="conj"&&q.f==="v").map(w=>w[1]);
  if(hint&&res)q.k=1;const tg=g.res==="accent"?["accent"]:g.why.length&&q.f!=="v"&&g.why[0][0]!=="word"?g.why.map(w=>w[0]).slice(0,2):[tagOf(q)];commit(res,{tags:tg,user:u,near,why:q.w||q.note});
  const a=box.querySelector(".ask");if(q.q.includes("___"))a.innerHTML=gap(q.q,near);
- feedback(`<div class="fb ${c}"><h2>${res===1?ic("ok"):""}${t}</h2><dl>${res<1?`<dt>自分の回答</dt><dd lang="fr">${marked(u,g.ops)}</dd>`:""}<dt>${res<1?"正解":"答え"}</dt><dd lang="fr">${esc(near)}</dd></dl>${why.length?`<ul>${why.map(w=>`<li>${esc(w)}</li>`).join("")}</ul>`:""}${q.w||q.note?`<p class="pre">${esc(q.w||q.note)}</p>`:""}${hint&&res?'<p class="small mute">ヒントを使ったので「選べる」段階として記録しました。</p>':""}<div class="line">${q.say?sayB(q.say):""}</div></div>`+nextB());flow(q,res)}
+ feedback(`<div class="fb ${c}"><h2>${res===1?ic("ok"):""}${t}</h2><dl>${res<1?`<dt>自分の回答</dt><dd lang="fr">${marked(u,g.ops)}</dd>`:""}<dt>${res<1?"正解":"答え"}</dt><dd lang="fr">${esc(near)}</dd></dl>${why.length?`<ul>${why.map(w=>`<li>${esc(w)}</li>`).join("")}</ul>`:""}${q.w||q.note?`<p class="pre">${esc(q.w||q.note)}</p>`:""}${hint&&res?'<p class="small mute">ヒントを使ったので「選べる」段階として記録しました。</p>':""}<div class="line">${q.say?sayB(q.say):""}</div></div>`+nextB())}
 function answer(u,g){const q=cur,res=g.res==="ok"?1:g.res==="accent"?.5:0,[c,t]=HD[g.res],near=L.model(g.near,q.sq),others=[...new Set(q.ty==="or"?[]:q.acc.flatMap(L.expand).map(x=>L.model(x,q.sq)))].filter(x=>x!==near).slice(0,3);
  if(hint&&res&&q.k===3)q.k=2;commit(res,{tags:g.why.map(w=>w[0]).filter((x,i,a)=>a.indexOf(x)===i).slice(0,3),user:u,near,why:g.why.map(w=>w[1]).join(" "),text:g.near});
  pend={u,near};
@@ -128,10 +124,10 @@ box.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return
  if(d.opt!==undefined)choose(+d.opt);else if(d.tile!==undefined){pick.push(+d.tile);tiles()}else if(d.un!==undefined){pick.splice(+d.un,1);tiles()}
  else if(d.ins){const i=$("#ans"),s=i.selectionStart,t=i.selectionEnd;i.setRangeText(d.ins,s,t,"end");i.focus({preventScroll:true});i.dispatchEvent(new Event("input",{bubbles:true}))}
  else if(d.rate!==undefined){commit(+d.rate,{});next()}});
-box.addEventListener("pointerdown",e=>{if(!e.target.closest("#next"))stop();if(e.target.closest("[data-ins]"))e.preventDefault()});
+box.addEventListener("pointerdown",e=>{if(e.target.closest("[data-ins]"))e.preventDefault()});
 box.addEventListener("mousedown",e=>{if(e.target.closest("[data-ins]"))e.preventDefault()});
 box.addEventListener("submit",e=>{e.preventDefault();submit()});
 box.addEventListener("input",e=>{if(e.target.id==="ans"&&cur&&/tr|gd|fe/.test(cur.ty)){SS().draft={i:SS().i,v:e.target.value};persist()}});
-addEventListener("keydown",e=>{if(box.hidden||e.isComposing)return;if(e.key==="Tab")stop();if(e.key==="Enter"&&!e.shiftKey){if(phase==="ask"&&e.target.id==="ans"&&cur.ty==="tr"){e.preventDefault();submit()}else if(phase==="fb"&&$("#next")&&performance.now()-lock>250&&!/button|textarea|a$/i.test(e.target.tagName)){e.preventDefault();$("#next").click()}}
+addEventListener("keydown",e=>{if(box.hidden||e.isComposing)return;if(e.key==="Enter"&&!e.shiftKey){if(phase==="ask"&&e.target.id==="ans"&&cur.ty==="tr"){e.preventDefault();submit()}else if(phase==="fb"&&$("#next")&&performance.now()-lock>250&&!/button|textarea|a$/i.test(e.target.tagName)){e.preventDefault();$("#next").click()}}
  if(phase==="ask"&&cur&&cur.ty==="ch"&&/^[1-4]$/.test(e.key)&&cur.o[e.key-1])choose(e.key-1)});
 }

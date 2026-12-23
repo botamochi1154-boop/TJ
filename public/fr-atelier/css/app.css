@@ -64,7 +64,6 @@ details.unit{border-top:1px solid var(--line)}details.unit:first-child{border-to
 /* 選ぶ・進むボタンは親指の届く下側へ */
 .q>*{flex:none}.q>.opts,.q>#or,.q>.foot{margin-top:auto}.q>.opts~#fb:empty,.q>#or~#fb:empty{display:none}.q>.txt{align-self:flex-start}
 .cw{flex:1}.course{display:flex;justify-content:space-between;font-size:14px;line-height:1.3;color:var(--mute);margin-bottom:5px;font-variant-numeric:tabular-nums}.segs{display:flex;gap:4px}.segs i{flex:1;height:7px;border-radius:4px;background:var(--line);overflow:hidden}.segs b{display:block;height:100%;background:var(--green)}
-.b.auto{background:linear-gradient(to right,var(--green),var(--green)) left/0 100% no-repeat var(--act);animation:fill 1.3s linear forwards}@keyframes fill{to{background-size:100% 100%}}
 .nxt{margin-block:auto}.done .foot{display:grid;gap:4px}.done .foot .txt{justify-self:center}
 .lab{font-size:14px;color:var(--mute);font-weight:500}
 .ask{font-size:26px;line-height:1.4;font-weight:700}.ask[lang=fr]{font-size:30px;font-weight:600}.ask.long{font-size:22px}.sub{color:var(--mute);margin-top:6px}

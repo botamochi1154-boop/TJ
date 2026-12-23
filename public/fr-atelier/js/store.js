@@ -3,7 +3,7 @@
 const S=FR.store={},KEY="fr-atelier-v1",DEV=(()=>{try{let d=localStorage.getItem(KEY+"-dev");if(!d)localStorage.setItem(KEY+"-dev",d=Math.random().toString(36).slice(2,8));return d}catch(e){return"mem"+Math.random().toString(36).slice(2,6)}})();
 S.now=()=>Date.now()+(S.shift||0)*864e5;                       // shift はテスト用の日付送り
 S.day=(t=S.now())=>{const d=new Date(t);return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
-const fresh=()=>({ep:0,items:{},days:{},miss:[],texts:[],set:{start:0,next:1,auto:1,rate:.85,voice:"auto",u:0},plan:null,sess:null});
+const fresh=()=>({ep:0,items:{},days:{},miss:[],texts:[],set:{start:0,auto:1,rate:.85,voice:"auto",u:0},plan:null,sess:null});
 let D=fresh();S.get=()=>D;
 S.FIELDS=[["v","動詞の活用"],["n","名詞・冠詞"],["g","基礎文法"],["s","文章アウトプット"],["p","話す準備"]];
 S.STAGES=["見て分かる","選べる","自分で書ける","文の中で使える","自分で文を作れる"];
