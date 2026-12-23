@@ -26,6 +26,7 @@ home(){const p=Q.plan(),o=Q.ORDER(),left=o.filter(b=>!p.done[b]),ss=D().sess,d=n
  return`<section class="today"><div class="in"><div class="top"><span>${d.getMonth()+1}月${d.getDate()}日（${"日月火水木金土"[d.getDay()]}）</span><b>${S.streak()?`連続 ${S.streak()}日`:""}</b><a class="ib" href="#prefs" aria-label="設定">${ic("gear")}</a></div>
  <p class="dayno">3か月プラン　${Q.dayNo()}日目 / ${Q.DAYS}日</p><h1>${left.length?"今日の学習":"今日の分は完了"}</h1><p class="lead">${left.length===o.length&&!ss?"ボタンを押すと順番に進みます":left.length?"途中からつづけられます":`${Math.round(tot.ms/6e4)}分、${tot.q}問に取り組みました`}</p>
  <ol class="steps">${o.map(b=>`<li class="${p.done[b]?"d":b===now?"now":""}"${b===now?' aria-current="step"':""}><span class="c">${ic("ok")}</span><span class="t">${U.BL[b]}${b===now?`<small>${esc(stepText(b))}</small>`:""}</span></li>`).join("")}</ol>
+ ${!window.claude&&Object.keys(D().items).length>40&&S.day()-(D().set.bk||0)>=7?`<a class="bk" href="#prefs">記録のバックアップをおすすめします ›</a>`:""}
  <div class="cta"><button class="b" data-do="start">${ss?"つづける":!left.length?"もう1周する":begun?"つづける":"はじめる"}</button></div></div>${ROOF}</section>`},
 learn(){const p=prog(),n=S.due().length,r=(h,t,s,x="")=>`<a class="row" href="#${h}"><span class="t"><strong>${t}</strong><small>${s}</small></span><span class="num">${x}</span>${chev()}</a>`,c=f=>`${p[f][1]} / ${p[f][0]}`;
  return`<div class="wrap">${head("一覧")}<p class="mute">ふだんはホームのボタンだけで進みます。調べたいときや、特定の分野を練習したいときに使ってください。</p><div class="rows">${r("verbs","動詞の活用","意味と現在形",c("v"))}${r("nouns","名詞・冠詞","性別と冠詞",c("n"))}${r("grammar","基礎文法","解説を読み返す",c("g"))}${r("write","文章アウトプット","レベル別の作文、保存した文章")}${r("speak","話す準備","音読、発話、質疑応答")}${r("review","復習","苦手、間違えた問題",n?n+"件":"")}</div></div>`},
@@ -60,6 +61,7 @@ record(){const r=S.range(14),mx=Math.max(6e5,...r.map(x=>x.ms)),I=D().items,tq=O
 prefs(){const s=D().set,seg=(k,o)=>`<div class="seg" role="group">${o.map(([v,t])=>`<button data-do="set:${k}:${v}" aria-pressed="${String(s[k])===String(v)}">${t}</button>`).join("")}</div>`,sy={on:"保存済み。同じアカウントの別の端末でも続きから使えます。",connecting:"保存先に接続しています…",error:"いまはこの端末にだけ保存しています。接続が戻ると自動で同期します。",local:S.localOk()?"この端末のブラウザに保存しています。":"この環境では保存できません。別のブラウザで開いてください。"}[S.sync];
  return`<div class="wrap">${head("設定","home")}<section class="card sec"><h2>3か月プラン</h2><p>${Q.dayNo()}日目 / ${Q.DAYS}日</p><p class="mute small">量は期限に合わせて自動で決まります。新しい単語は最初の60日で出し切り、残りの30日で仕上げます。休んだ分は、翌日以降に少しずつ上乗せされます。途中でやめても記録は残ります。</p></section>
  <section class="card sec"><h2>音声</h2><p class="lab">自動で再生する</p>${seg("auto",[[1,"する"],[0,"しない"]])}<p class="lab">読み上げの速さ</p>${seg("rate",[[.7,"ゆっくり"],[.85,"やや遅め"],[1,"ふつう"]])}${V.tts?`<p class="lab">使う音声</p>${seg("voice",[["auto","自動"],["device","端末"],["claude","Claude"]])}`:""}${voiceInfo()}<div class="line">${sayB("Bonjour, je parle français.","試しに聞く")}</div></section>
+ ${window.claude?"":`<section class="card sec"><h2>バックアップ</h2><p class="small">記録はこの端末だけに保存されています。ときどき書き出して、「ファイル」アプリなどに残してください。</p><button class="b o" data-do="backup">記録を書き出す</button><label class="b o filebtn">書き出した記録を読み込む<input type="file" id="restore" accept=".json,application/json"></label><p class="small" id="bkmsg" role="status"></p></section>`}
  <section class="card sec"><h2>学習データ</h2><p>${sy}</p><div id="rst"><button class="b o" data-do="reset1">学習データをすべて消す</button></div></section>
  <section class="card sec"><h2>AI添削</h2><p>${A.fn?"作文と翻訳の画面で、ボタンを押したときだけAIが確認します。利用量はあなたのClaudeの利用枠に含まれます。":"この環境ではAI添削を使えません。作文は機械チェックと自己チェックで進められます。"}</p></section></div>`}
 };
@@ -93,9 +95,14 @@ const DO={
  miss(i){const m=D().miss[i];open(`<p class="lab">間違えた問題</p><p class="ask long">${esc(m.q.replace("___","＿＿"))}</p><div class="fb"><dl><dt>自分の回答</dt><dd lang="fr">${esc(m.u)}</dd><dt>正解</dt><dd lang="fr">${esc(m.a)}</dd></dl>${m.w?`<p class="pre">${esc(m.w)}</p>`:""}</div><div class="line">${/[ぁ-ん一-龥]/.test(m.a)?"":sayB(m.a)}</div>${/^c:/.test(m.id)?"":`<button class="b" data-do="retry:${esc(m.id)}">もう一度解く</button>`}`)},
  retry(...a){const id=a.join(":");go([/^h/.test(id)?Q.guided(FR.guided.find(g=>g.id===id)):/^f/.test(id)?Q.free(FR.free.find(g=>g.id===id)):Q.byId(id)],"やり直し")},
  set(k,v){S.setting(k,isNaN(v)?v:+v);U.render()},
+ async backup(){const d=S.day(),name=`french-atelier-${new Date(S.now()).toISOString().slice(0,10)}.json`,file=new File([S.export()],name,{type:"application/json"}),done=()=>{S.setting("bk",d);const m=$("#bkmsg");if(m)m.textContent="書き出しました："+name};
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return done()}}catch(e){if(e.name==="AbortError")return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=name;document.body.append(a);a.click();a.remove();done()},
  reset1(){$("#rst").innerHTML=`<p><strong>学習履歴・習得度・作文がすべて消え、元に戻せません。</strong></p><div class="two" style="margin-top:10px"><button class="b o" data-do="render">やめる</button><button class="b" style="background:var(--red);border-color:var(--red)" data-do="reset2">消す</button></div>`},
  reset2(){S.reset();U.render();open('<p>学習データを消しました。</p>')},render(){U.render()},shut
 };
+document.addEventListener("change",async e=>{const i=e.target;if(i.id!=="restore"||!i.files[0])return;const t=await i.files[0].text();i.value="";if(!confirm("今の記録を、ファイルの内容に置き換えます。よろしいですか？"))return;const ok=S.import(t);U.render();const m=$("#bkmsg");if(m)m.textContent=ok?"記録を読み込みました。":"このファイルは記録として読み込めません。"});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-say],[data-do]");if(!b){if(e.target===sheet)shut();return}
  if(b.dataset.say!==undefined){b.classList.add("on");V.say(b.dataset.say,b.dataset.slow).then(ok=>{b.classList.remove("on");if(!ok&&!b.dataset.f){b.dataset.f=1;const n=document.createElement("span");n.className="small mute";n.textContent="音声を再生できませんでした";b.after(n)}});return}
  const[d,...a]=b.dataset.do.split(":");if(!$("#sess").hidden&&U.act(d,b))return;DO[d]&&DO[d](...a)});

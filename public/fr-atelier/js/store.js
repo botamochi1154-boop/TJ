@@ -54,7 +54,9 @@ let tm=0,okLocal=true;
 const dirty=S.dirty=()=>{clearTimeout(tm);tm=setTimeout(S.flush,250);S.cloudSoon&&S.cloudSoon()};
 S.flush=()=>{clearTimeout(tm);try{localStorage.setItem(KEY,JSON.stringify(D));okLocal=true}catch(e){okLocal=false}};
 S.localOk=()=>okLocal;
-S.load=()=>{try{const x=JSON.parse(localStorage.getItem(KEY)||"null");if(x&&x.items)D={...fresh(),...x,set:{...fresh().set,...x.set}};else S.flush()}catch(e){okLocal=false}};
+S.load=()=>{try{const x=JSON.parse(localStorage.getItem(KEY)||"null");if(x&&x.items)D={...fresh(),...x,set:{...fresh().set,...x.set}};else S.flush()}catch(e){okLocal=false;try{localStorage.setItem(KEY+"-broken",localStorage.getItem(KEY))}catch(_){}}};
+S.export=()=>JSON.stringify(D);
+S.import=t=>{let x;try{x=JSON.parse(t)}catch(e){return false}if(!x||!x.items||!x.days||!x.set)return false;D={...fresh(),...x,set:{...fresh().set,...x.set},sess:null};delete D.hold;S.flush();return true};
 S.reset=()=>{const ep=S.now(),set={...D.set,start:0};D=fresh();D.ep=ep;D.set=set;S.flush();S.cloudSoon&&S.cloudSoon(true)};
 // ---- 端末間の同期：本人だけが読める領域に、分野ごとの文書で保存 ----
 const PART={v:id=>id[0]==="v",n:id=>id[0]==="n",x:id=>!/^[vn]/.test(id)};

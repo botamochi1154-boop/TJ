@@ -9,9 +9,9 @@ const sayI=U.sayI=t=>V.engine()?`<button class="ib" data-say="${esc(t)}" aria-la
 const box=$("#sess");let t0=0,cur=null,phase="ask",pick=[],hint=0,pend=null,lock=0;
 const D=()=>S.get(),SS=()=>D().sess;
 const persist=()=>S.dirty();
-U.start=(qs,o)=>{qs=qs.filter(Boolean);if(!qs.length)return false;D().sess={qs,i:0,ok:0,n:0,ng:[],title:o.title,block:o.block||null,t:S.now()};S.flush();U.open();return true};
+U.start=(qs,o)=>{qs=qs.filter(Boolean);if(!qs.length)return false;const old=SS();if(old&&old.block&&!o.block&&old.i<old.qs.length)D().hold=old;else if(o.block)delete D().hold;D().sess={qs,i:0,ok:0,n:0,ng:[],title:o.title,block:o.block||null,t:S.now()};S.flush();U.open();return true};
 U.open=()=>{box.hidden=false;document.body.style.overflow="hidden";show()};
-U.close=()=>{V.stop();V.stopListen();V.stopRecord();const s=SS();box.hidden=true;box.innerHTML="";document.body.style.overflow="";if(s&&s.i>=s.qs.length)D().sess=null;S.flush();U.render()};
+U.close=()=>{V.stop();V.stopListen();V.stopRecord();const s=SS();box.hidden=true;box.innerHTML="";document.body.style.overflow="";if(s&&s.i>=s.qs.length)D().sess=null;if(D().hold&&(!SS()||!SS().block)){D().sess=D().hold;delete D().hold}S.flush();U.render()};
 const gap=(q,fill,no)=>esc(q).replace("___",fill?`<span class="blank in${no?" no":""}">${esc(fill)}</span>`:'<span class="blank" aria-label="空欄"></span>');
 // 今日のコース：分野を順につないで進む。出題がない分野は飛ばす
 U.course=()=>{const p=Q.plan();for(const b of Q.ORDER()){if(p.done[b])continue;if(U.start(Q.build(b),{title:U.BL[b],block:b}))return true;p.done[b]=1}return false};
@@ -22,7 +22,7 @@ const accBar=()=>`<div class="acc" aria-label="アクセント記号">${[...ACC]
 const inp=(id,ph,area,cls="",val="")=>{const at=`id="${id}" class="inp ${cls}" lang="fr" placeholder="${esc(ph)}" aria-label="${esc(ph)}" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="${area===2?"enter":"done"}"`;return area?`<textarea ${at} rows="${area===2?5:2}">${esc(val)}</textarea>`:`<input ${at} type="text" value="${esc(val)}">`};
 const line=t=>/^[A-Za-zÀ-ÿœ’'“(]/.test(t)&&!/^(vouloir|avec|ce の)/.test(t)?`<p class="fr" lang="fr">${esc(t)}</p>`:`<p>${esc(t)}</p>`;
 function show(){const s=SS();if(!s)return;V.stop();if(s.i>=s.qs.length)return finish();
- cur=s.qs[s.i];phase="ask";pick=[];hint=0;pend=null;t0=performance.now();box.innerHTML=bar()+`<div class="q">${body(cur,s.draft&&s.draft.i===s.i?s.draft.v:"")}</div>`;box.scrollTop=0;
+ cur=s.qs[s.i];if(cur.saved){phase="fb";pick=[];if(s.fb&&s.fb.i===s.i){box.innerHTML=bar()+`<div class="q">${s.fb.h}</div>`;const a=$("#ai");a&&a.remove();box.scrollTop=0;return}s.i++;return show()}phase="ask";pick=[];hint=0;pend=null;t0=performance.now();box.innerHTML=bar()+`<div class="q">${body(cur,s.draft&&s.draft.i===s.i?s.draft.v:"")}</div>`;box.scrollTop=0;
  const i=$("#ans");if(i&&(cur.ty==="ty"||cur.ty==="tr"))i.focus({preventScroll:true});
  if(cur.show&&$("#hint")){showWords();box.querySelector("[data-do=hint]").remove()}
  if(D().set.auto){if(cur.say&&!cur.sayAfter&&(cur.ty==="ch"&&!cur.sent||cur.ty==="sp"&&cur.mode!=="say"&&cur.mode!=="intro"))V.say(cur.say);if(cur.ty==="in")V.say(L.head(L.N[cur.w]));if(cur.ty==="iv")V.say(cur.w)}}
@@ -48,8 +48,15 @@ function tiles(){const q=cur,o=$("#or");if(!o||q.ty!=="or")return;o.className="s
 const disp=t=>{const k=L.tokens(t);return k};
 const marked=(user,ops)=>{const bad=new Set(ops.filter(o=>o.k!=="eq"&&o.i!==undefined).map(o=>o.i));let r="";L.tokens(user).forEach((x,i)=>{r+=(i&&!r.endsWith("’</mark>")&&!r.endsWith("’")?(x.hy?"-":" "):"")+(bad.has(i)?`<mark>${esc(x.t.replace(/'/g,"’"))}</mark>`:esc(x.t.replace(/'/g,"’")))});return r||"（未回答）"};
 const HD={ok:["ok","正解"],accent:["mid","アクセント記号だけ違います"],ng:["no","もう一度確認しましょう"]};
+const lessonBox=id=>{const l=id&&Q.lesson(id);return l?`<details class="more in"><summary>文法の解説を読む（${esc(l.t)}）</summary><div class="rd">${l.p.join("\n").split("\n").map(line).join("")}</div></details>`:""};
+const tip=n=>{const e=/(tion|sion)$/.test(n.w)&&n.g==="f"?"-tion・-sion で終わる語は、多くが女性名詞です。":/ment$/.test(n.w)&&n.g==="m"?"-ment で終わる語は、多くが男性名詞です。":/age$/.test(n.w)&&n.g==="m"?"-age で終わる語は、多くが男性名詞です（image・plage・page は女性）。":"";return[e,L.vow(n.w)&&!n.t?`母音の前では le・la が l’ になり性が見えないので、${n.g==="m"?"un":"une"} ${n.w} の形で覚えましょう。`:""].filter(Boolean).map(x=>`<p class="small">${esc(x)}</p>`).join("")};
+function explain(q){const p=String(q.id||"").split(":");
+ if(q.f==="v"&&L.V[p[1]]){const v=L.V[p[1]],i=p[2]==="m"?-1:+p[2];return`<div class="ans-conj"><p class="lab">${esc(v.w)}（${esc(v.jp)}）の活用</p><table class="conj"><tbody>${v.c.map((f,j)=>f?`<tr${j===i?' class="hl"':""}><td lang="fr">${["je","tu","il / elle","nous","vous","ils / elles"][j]}</td><td lang="fr">${esc(f)}</td></tr>`:"").join("")}</tbody></table>${v.n?`<p class="small">${esc(v.n)}</p>`:""}</div>`}
+ const t=q.w||q.note,l=q.f==="g"?Q.lesson(p[1]):null;
+ return(t?`<p class="pre">${esc(t)}</p>`:"")+(q.f==="n"&&L.N[p[1]]?tip(L.N[p[1]]):"")+lessonBox(l?l.id:q.L)}
 const nextB=l=>`<div class="foot"><button class="b" id="next" data-do="next">${l||"次へ"}</button></div>`;
-function feedback(html){phase="fb";lock=performance.now();const f=$("#fb");f.innerHTML=html;const fm=$("#form");if(fm){fm.hidden=true;const a=$("#ans");a&&a.blur()}const n=$("#next");n&&n.focus({preventScroll:true});
+const keep=()=>{const s=SS();if(cur.saved){s.fb={i:s.i,h:box.querySelector(".q").innerHTML};persist()}};
+function feedback(html){phase="fb";lock=performance.now();const f=$("#fb");f.innerHTML=html;const fm=$("#form");if(fm){fm.hidden=true;const a=$("#ans");a&&a.blur()}const n=$("#next");n&&n.focus({preventScroll:true});keep();
  const r=f.firstElementChild&&f.firstElementChild.getBoundingClientRect();if(r&&(r.bottom>innerHeight-20))f.scrollIntoView({block:r.height>innerHeight*.75?"start":"end"})}
 const commit=(res,o={})=>{const s=SS(),q=cur;if(!q.again||res<1){}Q.save(q,res,performance.now()-t0,{...o,again:q.again});s.n+=q.again?0:1;if(res===1&&!q.again)s.ok++;delete s.draft;
  if(res===0&&q.ty!=="sp"&&q.ty!=="gd"&&q.ty!=="fe"){s.ng.push(q.jp||(q.q+(q.sub?"　"+q.sub:"")));if((q.again||0)<2){const c={...q,again:(q.again||0)+1};if(c.ty==="ch"){const a=c.o[c.a];c.o=Q.shuf(c.o);c.a=c.o.indexOf(a)}s.qs.splice(Math.min(s.i+4,s.qs.length),0,c)}}
@@ -58,7 +65,7 @@ const commit=(res,o={})=>{const s=SS(),q=cur;if(!q.again||res<1){}Q.save(q,res,p
 function choose(i){if(phase!=="ask")return;const q=cur,good=i===q.a;box.querySelectorAll(".opt").forEach((b,j)=>{b.disabled=true;if(j===q.a)b.classList.add("ok");else if(j===i)b.classList.add("no")});
  const a=box.querySelector(".ask");if(q.q.includes("___"))a.innerHTML=gap(q.q,q.o[q.a]);
  commit(good?1:0,{tags:[tagOf(q)],user:q.o[i],near:q.o[q.a],why:q.w||q.note});
- feedback(`<div class="fb ${good?"ok":"no"}"><h2>${good?ic("ok")+"正解":"正解は「"+esc(q.o[q.a])+"」"}</h2>${q.w||q.note?`<p class="pre">${esc(q.w||q.note)}</p>`:""}${q.say?`<div class="line">${sayB(q.say)}</div>`:""}</div>`+nextB());}
+ feedback(`<div class="fb ${good?"ok":"no"}"><h2>${good?ic("ok")+"正解":"正解は「"+esc(q.o[q.a])+"」"}</h2>${explain(q)}${q.say?`<div class="line">${sayB(q.say)}</div>`:""}</div>`+nextB());}
 const tagOf=q=>q.f==="v"?(/意味|原形/.test(q.lab)?"word":"conj"):q.f==="n"?(/冠詞/.test(q.lab)?"article":"word"):q.f==="g"?"gram":L.forms.has(L.norm(q.o?q.o[q.a]:""))?"conj":"article";
 function submit(){if(phase!=="ask")return;const q=cur,i=$("#ans"),u=i.value.trim();if(!u){i.focus();return}
  if(q.ty==="gd"||q.ty==="fe")return compose(u);
@@ -67,17 +74,18 @@ function submit(){if(phase!=="ask")return;const q=cur,i=$("#ans"),u=i.value.trim
  if(q.syn&&g.res==="ng"){const w=(L.tokens(u).pop()||{}).t;if(w&&q.syn.some(x=>L.norm(x)===w)){notice(`「${w}」も近い意味の語です。ここでは「${q.ini}」で始まる ${L.N[q.id.slice(2)].w.length} 文字の語を書きましょう。`);return}}
  if(q.ty==="ty")return typed(u,g);answer(u,g)}
 const notice=t=>{let n=$("#note");if(!n){n=document.createElement("p");n.id="note";n.className="fb mid";n.setAttribute("role","status");$("#form").prepend(n)}n.textContent=t};
-function typed(u,g){const q=cur,res=g.res==="ok"?1:g.res==="accent"?.5:0,[c,t]=HD[g.res],near=(q.acc.includes(g.near)||!q.also?g.near:q.acc[0]).replace(/'/g,"’"),why=g.why.filter(w=>/accent|elision|spell/.test(w[0])||w[0]==="conj"&&q.f==="v").map(w=>w[1]);
+function typed(u,g){const q=cur,res=g.res==="ok"?1:g.res==="accent"?.5:0,[c,t]=HD[g.res],near=(q.acc.includes(g.near)||!q.also?g.near:q.acc[0]).replace(/'/g,"’"),why=[...new Set(g.why.filter((w,i)=>w[0]!=="word"||g.why.length===1&&i===0).map(w=>w[1]))];
  if(hint&&res)q.k=1;const tg=g.res==="accent"?["accent"]:g.why.length&&q.f!=="v"&&g.why[0][0]!=="word"?g.why.map(w=>w[0]).slice(0,2):[tagOf(q)];commit(res,{tags:tg,user:u,near,why:q.w||q.note});
  const a=box.querySelector(".ask");if(q.q.includes("___"))a.innerHTML=gap(q.q,near);
- feedback(`<div class="fb ${c}"><h2>${res===1?ic("ok"):""}${t}</h2><dl>${res<1?`<dt>自分の回答</dt><dd lang="fr">${marked(u,g.ops)}</dd>`:""}<dt>${res<1?"正解":"答え"}</dt><dd lang="fr">${esc(near)}</dd></dl>${why.length?`<ul>${why.map(w=>`<li>${esc(w)}</li>`).join("")}</ul>`:""}${q.w||q.note?`<p class="pre">${esc(q.w||q.note)}</p>`:""}${hint&&res?'<p class="small mute">ヒントを使ったので「選べる」段階として記録しました。</p>':""}<div class="line">${q.say?sayB(q.say):""}</div></div>`+nextB())}
+ feedback(`<div class="fb ${c}"><h2>${res===1?ic("ok"):""}${t}</h2><dl>${res<1?`<dt>自分の回答</dt><dd lang="fr">${marked(u,g.ops)}</dd>`:""}<dt>${res<1?"正解":"答え"}</dt><dd lang="fr">${esc(near)}</dd></dl>${why.length&&res<1?`<div><p class="lab">間違いの理由</p><ul>${why.map(w=>`<li>${esc(w)}</li>`).join("")}</ul></div>`:""}${explain(q)}${hint&&res?'<p class="small mute">ヒントを使ったので「選べる」段階として記録しました。</p>':""}<div class="line">${q.say?sayB(q.say):""}</div></div>`+nextB())}
 function answer(u,g){const q=cur,res=g.res==="ok"?1:g.res==="accent"?.5:0,[c,t]=HD[g.res],near=L.model(g.near,q.sq),others=[...new Set(q.ty==="or"?[]:q.acc.flatMap(L.expand).map(x=>L.model(x,q.sq)))].filter(x=>x!==near).slice(0,3);
  if(hint&&res&&q.k===3)q.k=2;commit(res,{tags:g.why.map(w=>w[0]).filter((x,i,a)=>a.indexOf(x)===i).slice(0,3),user:u,near,why:g.why.map(w=>w[1]).join(" "),text:g.near});
  pend={u,near};
- feedback(`<div class="fb ${c}" id="fbc"><h2>${res===1?ic("ok"):""}${t}</h2><dl><dt>自分の回答</dt><dd lang="fr">${res===1?esc(q.ty==="or"?near:u):marked(u,g.ops)}</dd><dt>正解例</dt><dd lang="fr">${esc(near)}</dd>${others.length?`<dt>ほかの正解</dt>${others.map(x=>`<dd lang="fr" style="font-size:17px">${esc(x)}</dd>`).join("")}`:""}</dl>${g.why.length?`<div><p class="lab">間違いの理由</p><ul>${g.why.map(w=>`<li>${esc(w[1])}</li>`).join("")}</ul></div>`:""}${q.note?`<div><p class="lab">自然な表現のポイント</p><p class="pre">${esc(q.note)}</p></div>`:""}${hint&&res&&q.ty==="tr"?'<p class="small mute">ヒントを使ったので「自分で書ける」段階として記録しました。</p>':""}<div class="line">${sayB(near)}${sayB(near,"ゆっくり",1)}</div>${res<1&&q.ty==="tr"&&A.fn?`<div id="ai"><button class="b o s" data-do="aicheck">この答えも正しいか、AIに確認</button></div>`:""}</div>`+nextB())}
-async function aiCheck(){const o=$("#ai"),q=cur,p=pend;o.innerHTML='<p class="spin" role="status">確認しています…</p>';try{const r=await A.check(q.jp,p.near,p.u);if(cur!==q)return;
- if(r.correct){const s=SS();s.ok+=q.again?0:1;s.ng.pop();const j=s.qs.findIndex((x,i)=>i>s.i&&x.id===q.id&&x.again&&x.jp===q.jp);if(j>0)s.qs.splice(j,1);if(!q.combo){const it=S.item(q.id);if(it){it.l=Math.max(0,it.l-1);it.s=Math.max(it.s,1)}S.record(q.id,q.k,1)}D().miss.shift();S.flush();const f=$("#fbc");f.className="fb ok";f.querySelector("h2").innerHTML=ic("ok")+"別の正しい言い方です。正解にしました";f.querySelectorAll("mark").forEach(m=>m.replaceWith(m.textContent));o.previousElementSibling;
+ feedback(`<div class="fb ${c}" id="fbc"><h2>${res===1?ic("ok"):""}${t}</h2><dl><dt>自分の回答</dt><dd lang="fr">${res===1?esc(q.ty==="or"?near:u):marked(u,g.ops)}</dd><dt>正解例</dt><dd lang="fr">${esc(near)}</dd>${others.length?`<dt>ほかの正解</dt>${others.map(x=>`<dd lang="fr" style="font-size:17px">${esc(x)}</dd>`).join("")}`:""}</dl>${g.why.length?`<div><p class="lab">間違いの理由</p><ul>${g.why.map(w=>`<li>${esc(w[1])}</li>`).join("")}</ul></div>`:""}${q.note?`<div><p class="lab">自然な表現のポイント</p><p class="pre">${esc(q.note)}</p></div>`:""}${lessonBox(q.L)}${hint&&res&&q.ty==="tr"?'<p class="small mute">ヒントを使ったので「自分で書ける」段階として記録しました。</p>':""}<div class="line">${sayB(near)}${sayB(near,"ゆっくり",1)}</div>${res<1&&q.ty==="tr"&&A.fn?`<div id="ai"><button class="b o s" data-do="aicheck">この答えも正しいか、AIに確認</button></div>`:""}${res<1&&q.ty==="tr"&&!A.fn?`<div id="own"><button class="b o s" data-do="own">自分の答えも正しいので、正解にする</button><p class="small mute">別の言い方として正しいと確かめたときだけ使ってください。</p></div>`:""}</div>`+nextB())}
+function accept(msg){const q=cur;const s=SS();s.ok+=q.again?0:1;if(s.ng.length)s.ng.pop();const j=s.qs.findIndex((x,i)=>i>s.i&&x.id===q.id&&x.again&&x.jp===q.jp);if(j>0)s.qs.splice(j,1);if(!q.combo){const it=S.item(q.id);if(it){it.l=Math.max(0,it.l-1);it.s=Math.max(it.s,1)}S.record(q.id,q.k,1)}D().miss.shift();S.flush();const f=$("#fbc");f.className="fb ok";f.querySelector("h2").innerHTML=ic("ok")+esc(msg);f.querySelectorAll("mark").forEach(m=>m.replaceWith(m.textContent));
   [...f.querySelectorAll(".lab")].filter(x=>x.textContent==="間違いの理由").forEach(x=>x.parentNode.remove())}
+async function aiCheck(){const o=$("#ai"),q=cur,p=pend;o.innerHTML='<p class="spin" role="status">確認しています…</p>';try{const r=await A.check(q.jp,p.near,p.u);if(cur!==q)return;
+ if(r.correct)accept("別の正しい言い方です。正解にしました");
  o.innerHTML=`<p class="lab">AIの確認結果</p>${r.correct?"":`<p lang="fr">${esc(r.corrected)}</p>`}<ul>${[].concat(r.points||[]).slice(0,4).map(x=>`<li>${esc(typeof x==="string"?x:x.why||"")}</li>`).join("")}</ul>${r.natural?`<p class="small">${esc(r.natural)}</p>`:""}`}catch(e){if(cur===q)o.innerHTML=`<p class="small">${esc(A.err(e))}</p><button class="b o s" data-do="aicheck">もう一度</button>`}}
 // ---- 作文 ----
 function compose(u){const q=cur,r=L.lint(u),low=L.norm(u)===""?"":u.toLowerCase().replace(/[’‘]/g,"'"),g=q.ty==="gd"?FR.guided.find(x=>x.id===q.id):null,need=g?g.need.map(n=>[n[0],n[1].test(low)]):null,all=!need||need.every(n=>n[1]),res=r.err.length?0:all?1:.5;
@@ -98,7 +106,7 @@ async function listen(b){const q=cur,h=$("#heard");b.classList.add("on");b.lastE
   if(q.mode==="qa"||q.mode==="intro"){const r=L.lint(alts[0]);h.innerHTML=`<div class="fb"><p class="lab">聞き取れた言葉</p><p lang="fr">${esc(alts[0])}</p>${r.err.map(e=>`<p class="small">${esc(e[1])}</p>`).join("")}</div>`}
   else{const tg=L.expand(q.fr0),n=s=>L.strip(L.norm(s)).replace(/[- ']/g,"");let best=[0,alts[0]];for(const a of alts)for(const t of tg){const x=n(a),y=n(t),s=1-L.lev(x,y)/Math.max(x.length,y.length);if(s>best[0])best=[s,a]}const p=best[0];
    h.innerHTML=`<div class="fb ${p>=.88?"ok":p>=.65?"mid":"no"}"><h2>${p>=.88?ic("ok")+"きちんと伝わりました":p>=.65?"だいたい伝わりました":"別の言葉に聞こえました"}</h2><p class="lab">聞き取れた言葉</p><p lang="fr">${esc(best[1])}</p>${p<.88?'<p class="small">お手本を「ゆっくり」で聞いて、もう一度試しましょう。</p>':""}</div>`}
- }catch(e){if(cur!==q)return;h.innerHTML=`<p class="small">${V.rec?"声を聞き取れませんでした。もう一度お試しください。":"この環境では音声認識を使えません。録音か自己評価で進めてください。"}</p>`}const m=$("#mics");if(m)m.innerHTML=mics()}
+ }catch(e){if(cur!==q)return;h.innerHTML=`<p class="small">${!navigator.onLine?"オフラインでは発話を判定できません。「録音して聞く」か自己評価で進めてください。":V.rec?"声を聞き取れませんでした。もう一度お試しください。":"この環境では音声認識を使えません。録音か自己評価で進めてください。"}</p>`}const m=$("#mics");if(m)m.innerHTML=mics()}
 async function record(b){const h=$("#heard");if(b.classList.contains("on")){V.stopRecord();return}const q=cur;try{const r=await V.record();b.classList.add("on");b.lastElementChild.textContent="録音を止める";const url=await r.done;if(cur!==q)return;h.innerHTML=`<div class="fb"><p class="lab">自分の録音</p><audio controls src="${url}" style="width:100%"></audio>${q.say&&q.mode!=="qa"?`<div class="line">${sayB(q.m||q.ms[0],"お手本")}</div>`:""}</div>`}catch(e){if(cur!==q)return;h.innerHTML='<p class="small">マイクを使えませんでした。自己評価で進めてください。</p>'}const m=$("#mics");if(m)m.innerHTML=mics()}
 function reveal(){const q=cur;const ms=q.ms||[q.m],b=box.querySelector("[data-do=reveal]");b&&b.remove();$("#fb").innerHTML=`<div class="fb"><p class="lab">${q.ms?"答え方の例":"正解"}</p>${ms.map(m=>`<div class="line"><p lang="fr" style="flex:1;font-size:20px">${esc(m)}</p>${sayI(m)}</div>`).join("")}</div><div style="height:16px"></div>${rate()}`;if(D().set.auto)V.say(ms[0]);$("#fb").scrollIntoView({block:"nearest"})}
 // ---- 終了 ----
@@ -112,13 +120,13 @@ U.BL={v:"動詞の活用",n:"名詞・冠詞",g:"基礎文法",s:"文章アウ�
 const next=()=>{const s=SS();s.i++;delete s.draft;S.flush();show()};
 U.act=(d,b)=>{const q=cur;switch(d){
  case"seen":(q.ids||[]).forEach(i=>{if(!S.item(i)||!S.item(i).k[0][1])S.record(i,0,1)});S.addMs(performance.now()-t0);next();return 1;
- case"next":next();return 1;case"go":if(!U.course()){D().sess=null;U.close()}return 1;case"quit":case"close":U.close();return 1;
+ case"next":if(performance.now()-lock>600)next();return 1;case"go":if(!U.course()){D().sess=null;U.close()}return 1;case"quit":case"close":U.close();return 1;
  case"hint":if(q.ty==="tr"){showWords();b.remove()}
   else if(b.textContent==="わからない"){const i=$("#ans");i.value="?";typed("?",L.grade("?",q.acc))}else{hint=1;const a=q.acc[0].replace(/^(l’|le |la |les |un |une |des |du |de la |de l’|je |j’|tu |il |elle |nous |vous |ils |elles )/,"");b.textContent="わからない";notice(`「${a.slice(0,1)}」で始まる ${a.length} 文字です。`)}return 1;
  case"order":{const u=pick.map(i=>q.t[i]).join(" "),g=L.grade(u,[q.fr0]);$("#or").hidden=true;answer(u,g);return 1}
- case"aicheck":aiCheck();return 1;case"aireview":aiReview();return 1;
+ case"aicheck":aiCheck();return 1;case"own":$("#own").remove();accept("自分の判断で正解にしました");keep();return 1;case"aireview":aiReview();return 1;
  case"edit":phase="ask";$("#fb").innerHTML="";$("#form").hidden=false;$("#ans").focus();return 1;
- case"savetext":{const p=pend;S.addText({id:q.id,jp:q.jp,x:p.u,ai:p.ai});commit(p.res,{tags:p.tags,user:p.u,near:p.ai&&p.ai.c||q.m,why:p.why,text:p.u});next();return 1}
+ case"savetext":{if(performance.now()-lock<600)return 1;const p=pend;S.addText({id:q.id,jp:q.jp,x:p.u,ai:p.ai});commit(p.res,{tags:p.tags,user:p.u,near:p.ai&&p.ai.c||q.m,why:p.why,text:p.u});next();return 1}
  case"reveal":reveal();return 1;case"listen":listen(b);return 1;case"record":record(b);return 1}return 0};
 box.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
  if(d.opt!==undefined)choose(+d.opt);else if(d.tile!==undefined){pick.push(+d.tile);tiles()}else if(d.un!==undefined){pick.splice(+d.un,1);tiles()}

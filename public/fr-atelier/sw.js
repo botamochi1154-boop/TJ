@@ -1,5 +1,5 @@
 /* build.mjs が自動生成。直接編集しない（元は template/sw.js） */
-const PREFIX = 'app-fr-atelier@', CACHE = PREFIX + '9dd1ad68e5c8', FONTS = 'shared-fonts-v1';
+const PREFIX = 'app-fr-atelier@', CACHE = PREFIX + 'ac3855e3bc4d', FONTS = 'shared-fonts-v1';
 const FILES = ["./css/app.css","./icon-192.png","./icon-512.png","./","./js/ai.js","./js/data/extra.js","./js/data/lessons.js","./js/data/nouns.js","./js/data/verbs.js","./js/lang.js","./js/quiz.js","./js/screens.js","./js/session.js","./js/store.js","./js/voice.js","./manifest.json"];
 const SCOPE = new URL('./', self.location.href).pathname, IS_ROOT = SCOPE === '/';
 

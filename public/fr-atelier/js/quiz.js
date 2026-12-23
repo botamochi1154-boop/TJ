@@ -18,7 +18,7 @@ Q.verb=(id,force)=>{const[,w,x]=id.split(":"),v=L.V[w],m=w==="pleuvoir"&&x!=="m"
  const subj=L.elide(P,f).endsWith("’"+f)?P[0]+"’":P;
  const why=`${v.w}：${L.PRON.map((p,j)=>v.c[j]?L.elide(p,v.c[j]):0).filter(Boolean).join(" / ")}`+(v.n?`\n${v.n}`:"");
  if(m==="ch")return{ty:"ch",id,k:1,f:"v",lab:"活用を選ぶ",q:subj+(subj.endsWith("’")?"":" ")+"___",fr:1,sub:`${w}（${v.jp}）`,...opts(f,v.c.filter(y=>!alt.includes(y))),w:why,say:full,sayAfter:1};
- if(m==="jf")return{ty:"ty",id,k:2,f:"v",lab:"主語から書く",q:PJ+"「"+v.jp+"」",sub:"動詞："+w,acc:[full,...alt.map(a=>L.elide(P,a))].concat(P==="vous"?[]:[]),ph:"主語＋動詞",w:why,say:full};
+ if(m==="jf")return{ty:"ty",id,k:2,f:"v",lab:"主語から書く",q:v.jp,sub:`主語：${PJ.replace(/は$/,"")||"なし（非人称の il）"}　動詞：${w}`,acc:[full,...alt.map(a=>L.elide(P,a))].concat(P==="vous"?[]:[]),ph:"主語＋動詞",w:why,say:full};
  return{ty:"ty",id,k:2,f:"v",lab:"活用を書く",q:subj+(subj.endsWith("’")?"":" ")+"___",fr:1,sub:`${w}（${v.jp}）`,acc:[f,...alt],also:[full,...alt.map(a=>L.elide(P,a))],ph:"活用形を入力",w:why,say:full}};
 // ---- 名詞 ----
 const nwhy=n=>`${n.g==="m"?"男性":"女性"}名詞：${n.t==="no"?n.w:n.t==="def"?L.def(n):n.t==="mass"?L.def(n)+" / "+L.part(n):L.indef(n)+" / "+L.def(n)}${n.t||n.np?"":" / 複数 les "+n.pl}`+(n.n?`\n${n.n}`:"");
@@ -27,13 +27,15 @@ const SYN=[["lieu","endroit"],["travail","boulot"],["faute","erreur"],["an","ann
 Q.noun=(id,force)=>{const n=L.N[id.slice(2)],m=force||(ok(id,1)<1?"ch":"ty"),v=L.vow(n.w);
  const near=()=>shuf(N.filter(w=>w!==n.w&&L.N[w].jp!==n.jp&&(seen("n:"+w)||Math.random()<.3))).slice(0,6).map(w=>L.N[w]);
  if(m==="ch"){if(n.t!=="no"&&ok(id,1)%2===0){ // 冠詞を選ぶ
-   if(n.t==="def"){const o=v?["l’","le","la","les"]:["le","la","l’","les"],a=v?0:n.g==="m"?0:1;return{ty:"ch",id,k:1,f:"n",lab:"冠詞を選ぶ（定冠詞）",q:"___ "+n.w,fr:1,sub:n.jp,o,a,w:nwhy(n),say:L.def(n),sayAfter:1}}
+   if(n.t==="def"){if(v)return{ty:"ch",id,k:1,f:"n",lab:"名詞の性を選ぶ",q:L.head(n),fr:1,sub:n.jp,o:["男性名詞","女性名詞"],a:n.g==="m"?0:1,w:nwhy(n),say:L.head(n)};const o=v?["l’","le","la","les"]:["le","la","l’","les"],a=v?0:n.g==="m"?0:1;return{ty:"ch",id,k:1,f:"n",lab:"冠詞を選ぶ（定冠詞）",q:"___ "+n.w,fr:1,sub:n.jp,o,a,w:nwhy(n),say:L.def(n),sayAfter:1}}
    if(n.t==="mass"){const o=["du","de la","de l’"];return{ty:"ch",id,k:1,f:"n",lab:"冠詞を選ぶ（いくらかの量）",q:"___ "+n.w,fr:1,sub:n.jp,o,a:v?2:n.g==="m"?0:1,w:nwhy(n),say:L.part(n),sayAfter:1}}
    return{ty:"ch",id,k:1,f:"n",lab:"冠詞を選ぶ（1つの・ある）",q:"___ "+n.w,fr:1,sub:n.jp,o:["un","une"],a:n.g==="m"?0:1,w:nwhy(n),say:L.indef(n),sayAfter:1}}
   return Math.random()<.5?{ty:"ch",id,k:1,f:"n",lab:"意味を選ぶ",q:L.head(n),fr:1,say:L.head(n),...opts(n.jp,near().map(x=>x.jp)),w:nwhy(n)}
    :{ty:"ch",id,k:1,f:"n",lab:"フランス語を選ぶ",q:n.jp,...opts(L.head(n),near().map(L.head)),frO:1,w:nwhy(n),say:L.head(n),sayAfter:1}}
+ const gq={ty:"ch",id,k:1,f:"n",lab:"名詞の性を選ぶ",q:L.head(n),fr:1,sub:n.jp,o:["男性名詞","女性名詞"],a:n.g==="m"?0:1,w:nwhy(n),say:L.head(n)};
+ if(n.t==="def"&&v&&Math.random()<.5)return gq;
  let kind=n.t==="no"?["","冠詞なし",[n.w]]:n.t==="def"?["定冠詞をつけて","le・la・l’",[L.def(n)]]:n.t==="mass"?(Math.random()<.6?["「いくらかの」の冠詞をつけて","du・de la・de l’",[L.part(n)]]:["定冠詞をつけて","le・la・l’",[L.def(n)]])
-  :pick([["「1つの」の冠詞をつけて","un・une",[L.indef(n)]],["「1つの」の冠詞をつけて","un・une",[L.indef(n)]],["定冠詞をつけて","le・la・l’",[L.def(n)]],...(n.np||ok(id,2)<1?[]:[["「その」の冠詞（複数）をつけて","les",["les "+n.pl]],["「いくつかの」の冠詞（複数）をつけて","des",["des "+n.pl]]])]);
+  :pick([["「1つの」の冠詞をつけて","un・une",[L.indef(n)]],["「1つの」の冠詞をつけて","un・une",[L.indef(n)]],...(v?[]:[["定冠詞をつけて","le・la・l’",[L.def(n)]]]),...(n.np||ok(id,2)<1?[]:[["「その」の冠詞（複数）をつけて","les",["les "+n.pl]],["「いくつかの」の冠詞（複数）をつけて","des",["des "+n.pl]]])]);
  return{ty:"ty",id,k:2,f:"n",lab:kind[0]?kind[0]+"書く":"フランス語で書く",q:n.jp,sub:kind[1],acc:kind[2],ph:kind[0]?"冠詞＋名詞":"入力",ini:n.w[0],w:nwhy(n),say:kind[2][0],syn:(SYN.find(s=>s.includes(n.w))||[]).filter(x=>x!==n.w)}};
 // ---- 文法・文 ----
 Q.lesson=id=>FR.lessons.find(l=>l.id===+id);
