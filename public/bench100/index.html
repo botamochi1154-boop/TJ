@@ -424,7 +424,7 @@ h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .exlist .setctl{border-top:1px solid var(--line);padding:2px 0 0}
 /* hero buttons */
 .hero-btns{display:grid;grid-template-columns:auto 1fr;gap:10px;margin-top:6px}
-.hero-btns .hero-btn{margin-top:0}
+.hero-btns .hero-btn{margin-top:0;white-space:nowrap}
 .hero-btn.ghost{background:var(--on-accent-chip);color:var(--on-accent);padding:0 18px;gap:6px}
 .hero-btn.ghost svg{width:20px;height:20px}
 /* stretch picker */
@@ -617,7 +617,7 @@ h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* ================= exercise library & program ================= */
 const LIB = {
   bench:    {name:'ベンチプレス', g:'chest', type:'bar', inc:2.5, start:45, rest:180, sets:5, reps:5},
-  benchv:   {name:'ベンチプレス（80%）', g:'chest', type:'bar', pctOf:'bench', pct:0.8, rest:150, sets:4, reps:8},
+  benchv:   {name:'ベンチプレス（中）', g:'chest', type:'bar', inc:2.5, start:40, rest:150, sets:4, reps:10},
   incbench: {name:'インクラインベンチプレス', g:'chest', type:'bar', inc:2.5, start:35, rest:150, sets:4, reps:8},
   incdb:    {name:'インクラインダンベルプレス', g:'chest', type:'db', inc:2, start:14, rest:120, sets:3, reps:8},
   dbpress:  {name:'ダンベルプレス', g:'chest', type:'db', inc:2, start:16, rest:120, sets:3, reps:10},
@@ -631,6 +631,7 @@ const LIB = {
   row:      {name:'ベントオーバーロウ', g:'back', type:'bar', inc:2.5, start:40, rest:120, sets:4, reps:8},
   latpd:    {name:'ラットプルダウン', g:'back', type:'machine', inc:5, start:40, rest:120, sets:3, reps:10},
   cablerow: {name:'シーテッドロウ', g:'back', type:'machine', inc:5, start:40, rest:120, sets:3, reps:10},
+  machinerow:{name:'マシンロウ', g:'back', type:'machine', inc:5, start:40, rest:120, sets:3, reps:10},
   dbrow:    {name:'ワンハンドロウ', g:'back', type:'db', inc:2, start:16, rest:90, sets:3, reps:10},
   ohp:      {name:'オーバーヘッドプレス', g:'shoulder', type:'bar', inc:2.5, start:30, rest:180, sets:5, reps:5},
   dbsp:     {name:'ダンベルショルダープレス', g:'shoulder', type:'db', inc:2, start:10, rest:120, sets:3, reps:10},
@@ -653,6 +654,8 @@ const LIB = {
   calf:     {name:'カーフレイズ', g:'leg', type:'machine', inc:5, start:40, rest:60, sets:3, reps:15},
   abwheel:  {name:'アブローラー', g:'core', type:'bw', rest:60, sets:3, reps:10},
   legraise: {name:'レッグレイズ', g:'core', type:'bw', rest:60, sets:3, reps:12},
+  abmachine:{name:'腹筋マシン', g:'core', type:'machine', step:2.5, inc:2.5, start:20, rest:60, sets:3, reps:15},
+  cablecrunch:{name:'ケーブルクランチ', g:'core', type:'machine', step:2.5, inc:2.5, start:20, rest:60, sets:3, reps:15},
   plank:    {name:'プランク', g:'core', type:'time', rest:60, sets:3, reps:45},
   sideplank:{name:'サイドプランク', g:'core', type:'time', rest:45, sets:2, reps:30},
   run:      {name:'ランニング', g:'cardio', type:'cardio', rest:0, sets:1, reps:20},
@@ -660,12 +663,20 @@ const LIB = {
   walk:     {name:'ウォーキング', g:'cardio', type:'cardio', rest:0, sets:1, reps:30}
 };
 const DEFAULT_PROGRAM = [
-  {name:'胸', sub:'重い日', ex:[{id:'bench', sets:5, reps:5}, {id:'incdb', sets:3, reps:8}, {id:'dips', sets:3, reps:10}]},
-  {name:'背中', ex:[{id:'dead', sets:3, reps:5}, {id:'pullup', sets:4, reps:8}, {id:'row', sets:4, reps:8}]},
-  {name:'肩', ex:[{id:'ohp', sets:5, reps:5}, {id:'cgbench', sets:3, reps:8}, {id:'chinup', sets:3, reps:8}]},
-  {name:'胸', sub:'回数の日', ex:[{id:'benchv', sets:4, reps:8}, {id:'dbpress', sets:3, reps:10}, {id:'dips', sets:3, reps:10}]},
-  {name:'脚', ex:[{id:'squat', sets:5, reps:5}, {id:'legpress', sets:3, reps:10}, {id:'rdl', sets:3, reps:8}]}
+  {name:'Push', sub:'押す基礎', ex:[{id:'bench', sets:4, rmin:5, reps:6, rest:180}, {id:'ohp', sets:3, rmin:6, reps:8, rest:150}, {id:'incdb', sets:3, rmin:8, reps:10, rest:120, inc:2}, {id:'dips', sets:3, rmin:8, reps:12, rest:90}]},
+  {name:'Pull', sub:'引く基礎', ex:[{id:'pullup', sets:4, rmin:6, reps:10, rest:150}, {id:'cablerow', sets:4, rmin:8, reps:10, rest:120, inc:2.5}, {id:'curl', sets:3, rmin:8, reps:12, rest:90}, {id:'facepull', sets:3, rmin:12, reps:15, rest:60}]},
+  {name:'Legs', sub:'脚・前側', ex:[{id:'squat', sets:4, rmin:6, reps:8, rest:180}, {id:'legpress', sets:3, rmin:10, reps:12, rest:120, inc:2.5}, {id:'legext', sets:3, rmin:12, reps:15, rest:90, inc:2.5}, {id:'abmachine', sets:3, rmin:10, reps:15, rest:60}]},
+  {name:'Upper', sub:'上半身基礎', ex:[{id:'benchv', sets:4, rmin:8, reps:10, rest:150}, {id:'pullup', sets:3, rmin:8, reps:12, rest:120}, {id:'machinerow', sets:3, rmin:8, reps:10, rest:120, inc:2.5}, {id:'lateral', sets:3, rmin:12, reps:15, rest:60}]},
+  {name:'Lower', sub:'脚・裏側', ex:[{id:'dead', sets:4, reps:5, rest:180, inc:2.5}, {id:'legcurl', sets:3, rmin:10, reps:12, rest:90, inc:2.5}, {id:'legpress', sets:3, rmin:10, reps:12, rest:120, inc:2.5}, {id:'abmachine', sets:3, rmin:10, reps:15, rest:60}]}
 ];
+const PLAN_V = 2;
+function planMigrate(){
+  if (S.settings.planV === PLAN_V) return false;
+  S.settings.program = JSON.parse(JSON.stringify(DEFAULT_PROGRAM));
+  S.settings.schedule = 'weekday'; S.settings.planV = PLAN_V; ui.trainDay = null; ui.edDay = null; ui.edOpen = null;
+  return true;
+}
+function planMigrateSave(){ if (planMigrate()) { saveSettings(true); render(false); } }
 const GROUPS = [['all','すべて'], ['chest','胸'], ['back','背中'], ['shoulder','肩'], ['arm','腕'], ['leg','脚'], ['core','腹'], ['cardio','有酸素']];
 const TYPE_L = {bar:'バーベル', db:'ダンベル', machine:'マシン', bw:'自重', time:'時間', cardio:'有酸素'};
 let PROGRAM = [], EX = {};
@@ -680,7 +691,7 @@ function rebuild(){
   const ex = {};
   Object.keys(lib).forEach(id => { ex[id] = Object.assign({id}, lib[id]); });
   PROGRAM = src.map((p, i) => ({d: i + 1, name: p.name || ('Day' + (i + 1)), sub: p.sub || '',
-    ex: (p.ex || []).filter(e => lib[e.id]).map(e => Object.assign({}, lib[e.id], {id: e.id, sets: e.sets || lib[e.id].sets || 3, reps: e.reps || lib[e.id].reps || 10}, e.rest ? {rest: e.rest} : {}, e.inc ? {inc: e.inc} : {}, e.start != null ? {start0: e.start} : {}))}));
+    ex: (p.ex || []).filter(e => lib[e.id]).map(e => Object.assign({}, lib[e.id], {id: e.id, sets: e.sets || lib[e.id].sets || 3, reps: e.reps || lib[e.id].reps || 10}, e.rest ? {rest: e.rest} : {}, e.inc ? {inc: e.inc} : {}, e.inc && e.inc < stepOf(lib[e.id]) ? {step: e.inc} : {}, e.start != null ? {start0: e.start} : {}, e.rmin && e.rmin < (e.reps || lib[e.id].reps) ? {rmin: e.rmin} : {}))}));
   const seen = {};
   PROGRAM.forEach(p => p.ex.forEach(e => { if (!seen[e.id]) { seen[e.id] = 1; ex[e.id] = e; } }));
   EX = ex;
@@ -739,7 +750,7 @@ const PRESETS = [
 const ROUGH = [{l:'軽め', n:'軽めの食事', k:300, p:10}, {l:'普通', n:'普通の食事', k:600, p:20}, {l:'多め', n:'多めの食事', k:900, p:30}];
 const MEALS = [{id:'b', n:'朝食'}, {id:'l', n:'昼食'}, {id:'d', n:'夕食'}, {id:'s', n:'間食'}];
 const PLAN_F = [[0,0],[3,.25],[6,.4375],[12,.6875],[18,.875],[24,1]];
-const DEFAULT_SETTINGS = {kcal:2700, protein:140, phase:'bulk', startDate:'2026-10-29', startWeight:70, benchMax:60, foods:[], goalLift:'bench', goalTarget:100, goalMonths:24, goalWeight:77, pace:0.75, weekGoal:0};
+const DEFAULT_SETTINGS = {schedule:'weekday', kcal:2700, protein:140, phase:'bulk', startDate:'2026-10-29', startWeight:70, benchMax:60, foods:[], goalLift:'bench', goalTarget:100, goalMonths:24, goalWeight:77, pace:0.75, weekGoal:0};
 const CACHE_KEY = 'bench100-log-v1';
 
 /* ================= icons ================= */
@@ -777,7 +788,8 @@ const mealFromTime = t => { if (!t) return 's'; const h = Number(t.slice(0, 2));
 const mmss = sec => Math.floor(sec / 60) + ':' + pad(Math.floor(sec % 60));
 const isW = ex => !!ex && ex.type !== 'bw' && ex.type !== 'time' && ex.type !== 'cardio';
 const wtxt = (ex, w) => ex.type === 'cardio' ? (w ? n1(w) + 'km' : '') : ex.type === 'time' ? '' : ex.type === 'bw' ? (w ? '+' + kg(w) + 'kg' : '自重') : kg(w) + 'kg';
-const planTxt = ex => ex.type === 'time' ? ex.sets + '×' + ex.reps + '秒' : ex.type === 'cardio' ? ex.reps + '分' : ex.sets + '×' + ex.reps;
+const repTxt = ex => ex.rmin && ex.rmin < ex.reps ? ex.rmin + '〜' + ex.reps : String(ex.reps);
+const planTxt = ex => ex.type === 'time' ? ex.sets + '×' + ex.reps + '秒' : ex.type === 'cardio' ? ex.reps + '分' : ex.sets + '×' + repTxt(ex);
 const setTxt = (ex, x) => ex.type === 'time' ? x.r + '秒' : ex.type === 'cardio' ? x.r + '分' + (x.w ? '・' + n1(x.w) + 'km' : '') : ex.type === 'bw' ? (x.w ? '+' + kg(x.w) + 'kg×' + x.r : x.r + '回') : kg(x.w || 0) + '×' + x.r;
 const rowVal = (ex, x) => ex.type === 'time' ? (x.r != null ? x.r : ex.reps) + '秒' : ex.type === 'cardio' ? (x.r != null ? x.r : ex.reps) + '分' : wtxt(ex, x.w);
 const repStep = ex => ex.type === 'time' || ex.type === 'cardio' ? 5 : 1;
@@ -872,14 +884,14 @@ const Assets = {api:null};
 async function connect(){
   let db = null, user = null;
   try {
-    if (!window.claude || typeof window.claude.use !== 'function') { setSync('local'); return; }
+    if (!window.claude || typeof window.claude.use !== 'function') { setSync('local'); planMigrateSave(); return; }
     window.claude.use('assets').then(a => { Assets.api = a || null; if (a && ui.tab === 'records') render(false); }, () => {});
     const r = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
     db = r[0]; user = r[1];
   } catch (e) {}
-  if (!db || !user) { setSync('local'); return; }
+  if (!db || !user) { setSync('local'); planMigrateSave(); return; }
   const uid = await user.id();
-  if (!uid) { setSync('local'); return; }
+  if (!uid) { setSync('local'); planMigrateSave(); return; }
   Store.db = db; Store.uid = uid; Store.mode = 'cloud'; setSync('saved');
   let first = true;
   db.collection('data/users/' + uid).onSnapshot(snap => {
@@ -892,7 +904,7 @@ async function connect(){
     });
     if (first) {
       first = false;
-      if (snap.empty) { new Set(Object.keys(S.days).map(k => 'm-' + k.slice(0, 7))).forEach(id => queueWrite(id)); queueWrite('settings'); render(false); return; }
+      if (snap.empty) { planMigrate(); new Set(Object.keys(S.days).map(k => 'm-' + k.slice(0, 7))).forEach(id => queueWrite(id)); queueWrite('settings'); render(false); return; }
       PEND.forEach(id => queueWrite(id));
     }
     if (cloudSettings && !busy('settings')) { const c = JSON.parse(JSON.stringify(cloudSettings)); delete c.type; S.settings = Object.assign({}, DEFAULT_SETTINGS, c); }
@@ -905,6 +917,7 @@ async function connect(){
       else if (!(k in cloudDays) && S.days[k] && Object.keys(S.days[k]).length) { next[k] = S.days[k]; queueWrite(m); }
     }
     S.days = next; migrate(); invalidate(); cacheSave();
+    if (planMigrate()) saveSettings(true);
     if (!anyPending()) setSync('saved');
     render(false);
   }, () => setSync('error'));
@@ -934,11 +947,12 @@ function sessionsOf(exId, beforeDate){
   let i = a.length; while (i > 0 && a[i - 1].date >= beforeDate) i--;
   return a.slice(0, i);
 }
+function belowMin(s, ex){ return s.sets.length < ex.sets || s.sets.some(x => x.r < (ex.rmin || ex.reps)); }
 function isSuccess(s, ex){ if (s.sets.length < ex.sets) return false; return s.sets.every(x => x.r >= ex.reps && (x.w || 0) >= s.w - 1e-9); }
 function stepOf(ex){ return ex.step || (ex.type === 'cardio' ? 0.5 : ex.type === 'db' ? 2 : ex.type === 'machine' ? 5 : 2.5); }
 function minOf(ex){ return ex.type === 'bar' ? 20 : 0; }
 /* first-time weights scale with the user's own MAX (ratios against a bench 1RM) */
-const START_R = {bench:1, incbench:.8, cgbench:.85, ohp:.65, squat:1.25, dead:1.5, row:.8, rdl:1.1, hipthrust:1.4, curl:.4, skull:.4,
+const START_R = {benchv:1, abmachine:.5, cablecrunch:.5, machinerow:.7, bench:1, incbench:.8, cgbench:.85, ohp:.65, squat:1.25, dead:1.5, row:.8, rdl:1.1, hipthrust:1.4, curl:.4, skull:.4,
   incdb:.3, dbpress:.33, dbsp:.25, dbrow:.35, dbcurl:.15, hammer:.15, bulgarian:.15, lateral:.08, rear:.06,
   latpd:.7, cablerow:.7, legpress:2, legext:.5, legcurl:.4, calf:1, fly:.2, pecdeck:.5, facepull:.25, pushdown:.3};
 function benchRef(){ const m = Number(S.settings.benchMax) || 0, r = START_R[goalLift()] || 1; return m > 0 ? m / r : 60; }
@@ -956,7 +970,7 @@ function target(ex, date){
   if (ex.pctOf) { const b = target(EX[ex.pctOf], date); return {w: Math.max(20, Math.round(b.w * ex.pct / 2.5) * 2.5), note:'pct', last}; }
   if (!last) return {w: startW(ex), note:'first'};
   if (isSuccess(last, ex)) return {w: last.w + ex.inc, note:'up', last};
-  if (prev && !isSuccess(prev, ex) && prev.w === last.w) {
+  if (prev && belowMin(prev, ex) && belowMin(last, ex) && prev.w === last.w) {
     const st = stepOf(ex); let w = Math.round(last.w * 0.9 / st) * st;
     if (w >= last.w) w = last.w - st;
     return {w: Math.max(minOf(ex), st, w), note:'deload', last};
@@ -968,10 +982,15 @@ function lastWorkoutDay(date){
   for (let i = ks.length - 1; i >= 0; i--) { const k = ks[i]; if (k >= date) continue; const wo = S.days[k].wo; if (wo && wo.d && hasDone(wo)) return wo.d; }
   return 0;
 }
+const wdNo = date => ((parseYmd(date).getDay() + 6) % 7) + 1;
+function weekdayMode(){ return S.settings.schedule !== 'rotate'; }
+function offDay(date){ return weekdayMode() && wdNo(date) > nDays(); }
+function nextTrain(date){ for (let i = 1; i <= 7; i++) { const dt = addDays(date, i); if (!offDay(dt)) return {dt, d: weekdayMode() ? wdNo(dt) : 0}; } return null; }
 function currentDayNo(date){
   const d = S.days[date];
   if (d && d.wo && d.wo.d && (d.wo.start || hasDone(d.wo))) return d.wo.d;
   if (ui.trainDay && ui.trainDay <= nDays()) return ui.trainDay;
+  if (weekdayMode() && wdNo(date) <= nDays()) return wdNo(date);
   const l = lastWorkoutDay(date); return l ? (l % nDays()) + 1 : 1;
 }
 /* a workout started late at night stays on its own date until it is finished (up to 6 hours) */
@@ -1123,7 +1142,7 @@ function stallOf(id){
   const ex = EX[id], ss = sessionsOf(id);
   if (ss.length < 2) return null;
   const last = ss[ss.length - 1], prev = ss[ss.length - 2];
-  if (!isSuccess(last, ex) && !isSuccess(prev, ex) && last.w === prev.w) return {l:'warn', text:ex.name + 'が2回続けて目標に届きませんでした。次回は ' + kg(target(ex).w) + 'kg で組み直します。'};
+  if (belowMin(last, ex) && belowMin(prev, ex) && last.w === prev.w) return {l:'warn', text:ex.name + 'が2回続けて' + (ex.rmin ? '下限の回数' : '目標') + 'に届きませんでした。次回は ' + kg(target(ex).w) + 'kg で組み直します。'};
   const old = ss.filter(s => s.date <= addDays(today(), -28));
   if (old.length && ss.length >= 4 && last.w <= old[old.length - 1].w) return {l:'warn', text:ex.name + 'が4週間伸びていません。まず食事量と睡眠を見直しましょう。'};
   return null;
@@ -1298,8 +1317,12 @@ function renderHome(){
   const todo = !nT ? '' : '<div class="sec-h"><b>' + (nDone === nT ? '今日は全部達成' : '今日やること') + '</b><span class="tdots" aria-label="' + nDone + '/' + nT + '">' + shown.map((x, i) => i).map(i => '<i' + (i < nDone ? ' class="on"' : '') + '></i>').join('') + '</span></div>' +
     '<div class="tiles' + (nT === 1 ? ' one' : nT === 3 ? ' three' : '') + '">' + shown.map(tile).join('') + '</div>';
   let hero;
-  if (woDone) {
-    const ws = woStats(wo, wt), nx = progDay((dn % nDays()) + 1);
+  const off = offDay(t) && !wo, nt = off ? nextTrain(t) : null;
+  if (off) hero = '<section class="hero"><div class="hero-top"><span class="lbl-w">今日</span></div><h2>オフ（回復）</h2>' +
+      (nt ? '<p class="hero-next">次は ' + WD[parseYmd(nt.dt).getDay()] + '曜 Day' + nt.d + ' ' + esc(progDay(nt.d).name) + '</p>' : '') +
+      '<div class="hero-btns"><button type="button" class="hero-btn ghost" data-action="sheet" data-sheet="stretchpick">' + IC.stretch + 'ストレッチ</button><button type="button" class="hero-btn" data-action="go" data-tab="train">筋トレへ' + IC.arrow + '</button></div></section>';
+  else if (woDone) {
+    const ws = woStats(wo, wt), nt2 = weekdayMode() ? nextTrain(wt) : null, nx = progDay(nt2 ? nt2.d : (dn % nDays()) + 1);
     hero = '<section class="hero"><div class="hero-top"><span class="lbl-w">Day' + dn + '</span><span class="hero-badge">' + IC.check + '完了</span></div><h2>' + esc(dayTitle(prog)) + '</h2>' +
       '<div class="hero-stats"><div><b>' + (ws.mins || '—') + '</b><span>分</span></div><div><b>' + comma(ws.vol) + '</b><span>kg</span></div><div><b>' + ws.prs.length + '</b><span>自己ベスト</span></div></div>' +
       '<p class="hero-next">次回 Day' + nx.d + ' ' + esc(nx.name) + '</p></section>';
@@ -1365,7 +1388,7 @@ function focusCard(sel, wo){
   return '<section class="card focus">' +
     '<div class="f-top"><h3>' + esc(ex.name) + '</h3><span class="f-tr">' +
       '<button type="button" class="ib" data-action="fnote" aria-label="メモ">' + IC.pen + '</button><button type="button" class="ib" data-action="exopts" data-ex="' + ex.id + '" aria-label="この種目の変更">' + IC.more + '</button></span></div>' +
-    '<div class="f-sub"><span>' + (sel.i + 1) + ' / ' + sets.length + 'セット</span><div class="sdots">' + dots + '</div>' + (ex.orig || ex.extra ? '<span class="chip go">今日だけ</span>' : nt ? '<span class="chip">' + nt + '</span>' : '') + '</div>' +
+    '<div class="f-sub"><span>' + (sel.i + 1) + ' / ' + sets.length + 'セット' + (ex.rmin ? '・' + repTxt(ex) + '回' : '') + '</span><div class="sdots">' + dots + '</div>' + (ex.orig || ex.extra ? '<span class="chip go">今日だけ</span>' : nt ? '<span class="chip">' + nt + '</span>' : '') + '</div>' +
     rows +
     '<div class="f-info"><span class="f-pl">' + plateInfo + '</span><span class="nw">前回 ' + (ps ? setTxt(ex, ps) : '—') + '</span></div>' +
     (pnote ? '<p class="pmemo"><b>前回メモ</b>' + esc(pnote) + '</p>' : '') + memo +
@@ -1401,7 +1424,7 @@ function renderTrain(){
   if (ui.edit) return renderEditor();
   const t = woDate(), d = S.days[t] || {}, wo = d.wo, dn = currentDayNo(t), prog = woProg(wo, dn);
   if (wo && wo.done) {
-    const ws = woStats(wo, t), nx = progDay((dn % nDays()) + 1);
+    const ws = woStats(wo, t), nt = weekdayMode() ? nextTrain(t) : null, nx = progDay(nt ? nt.d : (dn % nDays()) + 1);
     const rows = woExList(wo, prog).map(ex => '<li class="li"><span class="name">' + esc(ex.name) + '</span><span class="val dim">' + doneTxt(ex, doneSets(wo.ex && wo.ex[ex.id])) + '</span></li>').join('');
     return head(fmtJa(t), '筋トレ') +
       '<section class="card center"><div class="done-ic">' + IC.check + '</div><h2 class="h2">' + esc(dayTitle(prog)) + '</h2>' +
@@ -1414,16 +1437,16 @@ function renderTrain(){
   if (wo && wo.start) {
     const sel = curSel(wo, prog);
     const main = sel ? focusCard(sel, wo) : '<section class="card center"><div class="done-ic">' + IC.check + '</div><h2 class="h2">全セット完了</h2><button type="button" class="btn good xl" data-action="finish">ワークアウトを完了</button></section>';
-    return head('Day' + dn + '・<span id="elapsed" class="tn">' + mmss((Date.now() - wo.start) / 1000) + '</span>', esc(dayTitle(prog)), '<button type="button" class="tbtn pill" data-action="finish">終了</button>') +
+    return head('Day' + dn + '・<span id="elapsed" class="tn">' + mmss((Date.now() - wo.start) / 1000) + '</span>', esc(prog.name), '<button type="button" class="tbtn pill" data-action="finish">終了</button>') +
       main + exList(wo, prog, sel) +
       '<button type="button" class="tbtn danger center" data-action="sheet" data-sheet="discard">破棄する</button>';
   }
-  const next = lastWorkoutDay(t) ? (lastWorkoutDay(t) % nDays()) + 1 : 1;
+  const next = weekdayMode() && !offDay(t) ? wdNo(t) : lastWorkoutDay(t) ? (lastWorkoutDay(t) % nDays()) + 1 : 1;
   const chips = PROGRAM.map(p => '<button type="button" class="day" data-action="pickday" data-d="' + p.d + '" aria-pressed="' + (p.d === dn) + '">Day' + p.d + ' ' + esc(p.name) + (p.d === next ? '<span class="nx" title="次はこれ"></span>' : '') + '</button>').join('');
   const rows = prog.ex.map(ex => '<li class="li"><span class="name">' + esc(ex.name) + '</span><span class="sub">' + planTxt(ex) + '</span><span class="val" style="min-width:66px">' + wtxt(ex, target(ex, t).w) + '</span></li>').join('');
   if (!prog.ex.length) return head(fmtJa(t), '筋トレ', '<button type="button" class="tbtn pill soft" data-action="edit">編集</button>') + '<div class="days">' + chips + '</div>' +
     '<section class="card"><h2 class="h2">' + esc(dayTitle(prog)) + '</h2><p class="empty" style="padding:0">種目がありません</p></section><button type="button" class="btn xl" data-action="edit">メニューを編集</button>';
-  return head(fmtJa(t), '筋トレ', '<button type="button" class="tbtn pill soft" data-action="edit">編集</button>') + '<div class="days">' + chips + '</div>' +
+  return head(fmtJa(t), offDay(t) ? 'オフの日' : '筋トレ', '<button type="button" class="tbtn pill soft" data-action="edit">編集</button>') + '<div class="days">' + chips + '</div>' +
     '<section class="card"><h2 class="h2">' + esc(dayTitle(prog)) + '</h2><ul class="list">' + rows + '</ul></section>' +
     '<button type="button" class="btn grad xl" data-action="stretch" data-kind="warm">' + esc((routineByKey('warm') || {}).name || 'ウォームアップ') + ' ' + routineMin('warm', dn) + '分 → スタート</button>' +
     '<button type="button" class="btn white" data-action="startwo">すぐスタート</button>';
@@ -1678,7 +1701,8 @@ function renderEditor(){
   const rows = p.ex.map((e, i) => {
     const open = ui.edOpen === i, ty = e.type, cardio = ty === 'cardio', time = ty === 'time', wt = isW(e) && !e.pctOf;
     const body = (cardio ? '' : stepRow('セット', 'sets', i, e.sets)) +
-      stepRow(time || cardio ? '時間' : '回数', 'reps', i, e.reps + (time ? '<small>秒</small>' : cardio ? '<small>分</small>' : '')) +
+      stepRow(time || cardio ? '時間' : '上限回数', 'reps', i, e.reps + (time ? '<small>秒</small>' : cardio ? '<small>分</small>' : '')) +
+      (time || cardio ? '' : stepRow('下限回数', 'rmin', i, e.rmin || e.reps)) +
       (cardio ? '' : stepRow('休憩', 'rest', i, mmss(e.rest || 90))) +
       (wt ? stepRow('増やす重さ', 'inc', i, kg(e.inc || stepOf(e)) + '<small>kg</small>') : '') +
       (wt && !sessionsOf(e.id).length ? stepRow('最初の重さ', 'start', i, kg(startW(e)) + '<small>kg</small>') : '');
@@ -1897,7 +1921,7 @@ function sheetHtml(){
         '<div class="f"><span>音</span><div class="seg" style="width:150px"><button type="button" data-action="setsound" data-v="1" aria-pressed="' + (s.sound !== false) + '">あり</button><button type="button" data-action="setsound" data-v="0" aria-pressed="' + (s.sound === false) + '">なし</button></div></div>' +
       '</div><button type="button" class="btn white" data-action="sheet" data-sheet="stretchpick">ストレッチのメニューを編集</button>' +
       sec('自分で作ったもの') + '<div class="two"><button type="button" class="btn white" data-action="sheet" data-sheet="cxlist">種目</button><button type="button" class="btn white" data-action="sheet" data-sheet="cmlist">動き</button></div>' +
-      sec('習慣') + '<div class="form">' + num('s-wg', 'weekGoal', '週の筋トレ', weekGoal(), '回', 'numeric') +
+      sec('習慣') + '<div class="form"><div class="f"><span>Dayの決め方</span><div class="seg" style="width:150px"><button type="button" data-action="setsched" data-v="weekday" aria-pressed="' + weekdayMode() + '">曜日</button><button type="button" data-action="setsched" data-v="rotate" aria-pressed="' + !weekdayMode() + '">順番</button></div></div>' + num('s-wg', 'weekGoal', '週の筋トレ', weekGoal(), '回', 'numeric') +
         '<div class="f togrow"><span>今日やることに出す</span><div class="togs">' + DAILY.map(x => '<button type="button" class="qchip' + (dset.indexOf(x[0]) >= 0 ? ' sel' : '') + '" data-action="daily" data-v="' + x[0] + '" aria-pressed="' + (dset.indexOf(x[0]) >= 0) + '">' + x[1] + '</button>').join('') + '</div></div>' +
       '</div>' +
       (mealSets().length ? sec('食事セット') + '<section class="card"><ul class="list">' + mealSets().map((m, i) => '<li class="li"><span class="name">' + esc(m.n) + '</span><span class="val dim">' + comma(setKcal(m)) + '</span><button type="button" class="tbtn danger" data-action="msdel" data-i="' + i + '">削除</button></li>').join('') + '</ul></section>' : '') +
@@ -2358,6 +2382,7 @@ function handleAction(b){
     (r.items = r.items || []).push({id});
     saveSettings(true); openSheet({type:'rtedit', key: r.key, open: r.items.length - 1}); toast(mv[id].n + ' を追加しました'); return;
   }
+  if (a === 'setsched') { S.settings.schedule = b.dataset.v; ui.trainDay = null; saveSettings(true); renderSheet(); render(true); return; }
   if (a === 'setsound') { S.settings.sound = b.dataset.v === '1'; saveSettings(true); renderSheet(); return; }
 
   if (a === 'edit') { ui.edit = true; ui.edDay = Math.min(currentDayNo(t), nDays()); ui.edOpen = null; if (ui.tab !== 'train') location.hash = 'train'; else { render(true); window.scrollTo(0, 0); } return; }
@@ -2368,8 +2393,10 @@ function handleAction(b){
   if (a === 'edstep') {
     const i = Number(b.dataset.i), f = b.dataset.f, dir = Number(b.dataset.dir), e = ensureProg()[ui.edDay - 1].ex[i], full = progDay(ui.edDay).ex[i];
     if (!e || !full) return;
+    if (f !== 'rmin' && f !== 'reps' && full.rmin && !e.rmin) e.rmin = full.rmin;
     if (f === 'sets') e.sets = Math.max(1, Math.min(10, (e.sets || full.sets) + dir));
-    else if (f === 'reps') { const tm = full.type === 'time' || full.type === 'cardio', lim = full.type === 'time' ? [5, 600] : full.type === 'cardio' ? [5, 240] : [1, 30]; e.reps = Math.max(lim[0], Math.min(lim[1], (e.reps || full.reps) + (tm ? 5 : 1) * dir)); }
+    else if (f === 'reps') { const tm = full.type === 'time' || full.type === 'cardio', lim = full.type === 'time' ? [5, 600] : full.type === 'cardio' ? [5, 240] : [1, 30]; e.reps = Math.max(lim[0], Math.min(lim[1], (e.reps || full.reps) + (tm ? 5 : 1) * dir)); if (e.rmin && e.rmin > e.reps) e.rmin = e.reps; }
+    else if (f === 'rmin') { const top = e.reps || full.reps; e.rmin = Math.max(1, Math.min(top, (e.rmin || full.rmin || top) + dir)); }
     else if (f === 'start') e.start = Math.max(minOf(full), Math.round(((e.start != null ? e.start : startW(full)) + stepOf(full) * dir) * 100) / 100);
     else if (f === 'rest') e.rest = Math.max(15, Math.min(600, (e.rest || full.rest || 90) + 15 * dir));
     else if (f === 'inc') { const cur = e.inc || full.inc || 2.5; let k = INC_OPTS.findIndex(v => v >= cur - 1e-9); if (k < 0) k = INC_OPTS.length - 1; e.inc = INC_OPTS[Math.max(0, Math.min(INC_OPTS.length - 1, k + dir))]; }

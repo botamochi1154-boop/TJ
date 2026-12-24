@@ -1,5 +1,5 @@
 /* build.mjs が自動生成。直接編集しない（元は template/sw.js） */
-const PREFIX = 'app-bench100@', CACHE = PREFIX + '8968b5285e80', FONTS = 'shared-fonts-v1';
+const PREFIX = 'app-bench100@', CACHE = PREFIX + '0d1e0612258c', FONTS = 'shared-fonts-v1';
 const FILES = ["./icon-192.png","./icon-512.png","./","./manifest.json"];
 const SCOPE = new URL('./', self.location.href).pathname, IS_ROOT = SCOPE === '/';
 
