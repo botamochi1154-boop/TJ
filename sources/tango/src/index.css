@@ -1,0 +1,15 @@
+@import "tailwindcss";
+@font-face{font-family:"Bricolage";src:url("@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2") format("woff2");font-weight:200 800;font-display:swap}
+@theme inline{
+  --color-bg:var(--bg);--color-ink:var(--ink);--color-mute:var(--mute);--color-line:var(--line);--color-soft:var(--soft);
+  --color-m:var(--m);--color-mt:var(--mt);--color-f:var(--f);--color-ft:var(--ft);--color-good:var(--good);--color-bad:var(--bad);
+  --font-fr:"Bricolage",system-ui,sans-serif;
+}
+:root{color-scheme:light;--bg:#fff;--ink:#151823;--mute:#5d6373;--line:#d9dce4;--soft:#eff1f5;--m:#2145c4;--mt:#e1e9ff;--f:#c01854;--ft:#ffe2eb;--good:#14704a;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#12141b;--ink:#eef0f6;--mute:#a2a8b8;--line:#343947;--soft:#1f232e;--m:#9db6ff;--mt:#1d2a57;--f:#ff9dbc;--ft:#4d1a30;--good:#6fd3a3;--bad:#ff9b92}}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button,summary,label{touch-action:manipulation;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--m);outline-offset:2px}
+@media (prefers-reduced-motion:no-preference){.reveal{animation:reveal .22s ease-out}@keyframes reveal{from{opacity:.2;transform:translateY(8px)}}}
+h1,h2,p{word-break:auto-phrase}

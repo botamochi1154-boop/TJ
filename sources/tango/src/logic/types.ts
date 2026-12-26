@@ -1,0 +1,29 @@
+export type Gender = 'm' | 'f' | null
+/** 単語データ1件。conj と note は任意 */
+export interface Word {
+  id: string; word: string; article: string; gender: Gender; meaning: string
+  example_fr: string; example_ja: string; level: string
+  note?: string; conj?: string[]
+}
+/** fj = 仏→日、jf = 日→仏 */
+export type Dir = 'fj' | 'jf'
+export type Grade = 1 | 2 | 3 | 4
+/** SM-2 の学習状態。1語につき方向別に2枚ある */
+export interface Card { ef: number; iv: number; reps: number; lapses: number; due: number }
+export type Step = 'learn' | 'fj' | 'jf'
+/** 10語のまとまり。new：覚える→仏→日→日→仏、review：仏→日→日→仏、free：練習 */
+export interface WordSet { kind: 'new' | 'review' | 'free'; ks: string[]; dir?: Dir; type?: 'card' | 'type'; audio?: boolean }
+export interface Session {
+  day: number; sets: WordSet[]; si: number; step: Step
+  /** いまのステップで出す単語。1回目は組の全語を1問ずつ、2回目以降は間違えた語だけ */
+  queue: string[]; i: number; round: number; wrong: string[]
+  gate: boolean; finished: boolean; missed: string[]
+}
+export interface Settings { goal: number; autoplay: boolean; rate: number; jfMode: 'step' | 'card' | 'type' }
+export interface State {
+  v: 1; deck: Word[] | null
+  cards: Record<string, Card>; intro: Record<string, number>
+  log: Record<string, number>
+  /** 日ごとの、終えた単語の数 */
+  words: Record<string, number>; session: Session | null; settings: Settings; backup: number
+}
