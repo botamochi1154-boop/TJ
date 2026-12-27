@@ -79,7 +79,7 @@ a{color:var(--acc)}
 const $=i=>document.getElementById(i);
 const Z={E:'東',S:'南',W:'西',N:'北',P:'白',F:'發',C:'中'},U={m:'萬',p:'筒',s:'索'},WHO=['自分','下家','対面','上家'];
 const TAG={def:'リーチへの守備',safe:'安全牌を残す',dora:'ドラの扱い',shape:'手組み',call:'鳴き',even:'ほぼ互角'};
-const ADV={def:'リーチを受けたら、まず現物を探す。',safe:'使い切られた字牌などは、守り用に残す。',dora:'形につながるドラは簡単に手放さない。',shape:'向聴数だけでなく、進む牌の枚数を数える。',call:'役があってテンパイできる鳴きは、まず検討する。',even:'直さなくて大丈夫な差です。'};
+const ADV={def:'リーチを受けたら、まず現物を探す。',safe:'使い切られた字牌などは、守り用に残す。',dora:'形につながるドラは簡単に手放さない。',shape:'次に何が来たら何ができるかを考えて切る。',call:'役があってテンパイできる鳴きは、まず検討する。',even:'直さなくて大丈夫な差です。'};
 const KAN='一二三四五伍六七八九',RD='#c22a24',GR='#177344',BL='#1d4a93',INK='#22262b';
 const POS={1:[[30,40]],2:[[30,22],[30,58]],3:[[15,18],[30,40],[45,62]],4:[[18,22],[42,22],[18,58],[42,58]],5:[[16,19],[44,19],[30,40],[16,61],[44,61]],6:[[18,17],[42,17],[18,43],[42,43],[18,64],[42,64]],7:[[14,13],[30,20],[46,27],[19,47],[41,47],[19,66],[41,66]],8:[[19,13],[41,13],[19,31],[41,31],[19,49],[41,49],[19,67],[41,67]],9:[[13,17],[30,17],[47,17],[13,40],[30,40],[47,40],[13,63],[30,63],[47,63]]};
 const PR=[0,22,14,8.5,10.5,10,9.5,8.5,8,8];
@@ -166,17 +166,17 @@ const own=x.from===0&&hand.length%3===2;
 let drawn=null;if(own){const i=hand.lastIndexOf(x.tile);if(i>=0)drawn=hand.splice(i,1)[0]}
 hand.splice(0,hand.length,...sortT(hand));
 const q=own?'何を切る？（同じ牌を2回タップで決定）':`${WHO[x.from]}の${nm(x.tile)}。どうする？`;
-const acts=own?['リーチ','カン','和了']:['鳴く','鳴かない','和了'];
+const acts=x.acts||[];
 b.innerHTML=`<div class="card"><b>${k.name}</b>　${x.j}巡目・残り${x.left}枚　<span class="sub">${x.sh===0?'テンパイ':x.sh+'向聴'}</span></div>
 ${table(x,k)}
 ${ctl()}
 <div class="card"><div class="sub">${q}</div><div id="hand">${hand.map(t=>tile(t)).join('')}${drawn?tile(drawn,'drawn'):''}</div>
-${!reveal?'<div class="row">'+acts.map(a=>`<button data-p="${a}">${a}</button>`).join('')+'</div>':''}
+${!reveal&&acts.length?'<div class="row">'+acts.map(a=>`<button data-p="${a}">${a}</button>`).join('')+'</div>':''}
 ${!reveal?'<div class="row"><button id="show">答えを見る</button></div>':''}</div>
 ${reveal?`<div class="card">${pick?`<div>いまの回答：<b>${pick}</b></div>`:''}<div>対局で：<b style="color:var(--${x.eq?'acc':'bad'})">${an(x.me)}</b> ${x.eq?'（一致）':''}</div>
 <div>Mortal：<b>${an(x.ai)}</b></div>
 ${x.top.map(o=>`<div class="opt"><span style="width:92px">${an(o)}</span><span style="flex:1"><div class="bar" style="width:${Math.max(o.pr*100,1)}%"></div></span><span class="sub" style="width:40px;text-align:right">${Math.round(o.pr*100)}%</span></div>`).join('')}
-${!x.c?'<p class="sub">Mortalと一致した局面です。</p>':''}${x.c?`<p><span class="sub">【${TAG[x.tag]}】</span><br>${x.c}</p>${x.u?`<div class="uke">${x.u.map((u,i)=>`<div><b>${i?'Mortal':'対局'}：${nm((i?x.ai:x.me).p)}切り</b>　${u[0]===0?'テンパイ':u[0]+'向聴'}・受け入れ${u[1]}枚<div class="sub">${Object.entries(u[2]).map(([t,n])=>t+'×'+n).join(' ')}</div></div>`).join('')}<div class="sub">受け入れ＝引くと手が1歩進む牌。向聴＝テンパイまでの歩数（小さいほど近い）。向聴が違うときは、枚数だけで優劣を決めない。枚数は場に見えていない分。現物＝その人が捨てた牌で、その人はロンできない。</div></div>`:''}<p><b>同じ場面が来たら</b></p><ol>${x.k.split('|').map(t=>`<li>${t}</li>`).join('')}</ol>`:''}<div class="sub">手牌の赤枠は対局の打牌、緑枠はMortal。%はMortalの推奨度で、勝率ではありません。解説はClaudeの解釈です。</div>${isDone(x.key)?'<div class="row"><button id="undo">✓ 済み（取り消す）</button></div>':'<div class="row"><button id="ok" class="on">✓ わかった</button><button id="again">もう一度出す</button></div>'}</div>`:''}`;
+${!x.c?'<p class="sub">Mortalと一致した局面です。</p>':''}${x.c?`<p><span class="sub">【${TAG[x.tag]}】</span><br>${x.c}</p><p><b>同じ場面が来たら</b></p><ol>${x.k.split('|').map(t=>`<li>${t}</li>`).join('')}</ol>`:''}<div class="sub">手牌の赤枠は対局の打牌、緑枠はMortal。向聴はテンパイまでの歩数、現物はその人が捨てた牌（その人はロンできない）。%はMortalの推奨度で、勝率ではありません。解説はClaudeの解釈です。</div>${isDone(x.key)?'<div class="row"><button id="undo">✓ 済み（取り消す）</button></div>':'<div class="row"><button id="ok" class="on">✓ わかった</button><button id="again">もう一度出す</button></div>'}</div>`:''}`;
 $('pos').textContent=`${at+1} / ${list.length}`;fit();
 if(reveal&&own){const all=[...hand,drawn].filter(Boolean),els=b.querySelectorAll('#hand .t');
 const mark=(a,c)=>{if(a.t==='dahai'){const n=a.g?all.lastIndexOf(a.p):all.indexOf(a.p);if(n>=0)els[n].classList.add(c)}};mark(x.me,'you');mark(x.ai,'ai')}
@@ -199,7 +199,7 @@ function tab(n){if(n&&timer){stop();draw()}[0,1,2].forEach(i=>{$('v'+i).hidden=i
 [0,1,2].forEach(i=>$('n'+i).onclick=()=>tab(i));
 function summary(){const s=$('v1');let h=games.map(g=>`<div class="card"><b>${g.title}</b>　${g.result}<div class="sub">一致 ${g.match}/${g.total}局面・Mortal評価値 ${g.rating}</div></div>`).join('');
 const by={};games.forEach((g,n)=>g.kyoku.forEach((k,ki)=>k.dec.forEach((x,i)=>{x.key=`${g.id}:${ki}-${i}`;if(!x.eq)(by[x.tag]=by[x.tag]||[]).push({n,k,x})})));
-h+=`<div class="card"><b>打つ前のチェック（この順で）</b><ol><li><b>リーチはある？</b> あれば、まず現物を探す。なければ、隣の牌が4枚見えている端の牌を探す</li><li><b>ドラは何？</b> 使える形なら残す</li><li><b>切ると手が後退しない？</b> 対子や1つ飛びの形を崩していないか確かめる</li><li><b>相手の鳴きは？</b> 白・發・中が見えたら残りに注意</li><li><b>進む牌は何枚？</b> 10枚以下なら、広げる切り方を探す</li><li><b>鳴ける？</b> 役があってテンパイするなら、まず鳴きを検討</li></ol></div>`;h+='<p class="sub">ミスの型（全対局の合計）。タップで局面へ。</p>';
+h+=`<div class="card"><b>打つ前のチェック（この順で）</b><ol><li><b>リーチはある？</b> あれば、まず現物を探す。なければ、隣の牌が4枚見えている端の牌を探す</li><li><b>ドラは何？</b> 使える形なら残す</li><li><b>切ると手が後退しない？</b> 対子や1つ飛びの形を崩していないか確かめる</li><li><b>相手の鳴きは？</b> 白・發・中が見えたら残りに注意</li><li><b>次に何が来たら嬉しい？</b> ほとんど思いつかなければ、広げる切り方を探す</li><li><b>鳴ける？</b> 役があってテンパイするなら、まず鳴きを検討</li></ol></div>`;h+='<p class="sub">ミスの型（全対局の合計）。タップで局面へ。</p>';
 ['def','call','dora','safe','shape','even'].forEach(t=>{if(by[t])h+=`<div class="card"><b>${TAG[t]}</b>　${by[t].length}件<div class="sub">${ADV[t]}</div>${by[t].map((e,i)=>`<button data-t="${t}" data-i="${i}" style="margin:3px 3px 0 0;font-size:13px">${isDone(e.x.key)?'✓ ':''}${e.k.name} ${e.x.j}巡${big(e.x)?' ●':''}</button>`).join('')}</div>`});
 s.innerHTML=h+'<p class="sub">●は大きい差（実際の手の推奨度が10%以下）、✓は振り返り済み</p><button id="reset">済みの印を全部消す</button><div class="sub" id="sure"></div>';
 $('reset').onclick=()=>{if($('reset').dataset.c){for(const k in done)done[k]=[0,Date.now()];save();build();summary()}else{$('reset').dataset.c=1;$('reset').textContent='もう一度押すと消えます'}};
