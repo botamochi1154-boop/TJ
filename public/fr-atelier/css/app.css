@@ -115,3 +115,9 @@ dialog{border:0;padding:0;background:var(--card);color:var(--ink);width:min(560p
  .q{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
  .sh{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 }
+
+/* 主語を先に書いた入力欄 */
+.pre-in{display:flex;align-items:center;border:2px solid light-dark(#b9c1d2,#4b5975);border-radius:12px;background:var(--card)}
+.pre-in:focus-within{border-color:var(--act)}
+.pre-in>span{flex:none;padding-left:16px;font:600 20px/1.4 var(--fr)}
+.pre-in .inp{flex:1;min-width:0;border:0;padding-left:8px;background:none}

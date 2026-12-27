@@ -21,8 +21,12 @@ const ACC="éèêàâçùûîôœ’";
 const accBar=()=>`<div class="acc" aria-label="アクセント記号">${[...ACC].map(c=>`<button type="button" data-ins="${c}" lang="fr">${c}</button>`).join("")}</div>`;
 const inp=(id,ph,area,cls="",val="")=>{const at=`id="${id}" class="inp ${cls}" lang="fr" placeholder="${esc(ph)}" aria-label="${esc(ph)}" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="${area===2?"enter":"done"}"`;return area?`<textarea ${at} rows="${area===2?5:2}">${esc(val)}</textarea>`:`<input ${at} type="text" value="${esc(val)}">`};
 const line=t=>/^[A-Za-zÀ-ÿœ’'“(]/.test(t)&&!/^(vouloir|avec|ce の)/.test(t)?`<p class="fr" lang="fr">${esc(t)}</p>`:`<p>${esc(t)}</p>`;
+const PRO=/^(?:(?:je|tu|il|elle|on|nous|vous|ils|elles)\s+|j\s*['’‘`´ʼ′]\s*)(?=\S)/i;
+const noSubj=(q,u)=>q.ty==="ty"&&q.f!=="n"&&!q.acc.some(a=>PRO.test(a))?u.replace(PRO,""):u;
+// 更新前に組み立てた途中の問題も、主語つきの形にそろえる
+const withSubj=q=>{if(q.ty!=="ty"||q.f!=="v"||q.pre||/:m$/.test(q.id))return;const m=PRO.exec(q.acc[0]);if(m){q.pre=m[0].trim();q.acc=q.acc.map(a=>a.replace(PRO,""));q.lab="活用を書く"}else if(q.q.includes("___"))q.pre=q.q.split("___")[0].trim();else return;delete q.also;q.ph="動詞だけ入力"};
 function show(){const s=SS();if(!s)return;V.stop();if(s.i>=s.qs.length)return finish();
- cur=s.qs[s.i];if(cur.saved){phase="fb";pick=[];if(s.fb&&s.fb.i===s.i){box.innerHTML=bar()+`<div class="q">${s.fb.h}</div>`;const a=$("#ai");a&&a.remove();box.scrollTop=0;return}s.i++;return show()}phase="ask";pick=[];hint=0;pend=null;t0=performance.now();box.innerHTML=bar()+`<div class="q">${body(cur,s.draft&&s.draft.i===s.i?s.draft.v:"")}</div>`;box.scrollTop=0;
+ cur=s.qs[s.i];if(cur.saved){phase="fb";pick=[];if(s.fb&&s.fb.i===s.i){box.innerHTML=bar()+`<div class="q">${s.fb.h}</div>`;const a=$("#ai");a&&a.remove();box.scrollTop=0;return}s.i++;return show()}withSubj(cur);phase="ask";pick=[];hint=0;pend=null;t0=performance.now();box.innerHTML=bar()+`<div class="q">${body(cur,s.draft&&s.draft.i===s.i?s.draft.v:"")}</div>`;box.scrollTop=0;
  const i=$("#ans");if(i&&(cur.ty==="ty"||cur.ty==="tr"))i.focus({preventScroll:true});
  if(cur.show&&$("#hint")){showWords();box.querySelector("[data-do=hint]").remove()}
  if(D().set.auto){if(cur.say&&!cur.sayAfter&&(cur.ty==="ch"&&!cur.sent||cur.ty==="sp"&&cur.mode!=="say"&&cur.mode!=="intro"))V.say(cur.say);if(cur.ty==="in")V.say(L.head(L.N[cur.w]));if(cur.ty==="iv")V.say(cur.w)}}
@@ -34,7 +38,7 @@ function body(q,draft){const lab=q.lab?`<p class="lab">${esc(q.lab)}${q.tag?"　
  case"iv":{const v=L.V[q.w];return`<p class="lab">新しい動詞</p><div class="line"><span class="big" lang="fr">${esc(v.w)}</span>${sayI(v.w)}</div><p>${esc(v.jp)}</p>${conj(v)}${v.n?`<p class="mute small">${esc(v.n)}</p>`:""}<div class="foot"><button class="b" data-do="seen">覚えた、練習へ</button></div>`}
  case"in":{const n=L.N[q.w];return`<p class="lab">新しい名詞</p>${nounCard(n)}<div class="foot"><button class="b" data-do="seen">次へ</button></div>`}
  case"ch":{const n=q.o.every(o=>/[ぁ-ん一-龥]/.test(o)?o.length<=7:o.length<=11);return`${lab}<div><p class="ask ${q.q.length>16?"long":""}"${q.fr?' lang="fr"':""}>${gap(q.q)}</p>${q.sub?`<p class="sub">${esc(q.sub)}</p>`:""}</div><div class="opts ${n?"n":""}">${q.o.map((o,i)=>`<button class="opt" data-opt="${i}"${q.frO||q.fr&&/[a-zà-ÿ’]/i.test(o)&&!/[ぁ-ん一-龥]/.test(o)?' lang="fr"':""}>${esc(o)}</button>`).join("")}</div><div id="fb"></div>`}
- case"ty":return`${lab}<div><p class="ask ${q.q.length>16?"long":""}"${q.fr?' lang="fr"':""}>${gap(q.q)}</p>${q.sub?`<p class="sub">${esc(q.sub)}</p>`:""}</div><form id="form" class="sec">${inp("ans",q.ph||"入力")}${accBar()}<button class="b" type="submit">答え合わせ</button><button class="txt" type="button" data-do="hint">${q.ini||q.f==="v"?"最初の文字を見る":"わからない"}</button></form><div id="fb"></div>`;
+ case"ty":return`${lab}<div><p class="ask ${q.q.length>16?"long":""}"${q.fr?' lang="fr"':""}>${gap(q.q)}</p>${q.sub?`<p class="sub">${esc(q.sub)}</p>`:""}</div><form id="form" class="sec">${q.pre?`<div class="pre-in"><span lang="fr">${esc(q.pre)}</span>${inp("ans",q.ph)}</div>`:inp("ans",q.ph||"入力")}${accBar()}<button class="b" type="submit">答え合わせ</button><button class="txt" type="button" data-do="hint">${q.ini||q.f==="v"?"最初の文字を見る":"わからない"}</button></form><div id="fb"></div>`;
  case"tr":return`${lab}<p class="ask long">${esc(q.jp)}</p><form id="form" class="sec">${inp("ans","フランス語で書く",1,"",draft)}${accBar()}<div id="hint"></div><button class="b" type="submit">答え合わせ</button><button class="txt" type="button" data-do="hint">単語のヒントを見る</button></form><div id="fb"></div>`;
  case"or":return`${lab}<p class="ask long">${esc(q.jp)}</p><div id="or"></div><div id="fb"></div>`+(setTimeout(tiles),"");
  case"gd":return`${lab}<p class="ask long">${esc(q.jp)}</p><div class="card"><p class="lab">使ってみましょう</p>${q.h.map(x=>`<p lang="fr">${esc(x)}</p>`).join("")}</div><form id="form" class="sec">${inp("ans","文を書く",2,"",draft)}${accBar()}<button class="b" type="submit">確認する</button></form><div id="fb"></div>`;
@@ -67,7 +71,7 @@ function choose(i){if(phase!=="ask")return;const q=cur,good=i===q.a;box.querySel
  commit(good?1:0,{tags:[tagOf(q)],user:q.o[i],near:q.o[q.a],why:q.w||q.note});
  feedback(`<div class="fb ${good?"ok":"no"}"><h2>${good?ic("ok")+"正解":"正解は「"+esc(q.o[q.a])+"」"}</h2>${explain(q)}${q.say?`<div class="line">${sayB(q.say)}</div>`:""}</div>`+nextB());}
 const tagOf=q=>q.f==="v"?(/意味|原形/.test(q.lab)?"word":"conj"):q.f==="n"?(/冠詞/.test(q.lab)?"article":"word"):q.f==="g"?"gram":L.forms.has(L.norm(q.o?q.o[q.a]:""))?"conj":"article";
-function submit(){if(phase!=="ask")return;const q=cur,i=$("#ans"),u=i.value.trim();if(!u){i.focus();return}
+function submit(){if(phase!=="ask")return;const q=cur,i=$("#ans"),u=noSubj(q,i.value.trim());if(!u){i.focus();return}
  if(q.ty==="gd"||q.ty==="fe")return compose(u);
  let g=L.grade(u,q.acc);if(g.res!=="ok"&&q.also){const h=L.grade(u,q.also);if(h.res==="ok"||h.res==="accent"&&g.res==="ng")g=h}
  if(g.res!=="ok"&&q.acc[0].endsWith("’")&&L.norm(u)===L.norm(q.acc[0]).slice(0,-1))g={res:"ok",near:q.acc[0],ops:[],why:[]};
@@ -77,7 +81,7 @@ const notice=t=>{let n=$("#note");if(!n){n=document.createElement("p");n.id="not
 function typed(u,g){const q=cur,res=g.res==="ok"?1:g.res==="accent"?.5:0,[c,t]=HD[g.res],near=(q.acc.includes(g.near)||!q.also?g.near:q.acc[0]).replace(/'/g,"’"),why=[...new Set(g.why.filter((w,i)=>w[0]!=="word"||g.why.length===1&&i===0).map(w=>w[1]))];
  if(hint&&res)q.k=1;const tg=g.res==="accent"?["accent"]:g.why.length&&q.f!=="v"&&g.why[0][0]!=="word"?g.why.map(w=>w[0]).slice(0,2):[tagOf(q)];commit(res,{tags:tg,user:u,near,why:q.w||q.note});
  const a=box.querySelector(".ask");if(q.q.includes("___"))a.innerHTML=gap(q.q,near);
- feedback(`<div class="fb ${c}"><h2>${res===1?ic("ok"):""}${t}</h2><dl>${res<1?`<dt>自分の回答</dt><dd lang="fr">${marked(u,g.ops)}</dd>`:""}<dt>${res<1?"正解":"答え"}</dt><dd lang="fr">${esc(near)}</dd></dl>${why.length&&res<1?`<div><p class="lab">間違いの理由</p><ul>${why.map(w=>`<li>${esc(w)}</li>`).join("")}</ul></div>`:""}${explain(q)}${hint&&res?'<p class="small mute">ヒントを使ったので「選べる」段階として記録しました。</p>':""}<div class="line">${q.say?sayB(q.say):""}</div></div>`+nextB())}
+ feedback(`<div class="fb ${c}"><h2>${res===1?ic("ok"):""}${t}</h2><dl>${res<1?`<dt>自分の回答</dt><dd lang="fr">${marked(u,g.ops)}</dd>`:""}<dt>${res<1?"正解":"答え"}</dt><dd lang="fr">${esc(q.pre?q.pre+(q.pre.endsWith("’")?"":" ")+near:near)}</dd></dl>${why.length&&res<1?`<div><p class="lab">間違いの理由</p><ul>${why.map(w=>`<li>${esc(w)}</li>`).join("")}</ul></div>`:""}${explain(q)}${hint&&res?'<p class="small mute">ヒントを使ったので「選べる」段階として記録しました。</p>':""}<div class="line">${q.say?sayB(q.say):""}</div></div>`+nextB())}
 function answer(u,g){const q=cur,res=g.res==="ok"?1:g.res==="accent"?.5:0,[c,t]=HD[g.res],near=L.model(g.near,q.sq),others=[...new Set(q.ty==="or"?[]:q.acc.flatMap(L.expand).map(x=>L.model(x,q.sq)))].filter(x=>x!==near).slice(0,3);
  if(hint&&res&&q.k===3)q.k=2;commit(res,{tags:g.why.map(w=>w[0]).filter((x,i,a)=>a.indexOf(x)===i).slice(0,3),user:u,near,why:g.why.map(w=>w[1]).join(" "),text:g.near});
  pend={u,near};

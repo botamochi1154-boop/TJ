@@ -18,8 +18,8 @@ Q.verb=(id,force)=>{const[,w,x]=id.split(":"),v=L.V[w],m=w==="pleuvoir"&&x!=="m"
  const subj=L.elide(P,f).endsWith("’"+f)?P[0]+"’":P;
  const why=`${v.w}：${L.PRON.map((p,j)=>v.c[j]?L.elide(p,v.c[j]):0).filter(Boolean).join(" / ")}`+(v.n?`\n${v.n}`:"");
  if(m==="ch")return{ty:"ch",id,k:1,f:"v",lab:"活用を選ぶ",q:subj+(subj.endsWith("’")?"":" ")+"___",fr:1,sub:`${w}（${v.jp}）`,...opts(f,v.c.filter(y=>!alt.includes(y))),w:why,say:full,sayAfter:1};
- if(m==="jf")return{ty:"ty",id,k:2,f:"v",lab:"主語から書く",q:v.jp,sub:`主語：${PJ.replace(/は$/,"")||"なし（非人称の il）"}　動詞：${w}`,acc:[full,...alt.map(a=>L.elide(P,a))].concat(P==="vous"?[]:[]),ph:"主語＋動詞",w:why,say:full};
- return{ty:"ty",id,k:2,f:"v",lab:"活用を書く",q:subj+(subj.endsWith("’")?"":" ")+"___",fr:1,sub:`${w}（${v.jp}）`,acc:[f,...alt],also:[full,...alt.map(a=>L.elide(P,a))],ph:"活用形を入力",w:why,say:full}};
+ if(m==="jf")return{ty:"ty",id,k:2,f:"v",lab:"活用を書く",pre:subj,q:v.jp,sub:`主語：${PJ.replace(/は$/,"")||"なし（非人称の il）"}　動詞：${w}`,acc:[f,...alt],ph:"動詞だけ入力",w:why,say:full};
+ return{ty:"ty",id,k:2,f:"v",lab:"活用を書く",pre:subj,q:subj+(subj.endsWith("’")?"":" ")+"___",fr:1,sub:`${w}（${v.jp}）`,acc:[f,...alt],ph:"動詞だけ入力",w:why,say:full}};
 // ---- 名詞 ----
 const nwhy=n=>`${n.g==="m"?"男性":"女性"}名詞：${n.t==="no"?n.w:n.t==="def"?L.def(n):n.t==="mass"?L.def(n)+" / "+L.part(n):L.indef(n)+" / "+L.def(n)}${n.t||n.np?"":" / 複数 les "+n.pl}`+(n.n?`\n${n.n}`:"");
 Q.nwhy=nwhy;
