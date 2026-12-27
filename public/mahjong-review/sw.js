@@ -1,6 +1,6 @@
 /* build.mjs が自動生成。直接編集しない（元は template/sw.js） */
-const PREFIX = 'app-mahjong-review@', CACHE = PREFIX + '2a8e7fac89cb', FONTS = 'shared-fonts-v1';
-const FILES = ["./g-261226.json","./g-261227.json","./games.json","./icon-192.png","./icon-512.png","./","./manifest.json"];
+const PREFIX = 'app-mahjong-review@', CACHE = PREFIX + 'd17d260e0cc4', FONTS = 'shared-fonts-v1';
+const FILES = ["./g-261226.json","./g-261227.json","./games.json","./icon-192.png","./icon-512.png","./import.js","./","./manifest.json"];
 const SCOPE = new URL('./', self.location.href).pathname, IS_ROOT = SCOPE === '/';
 
 self.addEventListener('install', e => e.waitUntil((async () => {

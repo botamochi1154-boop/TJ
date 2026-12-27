@@ -1,6 +1,6 @@
 # マイアプリ置き場
 
-個人用の小さなアプリを、1つの Cloudflare Workers サイト（静的ファイルのみ）にまとめたリポジトリ。
+個人用の小さなアプリを、1つの Cloudflare Workers サイト（静的ファイル。例外は `worker/index.js`＝牌譜ふりかえりが解析結果を読むための中継だけ）にまとめたリポジトリ。
 `main` に push すると Cloudflare が自動で公開する。持ち主はスマホで使う。会話は日本語で。
 
 公開URL: https://tj.botamochi-1154.workers.dev/ （各アプリは `/<フォルダ名>/`）
