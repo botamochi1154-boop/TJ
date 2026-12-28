@@ -26,15 +26,14 @@ export function Study(p: P) {
 
 /** ステップの前に、これから何を何問やるかを見せる */
 function Gate({ s, set, quit, undo }: P) {
-  const x = s.session!, w = x.sets[x.si], n = x.queue.length, again = x.round > 1, born = useRef(performance.now())
+  const x = s.session!, w = x.sets[x.si], n = x.queue.length, again = x.round > 1, apart = x.seq[x.pos - 1]?.si !== x.si, born = useRef(performance.now())
   const ok = () => { if (performance.now() - born.current > 400) set(o => ({ ...o, session: { ...o.session!, gate: false } })) }
   useKeys(e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ok() } })
-  const steps = w.kind === 'free' ? [x.step] : w.kind === 'new' ? (['learn', 'fj', 'jf'] as const) : (['fj', 'jf'] as const), at = (steps as readonly string[]).indexOf(x.step)
-  return <Stage top={<div className="flex items-center"><Close onClick={quit} /><span className="flex-1 text-sm text-mute">{w.kind !== 'free' && `${x.si + 1} / ${x.sets.length}セット目・${w.kind === 'new' ? '新しい単語' : '復習'}`}</span><Undo undo={undo} /></div>} foot={<Btn main onClick={ok}>{n}問を始める</Btn>}>
-    <ol className="flex gap-2">{steps.map((k, i) => <li key={k} aria-current={i === at ? 'step' : undefined} className="flex-1"><div className={`mb-1 h-1.5 rounded-full ${i <= at ? 'bg-ink' : 'bg-soft'}`} /><span className={`text-sm ${i === at ? 'font-bold' : 'text-mute'}`}>{NAME[k]}</span></li>)}</ol>
+  return <Stage top={<div className="flex items-center"><Close onClick={quit} /><span className="flex-1 text-sm text-mute">{w.kind === 'new' ? '新しい単語' : w.kind === 'review' ? '復習' : '練習'}</span><Undo undo={undo} /></div>} foot={<Btn main onClick={ok}>{n}問を始める</Btn>}>
+    <div><div className="flex gap-1" aria-hidden>{x.seq.map((_, i) => <div key={i} className={`h-1.5 flex-1 rounded-full ${i <= x.pos ? 'bg-ink' : 'bg-soft'}`} />)}</div><p className="mt-1 text-sm"><b>{NAME[x.step]}</b><span className="text-mute">　{x.seq.length}ステップ中 {x.pos + 1}</span></p></div>
     <div className="my-auto"><h1 className="text-4xl font-bold">{again ? '忘れた単語をもう一度' : x.step === 'fj' ? 'フランス語を見て、意味を思い出す' : '日本語を見て、フランス語を思い出す'}</h1>
       <p className="mt-4 text-2xl">{again ? `${n}語だけ` : `${n}語を1問ずつ`}</p>
-      <p className="mt-4 text-mute">{again ? '全部思い出せたら次へ進みます。明日の復習にも入ります。' : w.kind === 'new' ? `さっき覚えた${n}語です。順番は変えてあります。` : '前に覚えた単語です。'}</p></div>
+      <p className="mt-4 text-mute">{again ? '全部思い出せたら次へ進みます。明日の復習にも入ります。' : w.kind === 'new' ? (x.step === 'fj' ? `いま覚えた${n}語です。順番は変えてあります。` : `今日覚えた${n}語です。${apart ? '時間をあけて、もう一度思い出します。' : ''}`) : x.step === 'jf' ? '前の日までに覚えた単語です。' : `今日の復習の${n}語を、反対向きで聞きます。`}</p></div>
   </Stage>
 }
 
@@ -42,7 +41,7 @@ function Learn({ s, set, quit }: P) {
   const x = s.session!, deck = deckOf(s), ws = x.sets[x.si].ks
   const [hide, setHide] = useState<'' | 'jp' | 'fr'>(''), [open, setOpen] = useState<string[]>([])
   const veil = (k: string) => <button type="button" onClick={() => setOpen([...open, k])} className="my-0.5 min-h-10 w-full rounded-xl border border-dashed border-line text-sm text-mute">タップで表示</button>
-  return <Stage top={<><div className="flex items-center"><Close onClick={quit} /><h1 className="flex-1 text-lg font-bold">この{ws.length}語を覚える</h1><span className="text-sm text-mute">{x.si + 1} / {x.sets.length}セット目</span></div>
+  return <Stage top={<><div className="flex items-center"><Close onClick={quit} /><h1 className="flex-1 text-lg font-bold">この{ws.length}語を覚える</h1><span className="text-sm text-mute">{x.seq.length}ステップ中 {x.pos + 1}</span></div>
     <Seg label="隠す言語" value={hide} onChange={v => { setHide(v); setOpen([]) }} options={[['', '両方見る'], ['jp', '日本語を隠す'], ['fr', '仏語を隠す']]} /></>}
     foot={<Btn main onClick={() => set(finishLearn)}>この{ws.length}語をテストする</Btn>}>
     <ul>{ws.map(k => { const w = deck.get(k)!, shut = hide && !open.includes(k); return <li key={k} className="flex items-center gap-3 border-b border-line py-3">
@@ -128,13 +127,13 @@ export const Conj = ({ w }: { w: Word }) => w.conj ? <details className="w-full"
   <table lang="fr" className="mx-auto font-fr text-lg"><tbody>{['je', 'tu', 'il / elle', 'nous', 'vous', 'ils / elles'].map((p, i) => w.conj![i] && <tr key={p}><th className="pr-4 text-right font-normal text-mute">{p}</th><td className="text-left font-bold">{w.conj![i]}</td></tr>)}</tbody></table></details> : null
 
 function SetDone({ s, set, quit, undo }: P) {
-  const x = s.session!, w = x.sets[x.si], deck = deckOf(s), n = doneToday(s), goal = s.settings.goal, more = active(s), next = x.sets[x.si + 1], born = useRef(performance.now())
+  const x = s.session!, w = x.sets[x.si], deck = deckOf(s), n = doneToday(s), goal = s.settings.goal, more = active(s), next = x.seq[x.pos + 1], nw = next && x.sets[next.si], missed = x.missed.filter(k => w.ks.includes(k)), born = useRef(performance.now())
   const go = (f: (s: State) => State) => { if (performance.now() - born.current > 400) { scrollTo(0, 0); set(f) } }
   const free = w.kind === 'free'
-  return <Stage top={<div className="flex justify-end"><Undo undo={undo} /></div>} foot={more ? <><Btn main onClick={() => go(nextSet)}>{next.kind === 'new' ? `次の${next.ks.length}語を覚える` : `次の${next.ks.length}語を復習する`}</Btn><Btn className="w-full border-0" onClick={quit}>休む（続きは今日いつでも）</Btn></>
+  return <Stage top={<div className="flex justify-end"><Undo undo={undo} /></div>} foot={more ? <><Btn main onClick={() => go(nextSet)}>{next.step === 'learn' ? `次の${nw.ks.length}語を覚える` : `次へ（${nw.kind === 'new' ? '今日の新しい単語' : '復習'}・${NAME[next.step]}）`}</Btn><Btn className="w-full border-0" onClick={quit}>休む（続きは今日いつでも）</Btn></>
     : <><Btn main onClick={quit}>ホームへ</Btn>{!free && <Btn className="w-full border-0" onClick={() => go(o => start(o, true))}>もう10語やる</Btn>}</>}>
-    <h1 className="text-3xl font-bold">{free ? '練習おわり' : more ? `${w.ks.length}語できました` : '今日の分は終わりです'}</h1>
+    <h1 className="text-3xl font-bold">{free ? '練習おわり' : more ? `${w.ks.length}語、両方向できました` : '今日の分は終わりです'}</h1>
     {free ? <p className="text-lg">{w.ks.length}語を思い出せました。</p> : <><p className="font-fr text-6xl font-bold tabular-nums">{n}<span className="font-sans text-xl font-normal text-mute"> / {goal}語</span></p><Bar v={n / goal} className="h-4" /></>}
-    {x.missed.length > 0 ? <section><h2 className="mt-4 font-bold">一度忘れた単語　{x.missed.length}語</h2><p className="text-sm text-mute">{w.audio ? 'もう一度見ておきましょう。' : '明日の復習に入ります。'}</p><ul>{x.missed.map(k => <li key={k} className="flex items-center justify-between gap-4 border-b border-line py-2"><Fr w={deck.get(k)!} className="max-w-[60%] shrink-0 text-xl" /><span className="text-right">{deck.get(k)!.meaning}</span></li>)}</ul></section> : <p className="mt-2">全部1回で思い出せました。</p>}
+    {missed.length > 0 ? <section><h2 className="mt-4 font-bold">一度忘れた単語　{missed.length}語</h2><p className="text-sm text-mute">{w.audio ? 'もう一度見ておきましょう。' : '明日の復習に入ります。'}</p><ul>{missed.map(k => <li key={k} className="flex items-center justify-between gap-4 border-b border-line py-2"><Fr w={deck.get(k)!} className="max-w-[60%] shrink-0 text-xl" /><span className="text-right">{deck.get(k)!.meaning}</span></li>)}</ul></section> : <p className="mt-2">全部1回で思い出せました。</p>}
   </Stage>
 }

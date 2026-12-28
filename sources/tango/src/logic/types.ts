@@ -18,6 +18,8 @@ export interface Session {
   /** いまのステップで出す単語。1回目は組の全語を1問ずつ、2回目以降は間違えた語だけ */
   queue: string[]; i: number; round: number; wrong: string[]
   gate: boolean; finished: boolean; missed: string[]
+  /** 出す順番。同じ単語の2方向が続かないように、間に別の組をはさむ */
+  seq: { si: number; step: Step }[]; pos: number
 }
 export interface Settings { goal: number; autoplay: boolean; rate: number; jfMode: 'step' | 'card' | 'type' }
 export interface State {

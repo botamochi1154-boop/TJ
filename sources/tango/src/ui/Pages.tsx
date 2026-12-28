@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Dir, State } from '../logic/types'
 import { builtin, deckOf, full, parseDeck } from '../logic/deck'
-import { active, cardOf, doneToday, dueWords, fresh, isMastered, plan, poolSize, restore, start, startFree, statusOf, streak, today, type Pool, type Status } from '../logic/engine'
+import { active, cardOf, doneToday, dueWords, fresh, isMastered, plan, poolSize, restore, restSets, start, startFree, statusOf, streak, today, type Pool, type Status } from '../logic/engine'
 import { canSpeak, hasFrench, speak } from '../speech'
 import { Bar, Btn, Fr, Page, Say, Seg } from './parts'
 import { Conj } from './Study'
@@ -10,14 +10,14 @@ type P = { s: State; set: (f: (s: State) => State) => void; study: () => void }
 export function Home({ s, set, study, saved }: P & { saved: boolean }) {
   const ses = active(s), n = doneToday(s), goal = s.settings.goal, keys = [...deckOf(s).keys()], free = ses?.sets[0].kind === 'free'
   const got = keys.filter(k => isMastered(s, k)).length, fresh_ = keys.filter(k => s.intro[k] === undefined).length, due = dueWords(s).length, run = streak(s)
-  const over = !ses && n >= goal, sets = ses && !free ? ses.sets.slice(ses.si + (ses.finished ? 1 : 0)) : over ? [] : plan(s)
+  const over = !ses && n >= goal, sets = ses && !free ? restSets(ses) : over ? [] : plan(s)
   const go = () => { if (!ses) set(x => start(x, over)); study() }
   const total = (k: string) => sets.filter(x => x.kind === k).reduce((a, x) => a + x.ks.length, 0), nw = total('new'), rv = total('review')
   return <main className="mx-auto flex min-h-dvh max-w-xl flex-col px-5 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))]">
     <div className="flex items-baseline justify-between"><h1 className="text-xl font-bold">仏単<span className="font-fr">{keys.length}</span></h1><p className="text-sm">{run > 0 ? <><b className="font-fr text-lg">{run}</b>日連続</> : '今日から始めましょう'}</p></div>
     <section className="mt-7"><p className="text-sm text-mute">今日の単語</p><p className="font-fr text-7xl font-bold tabular-nums">{n}<span className="font-sans text-xl font-normal text-mute"> / {goal}語</span></p><div className="mt-3"><Bar v={n / goal} className="h-4" /></div>
       <p className="mt-3">{over ? '今日の分は終わりました。' : <>残り {[rv && `復習 ${rv}語`, nw && `新しい単語 ${nw}語`].filter(Boolean).join('、')}</>}</p>
-      {!over && <p className="mt-1 text-sm text-mute">10語ずつ進みます。{nw > 0 && '覚える → '}仏→日 → 日→仏 で1セットです。</p>}</section>
+      {!over && <p className="mt-1 text-sm text-mute">10語ずつ進みます。同じ単語の仏→日と日→仏は、間をあけて出します。</p>}</section>
     <dl className="mt-6 grid grid-cols-3 gap-2 text-center">{([['今日の復習', due], ['新規', fresh_], ['習得済み', got]] as const).map(([t, v]) => <div key={t} className="rounded-2xl bg-soft py-3"><dt className="text-xs text-mute">{t}</dt><dd className="font-fr text-2xl font-bold tabular-nums">{v}<span className="font-sans text-xs font-normal">語</span></dd></div>)}</dl>
     <p className="mt-3 text-sm text-mute">習得率 {Math.round(got / keys.length * 100)}%</p>
     {!saved && <p className="mt-3 text-sm font-bold text-bad">この端末では記録を保存できません。プライベートモードを解除してください。</p>}

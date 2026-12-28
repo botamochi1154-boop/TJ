@@ -58,13 +58,29 @@ export function plan(s: State, extra = false): WordSet[] {
   if (review.length + news.length < need) news.push(...pickNew(s, need - review.length).slice(news.length))
   return [...chunk(shuffle(review), 'review'), ...chunk(news, 'new')]
 }
-const open = (sets: WordSet[], si: number): Pick<Session, 'si' | 'step' | 'queue' | 'i' | 'round' | 'wrong' | 'gate' | 'finished' | 'missed'> => {
-  const x = sets[si], step: Step = x.kind === 'new' ? 'learn' : x.dir ?? 'fj'
-  return { si, step, queue: shuffle(x.ks), i: 0, round: 1, wrong: [], gate: step !== 'learn' && x.kind !== 'free', finished: false, missed: [] }
+/**
+ * 出す順番を決める。同じ単語の「仏→日」と「日→仏」を続けると、見たばかりの答えで解けてしまうため、
+ * 組Aの後半は組Bの前半のあとに回す（A前 → B前 → A後 → C前 → B後 …）。
+ * 復習は、何も見ていない状態で難しい日→仏から聞く。
+ */
+export function order(sets: WordSet[], from = 0): Session['seq'] {
+  const first = (x: WordSet): Step[] => x.kind === 'new' ? ['learn', 'fj'] : [x.dir ?? 'jf']
+  const second = (x: WordSet): Step[] => x.kind === 'new' ? ['jf'] : x.kind === 'review' ? ['fj'] : []
+  const out: Session['seq'] = [], add = (i: number, st: Step[]) => st.forEach(step => out.push({ si: i, step }))
+  for (let i = from; i < sets.length; i++) { add(i, first(sets[i])); if (i > from) add(i - 1, second(sets[i - 1])) }
+  if (sets.length > from) add(sets.length - 1, second(sets[sets.length - 1]))
+  return out
 }
+/** 順番の pos 番目を始める */
+const at = (sets: WordSet[], seq: Session['seq'], pos: number, missed: string[]): Omit<Session, 'day'> => {
+  const { si, step } = seq[pos], x = sets[si]
+  return { sets, seq, pos, si, step, queue: shuffle(x.ks), i: 0, round: 1, wrong: [], gate: step !== 'learn' && x.kind !== 'free', finished: false, missed }
+}
+const begin = (sets: WordSet[]): Session => ({ day: today(), ...at(sets, order(sets), 0, []) })
+const advance = (x: Session): Session => ({ day: x.day, ...at(x.sets, x.seq, x.pos + 1, x.missed) })
 export function start(s: State, extra = false): State {
   const sets = plan(s, extra); if (!sets.length) return s
-  return { ...s, session: { day: today(), sets, ...open(sets, 0) } }
+  return { ...s, session: begin(sets) }
 }
 export type Pool = 'weak' | 'due' | 'all'
 export const poolSize = (s: State, p: Pool, dir: Dir) => p === 'due' ? dueItems(s).filter(x => x.dir === dir).length : known(s).length
@@ -72,12 +88,12 @@ export function startFree(s: State, o: { type: 'card' | 'type'; dir: Dir; audio:
   let ks = o.pool === 'due' ? dueItems(s).filter(x => x.dir === o.dir).map(x => x.k) : known(s)
   if (o.pool === 'weak') ks = ks.sort((a, b) => (cardOf(s, b, o.dir)?.lapses ?? 0) - (cardOf(s, a, o.dir)?.lapses ?? 0) || (cardOf(s, a, o.dir)?.iv ?? 0) - (cardOf(s, b, o.dir)?.iv ?? 0)).slice(0, 30)
   const sets: WordSet[] = [{ kind: 'free', ks: shuffle(ks).slice(0, 20), dir: o.dir, type: o.type, audio: o.audio }]
-  return { ...s, session: { day: today(), sets, ...open(sets, 0) } }
+  return { ...s, session: begin(sets) }
 }
 /** 今日の途中のもの。組を最後まで終えていれば null */
 export function active(s: State) {
   const x = s.session; if (!x?.sets || x.day !== today()) return null
-  return x.finished && x.si === x.sets.length - 1 ? null : x
+  return x.finished && x.pos === x.seq.length - 1 ? null : x
 }
 /** 間隔を進めるのは、復習日が来ている語の1回目だけ */
 export const isPractice = (s: State, k: string, dir: Dir) => { const x = s.session!; return x.round > 1 || !!x.sets[x.si].audio || (cardOf(s, k, dir)?.due ?? 0) > today() }
@@ -86,13 +102,14 @@ export const itemType = (s: State, k: string, dir: Dir): 'card' | 'type' => {
   if (dir === 'fj' || s.settings.jfMode === 'card') return 'card'
   return s.settings.jfMode === 'type' || (cardOf(s, k, 'jf')?.reps ?? 0) >= 2 ? 'type' : 'card'
 }
-const step = (x: Session, to: Step): Session => ({ ...x, step: to, queue: shuffle(x.sets[x.si].ks), i: 0, round: 1, wrong: [], gate: true })
 export function finishLearn(s: State): State {
   const cards = { ...s.cards }, intro = { ...s.intro }, x = s.session!
   for (const k of x.sets[x.si].ks) { intro[k] ??= today(); for (const d of DIRS) cards[cid(k, d)] ??= newCard(today()) }
-  return { ...s, cards, intro, session: step(x, 'fj') }
+  return { ...s, cards, intro, session: advance(x) }
 }
-export const nextSet = (s: State): State => ({ ...s, session: { ...s.session!, ...open(s.session!.sets, s.session!.si + 1) } })
+export const nextSet = (s: State): State => ({ ...s, session: advance(s.session!) })
+/** まだ終わっていない組 */
+export const restSets = (x: Session) => x.sets.filter((_, i) => x.seq.slice(x.pos + (x.finished ? 1 : 0)).some(e => e.si === i))
 /** 評価を記録して次へ。1巡したら間違えた語だけをもう1巡し、全部言えたら次のステップへ */
 export function grade(s: State, g: Grade): State {
   const x = s.session!, dir = x.step as Dir, k = x.queue[x.i], id = cid(k, dir), day = today()
@@ -104,15 +121,23 @@ export function grade(s: State, g: Grade): State {
   if (n.i >= x.queue.length) {
     const set = x.sets[x.si]
     if (wrong.length) n = { ...n, queue: shuffle(wrong), i: 0, round: x.round + 1, wrong: [], gate: true }
-    else if (dir === 'fj' && set.kind !== 'free') n = step(n, 'jf')
+    else if (x.seq.slice(x.pos + 1).some(e => e.si === x.si)) n = advance(n)
     else { n = { ...n, finished: true }; if (set.kind !== 'free') words = { ...words, [day]: (words[day] ?? 0) + set.ks.length } }
   }
   return { ...s, cards, words, log: { ...s.log, [day]: (s.log[day] ?? 0) + 1 }, session: n }
 }
+/** 以前の版で途中だった学習：いまの組は元の順番で終え、残りの組から新しい順番にする */
+const resume = (x: any): Session | null => {
+  if (!x?.sets) return null
+  if (x.seq) return x
+  const w: WordSet = x.sets[x.si], all: Step[] = w.kind === 'new' ? ['learn', 'fj', 'jf'] : w.kind === 'review' ? ['fj', 'jf'] : [x.step]
+  const rest = x.finished ? [x.step as Step] : all.slice(all.indexOf(x.step))
+  return { ...x, seq: [...rest.map(step => ({ si: x.si, step })), ...order(x.sets, x.si + 1)], pos: 0 }
+}
 export const upgrade = (x: any): State => {
   const f = fresh(), st = { ...f.settings, ...x.settings }; delete st.newPerDay
   if (![30, 50, 80].includes(st.goal)) st.goal = 50
-  return { ...f, ...x, settings: st, session: x.session?.sets ? x.session : null }
+  return { ...f, ...x, settings: st, session: resume(x.session) }
 }
 export function restore(text: string): State {
   let x: any; try { x = JSON.parse(text) } catch { throw new Error('学習履歴のファイルとして読めませんでした。') }
