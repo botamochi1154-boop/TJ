@@ -44,9 +44,9 @@ const soonest = (s: State, skip: Set<string>, n: number) => {
   return known(s).filter(k => !skip.has(k) && s.intro[k] !== today()).sort((a, b) => low(a) - low(b) || due(a) - due(b)).slice(0, n)
 }
 const chunk = (ks: string[], kind: WordSet['kind']): WordSet[] => { const o: WordSet[] = []; for (let i = 0; i < ks.length; i += SET) o.push({ kind, ks: ks.slice(i, i + SET) }); return o }
-/** 今日の単語を10語ずつの組にする。復習日が来た語を先に、残りを新しい語で埋める */
+/** 今日の単語を10語ずつの組にする。追加は2組（1組だけだと、同じ単語の2方向が続いてしまう）。復習日が来た語を先に、残りを新しい語で埋める */
 export function plan(s: State, extra = false): WordSet[] {
-  const need = extra ? SET : Math.max(0, s.settings.goal - doneToday(s))
+  const need = extra ? 2 * SET : Math.max(0, s.settings.goal - doneToday(s))
   // 新しい単語が残っていれば、毎日1組は必ず入れる（復習だけで埋まって先へ進めなくなるのを防ぐ）。
   // ただし復習が1日の語数より1組以上たまっている日は、復習を先に片づける
   const newDone = Object.values(s.intro).filter(d => d === today()).length, left = [...deckOf(s).keys()].some(k => s.intro[k] === undefined)
@@ -80,7 +80,7 @@ const begin = (sets: WordSet[]): Session => ({ day: today(), ...at(sets, order(s
 const advance = (x: Session): Session => ({ day: x.day, ...at(x.sets, x.seq, x.pos + 1, x.missed) })
 export function start(s: State, extra = false): State {
   const sets = plan(s, extra); if (!sets.length) return s
-  return { ...s, session: begin(sets) }
+  return { ...s, held: null, session: begin(sets) }
 }
 export type Pool = 'weak' | 'due' | 'all'
 export const poolSize = (s: State, p: Pool, dir: Dir) => p === 'due' ? dueItems(s).filter(x => x.dir === dir).length : known(s).length
@@ -88,8 +88,12 @@ export function startFree(s: State, o: { type: 'card' | 'type'; dir: Dir; audio:
   let ks = o.pool === 'due' ? dueItems(s).filter(x => x.dir === o.dir).map(x => x.k) : known(s)
   if (o.pool === 'weak') ks = ks.sort((a, b) => (cardOf(s, b, o.dir)?.lapses ?? 0) - (cardOf(s, a, o.dir)?.lapses ?? 0) || (cardOf(s, a, o.dir)?.iv ?? 0) - (cardOf(s, b, o.dir)?.iv ?? 0)).slice(0, 30)
   const sets: WordSet[] = [{ kind: 'free', ks: shuffle(ks).slice(0, 20), dir: o.dir, type: o.type, audio: o.audio }]
-  return { ...s, session: begin(sets) }
+  return { ...s, held: mainSession(s), session: begin(sets) }
 }
+/** 「今日」の途中のもの。練習は含めない */
+export const mainSession = (s: State): Session | null => { const a = active(s); return a && a.sets[0].kind !== 'free' ? a : active({ ...s, session: s.held ?? null }) }
+/** 練習を閉じて「今日」の続きに戻る */
+export const backToMain = (s: State): State => ({ ...s, session: mainSession(s), held: null })
 /** 今日の途中のもの。組を最後まで終えていれば null */
 export function active(s: State) {
   const x = s.session; if (!x?.sets || x.day !== today()) return null
@@ -137,10 +141,10 @@ const resume = (x: any): Session | null => {
 export const upgrade = (x: any): State => {
   const f = fresh(), st = { ...f.settings, ...x.settings }; delete st.newPerDay
   if (![30, 50, 80].includes(st.goal)) st.goal = 50
-  return { ...f, ...x, settings: st, session: resume(x.session) }
+  return { ...f, ...x, settings: st, session: resume(x.session), held: resume(x.held) }
 }
 export function restore(text: string): State {
   let x: any; try { x = JSON.parse(text) } catch { throw new Error('学習履歴のファイルとして読めませんでした。') }
   if (!x || x.v !== 1 || typeof x.cards !== 'object' || !x.cards || !x.intro || !x.log) throw new Error('学習履歴のファイルではないようです。')
-  return { ...upgrade(x), session: null }
+  return { ...upgrade(x), session: null, held: null }
 }

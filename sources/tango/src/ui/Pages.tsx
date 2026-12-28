@@ -1,17 +1,17 @@
 import { useState } from 'react'
 import type { Dir, State } from '../logic/types'
 import { builtin, deckOf, full, parseDeck } from '../logic/deck'
-import { active, cardOf, doneToday, dueWords, fresh, isMastered, plan, poolSize, restore, restSets, start, startFree, statusOf, streak, today, type Pool, type Status } from '../logic/engine'
+import { backToMain, cardOf, doneToday, dueWords, fresh, isMastered, mainSession, plan, poolSize, restore, restSets, start, startFree, statusOf, streak, today, type Pool, type Status } from '../logic/engine'
 import { canSpeak, hasFrench, speak } from '../speech'
 import { Bar, Btn, Fr, Page, Say, Seg } from './parts'
 import { Conj } from './Study'
-type P = { s: State; set: (f: (s: State) => State) => void; study: () => void }
+type P = { s: State; set: (f: (s: State) => State, mode?: 'rated' | 'setting') => void; study: () => void }
 
 export function Home({ s, set, study, saved }: P & { saved: boolean }) {
-  const ses = active(s), n = doneToday(s), goal = s.settings.goal, keys = [...deckOf(s).keys()], free = ses?.sets[0].kind === 'free'
+  const ses = mainSession(s), n = doneToday(s), goal = s.settings.goal, keys = [...deckOf(s).keys()]
   const got = keys.filter(k => isMastered(s, k)).length, fresh_ = keys.filter(k => s.intro[k] === undefined).length, due = dueWords(s).length, run = streak(s)
-  const over = !ses && n >= goal, sets = ses && !free ? restSets(ses) : over ? [] : plan(s)
-  const go = () => { if (!ses) set(x => start(x, over)); study() }
+  const over = !ses && n >= goal, sets = ses ? restSets(ses) : over ? [] : plan(s)
+  const go = () => { set(x => ses ? backToMain(x) : start(x, over)); study() }
   const total = (k: string) => sets.filter(x => x.kind === k).reduce((a, x) => a + x.ks.length, 0), nw = total('new'), rv = total('review')
   return <main className="mx-auto flex min-h-dvh max-w-xl flex-col px-5 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))]">
     <div className="flex items-baseline justify-between"><h1 className="text-xl font-bold">仏単<span className="font-fr">{keys.length}</span></h1><p className="text-sm">{run > 0 ? <><b className="font-fr text-lg">{run}</b>日連続</> : '今日から始めましょう'}</p></div>
@@ -22,19 +22,19 @@ export function Home({ s, set, study, saved }: P & { saved: boolean }) {
     <p className="mt-3 text-sm text-mute">習得率 {Math.round(got / keys.length * 100)}%</p>
     {!saved && <p className="mt-3 text-sm font-bold text-bad">この端末では記録を保存できません。プライベートモードを解除してください。</p>}
     {Object.keys(s.log).length > 6 && today() - s.backup > 14 && <p className="mt-3 text-sm">学習履歴のバックアップを、設定から残しておくと安心です。</p>}
-    <div className="mt-auto pt-6"><Btn main onClick={go}>{ses ? (free ? '練習のつづき' : 'つづける') : over ? 'もう10語やる' : 'はじめる'}</Btn></div>
+    <div className="mt-auto pt-6"><Btn main onClick={go}>{ses ? 'つづける' : over ? 'もう20語やる' : 'はじめる'}</Btn></div>
   </main>
 }
 
 export function Practice({ s, set, study }: P) {
   const [type, setType] = useState<'card' | 'type'>('card'), [q, setQ] = useState<'fj' | 'jf' | 'audio'>('fj'), [pool, setPool] = useState<Pool>('weak')
-  const dir: Dir = type === 'card' ? (q === 'fj' ? 'fj' : 'jf') : 'jf', audio = type === 'type' && q === 'audio', n = Math.min(20, poolSize(s, pool, dir)), ses = active(s)
-  return <Page title="練習"><p className="text-sm text-mute">覚えた単語から最大20語を、1問ずつ出します。復習日がまだの単語は、正解しても次の復習日は変わりません。</p>
+  const dir: Dir = type === 'card' ? (q === 'fj' ? 'fj' : 'jf') : 'jf', audio = type === 'type' && q === 'audio', n = Math.min(20, poolSize(s, pool, dir))
+  return <Page title="練習"><p className="text-sm text-mute">覚えた単語から最大20語を、1問ずつ出します。「今日」の途中でも、続きは残ります。復習日がまだの単語は、正解しても次の復習日は変わりません。忘れた単語は明日の復習に入ります。</p>
     <section className="space-y-2"><h2 className="font-bold">答え方</h2><Seg label="答え方" value={type} onChange={v => { setType(v); setQ(v === 'type' ? 'jf' : 'fj') }} options={[['card', 'フラッシュカード'], ['type', 'タイピング']]} /></section>
     <section className="space-y-2"><h2 className="font-bold">出題</h2><Seg label="出題" value={q} onChange={setQ} options={type === 'card' ? [['fj', '仏→日'], ['jf', '日→仏']] : [['jf', '日本語から'], ['audio', '音声から']]} /></section>
     <section className="space-y-2"><h2 className="font-bold">単語</h2><Seg<Pool> label="単語の範囲" value={pool} onChange={setPool} options={[['weak', '苦手'], ['due', '今日の復習'], ['all', 'すべて']]} /></section>
     <div className="space-y-3"><Btn main disabled={!n} onClick={() => { set(x => startFree(x, { type, dir, audio, pool })); study() }}>{n ? `${n}問を始める` : '出せる単語がありません'}</Btn>
-      {!n && <p className="text-sm text-mute">先に「今日」で新しい単語を覚えてください。</p>}{ses && ses.sets[0].kind !== 'free' && n > 0 && <p className="text-sm text-mute">「今日」の途中の続きは、練習のあとで組み直されます。答えた記録は残ります。</p>}</div>
+      {!n && <p className="text-sm text-mute">先に「今日」で新しい単語を覚えてください。</p>}</div>
   </Page>
 }
 
@@ -54,7 +54,7 @@ export function Words({ s }: P) {
 
 export function SettingsPage({ s, set }: P) {
   const [msg, setMsg] = useState(''), [ask, setAsk] = useState<{ text: string; yes: string; run: () => void } | null>(null), [paste, setPaste] = useState('')
-  const put = (x: Partial<State['settings']>) => set(o => ({ ...o, settings: { ...o.settings, ...x } })), S = s.settings
+  const put = (x: Partial<State['settings']>) => set(o => ({ ...o, settings: { ...o.settings, ...x } }), 'setting'), S = s.settings
   const save = async (name: string, data: unknown, after?: () => void) => {
     const text = JSON.stringify(data, null, 1), file = new File([text], name, { type: 'application/json' })
     try { if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); after?.(); return setMsg('書き出しました。') } } catch (e) { if ((e as Error).name === 'AbortError') return }
@@ -67,7 +67,7 @@ export function SettingsPage({ s, set }: P) {
   const read = (t: string) => {
     try {
       if (/^\s*\{/.test(t) && /"cards"/.test(t)) { const x = restore(t); setAsk({ text: `今の学習履歴を、読み込んだ内容（学習済み${Object.keys(x.intro).length}語）に置き換えます。`, yes: '置き換える', run: () => { set(() => x); setMsg('学習履歴を読み込みました。') } }) }
-      else { const d = parseDeck(t); setAsk({ text: `単語データを ${d.length}語に差し替えます。同じ単語の学習記録は残ります。`, yes: '差し替える', run: () => { set(o => ({ ...o, deck: d, session: null })); setMsg(`${d.length}語を読み込みました。`) } }) }
+      else { const d = parseDeck(t); setAsk({ text: `単語データを ${d.length}語に差し替えます。同じ単語の学習記録は残ります。`, yes: '差し替える', run: () => { set(o => ({ ...o, deck: d, session: null, held: null })); setMsg(`${d.length}語を読み込みました。`) } }) }
       setMsg('')
     } catch (e) { setMsg((e as Error).message) }
   }
@@ -77,9 +77,9 @@ export function SettingsPage({ s, set }: P) {
     <section className="space-y-2"><H t="習得済みとは" /><p className="text-sm text-mute">仏→日と日→仏の両方で、復習の間隔が21日以上まで伸びた単語です。</p></section>
     <section className="space-y-2"><H t="日→仏の答え方" /><Seg label="日→仏の答え方" value={S.jfMode} onChange={v => put({ jfMode: v })} options={[['step', '慣れたら入力'], ['card', 'カード'], ['type', '入力']]} /></section>
     <section className="space-y-2"><H t="発音" /><Seg label="自動再生" value={S.autoplay} onChange={v => put({ autoplay: v })} options={[[true, '自動で再生'], [false, '押したときだけ']]} /><Seg label="再生速度" value={S.rate} onChange={v => { put({ rate: v }); speak('Bonjour', v) }} options={[[1, '通常 1.0x'], [0.75, 'ゆっくり 0.75x']]} />
-      {(!canSpeak || !hasFrench()) && <p className="text-sm text-mute">{canSpeak ? 'フランス語の音声が見つかりません。端末の読み上げ設定で追加できる場合があります。' : 'この端末では読み上げを使えません。'}</p>}</section>
+      {(!canSpeak || !hasFrench()) && <p className="text-sm text-mute">{canSpeak ? 'フランス語の音声が見つかりません。端末の読み上げ設定で追加できる場合があります。' : 'この端末では読み上げを使えません。'}</p>}<p className="text-sm text-mute">鳴らないときは、音量と消音（マナー）モードも確認してください。</p></section>
     <section className="space-y-2"><H t="学習履歴" /><p className="text-sm text-mute">記録はこの端末の中だけにあります。</p><div className="grid grid-cols-2 gap-2"><Btn onClick={() => save(`tango-history-${stamp}.json`, s, done)}>書き出す</Btn><Btn onClick={copy}>コピー</Btn></div></section>
-    <section className="space-y-2"><H t="単語データ" /><p className="text-sm text-mute">いまは{s.deck ? '読み込んだ' : '最初から入っている'}{(s.deck ?? builtin).length}語です。</p><div className="grid grid-cols-2 gap-2"><Btn onClick={() => save('tango-words.json', s.deck ?? builtin)}>書き出す</Btn><Btn disabled={!s.deck} onClick={() => set(o => ({ ...o, deck: null, session: null }))}>最初の単語に戻す</Btn></div></section>
+    <section className="space-y-2"><H t="単語データ" /><p className="text-sm text-mute">いまは{s.deck ? '読み込んだ' : '最初から入っている'}{(s.deck ?? builtin).length}語です。</p><div className="grid grid-cols-2 gap-2"><Btn onClick={() => save('tango-words.json', s.deck ?? builtin)}>書き出す</Btn><Btn disabled={!s.deck} onClick={() => set(o => ({ ...o, deck: null, session: null, held: null }))}>最初の単語に戻す</Btn></div></section>
     <section className="space-y-2"><H t="読み込む" /><p className="text-sm text-mute">学習履歴のJSONか、単語データのJSON・CSVを自動で見分けます。</p>
       <label className="relative flex min-h-12 items-center justify-center overflow-hidden rounded-2xl border border-line font-bold focus-within:outline-3 focus-within:outline-m">ファイルを選ぶ<input type="file" accept=".json,.csv,.tsv,.txt,application/json,text/csv" className="absolute inset-0 cursor-pointer opacity-0" onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) read(await f.text()) }} /></label>
       <textarea value={paste} onChange={e => setPaste(e.target.value)} rows={3} aria-label="貼り付けて読み込む" placeholder="ここに貼り付けても読み込めます" className="w-full rounded-2xl border border-line bg-bg p-3 text-base" /><Btn className="w-full" disabled={!paste.trim()} onClick={() => read(paste)}>貼り付けた内容を読み込む</Btn></section>

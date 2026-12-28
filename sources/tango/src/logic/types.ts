@@ -27,5 +27,7 @@ export interface State {
   cards: Record<string, Card>; intro: Record<string, number>
   log: Record<string, number>
   /** 日ごとの、終えた単語の数 */
-  words: Record<string, number>; session: Session | null; settings: Settings; backup: number
+  words: Record<string, number>; session: Session | null
+  /** 練習をはさんだときに取っておく「今日」の途中 */
+  held?: Session | null; settings: Settings; backup: number
 }

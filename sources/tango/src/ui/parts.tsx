@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import type { Gender, Word } from '../logic/types'
 import { full } from '../logic/deck'
-import { canSpeak, speak } from '../speech'
+import { useSyncExternalStore } from 'react'
+import { canSpeak, speak, trouble, watch } from '../speech'
 
 export const tone = (g: Gender) => (g === 'm' ? 'text-m' : g === 'f' ? 'text-f' : 'text-ink')
 export const tint = (g: Gender) => (g === 'm' ? 'bg-mt' : g === 'f' ? 'bg-ft' : 'bg-soft')
@@ -15,13 +16,18 @@ export function Fr({ w, className = '' }: { w: Word; className?: string }) {
 }
 export function Say({ text, rate, label = '発音を聞く' }: { text: string; rate: number; label?: string }) {
   if (!canSpeak) return null
-  return <button type="button" aria-label={label} onClick={e => { e.stopPropagation(); speak(text, rate) }} className="grid size-12 shrink-0 place-items-center rounded-full border border-line bg-bg">
+  return <button type="button" aria-label={label} onClick={e => { e.stopPropagation(); speak(text, rate, true) }} className="grid size-12 shrink-0 place-items-center rounded-full border border-line bg-bg">
     <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 9v6h4l5 4V5L8 9H4Z" fill="currentColor" /><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /></svg>
   </button>
 }
+/** 発音が鳴らなかったときだけ、理由と直し方を出す */
+export function SoundNote() {
+  const t = useSyncExternalStore(watch, trouble)
+  return t ? <p role="status" className="text-center text-sm text-mute">{t}</p> : null
+}
 export function Seg<T extends string | number | boolean>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string }) {
   return <div role="group" aria-label={label} className="flex gap-1 rounded-2xl bg-soft p-1">
-    {options.map(([v, t]) => <button type="button" key={String(v)} aria-pressed={v === value} onClick={() => onChange(v)} className={`min-h-11 flex-1 rounded-xl px-1 text-sm ${v === value ? 'bg-ink font-bold text-bg' : ''}`}>{t}</button>)}
+    {options.map(([v, t]) => <button type="button" key={String(v)} aria-pressed={v === value} onClick={() => onChange(v)} className={`min-h-11 flex-1 rounded-xl px-1 text-sm whitespace-nowrap max-[350px]:text-xs ${v === value ? 'bg-ink font-bold text-bg' : ''}`}>{t}</button>)}
   </div>
 }
 export const Bar = ({ v, className = 'h-2' }: { v: number; className?: string }) =>

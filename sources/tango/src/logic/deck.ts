@@ -15,7 +15,7 @@ export const deckOf = (s: State) => {
   return cache.map
 }
 
-const GROUPS = 'travail boulot|an année|rue route chemin|chambre salle pièce|endroit lieu place|faute erreur|savoir connaître|mère maman|père papa|homme mec|type genre|voir regarder|entendre écouter|porter mettre|femme fille|plan carte|femme madame|homme monsieur'.split('|').map(g => g.split(' '))
+const GROUPS = 'travail boulot|an année|rue route chemin|chambre salle pièce|endroit lieu place|faute erreur|savoir connaître|mère maman|père papa|homme mec|type genre|voir regarder|entendre écouter|porter mettre|femme fille|plan carte|femme madame|homme monsieur|soir nuit|revenir rentrer|poser mettre|savoir pouvoir'.split('|').map(g => g.split(' '))
 /** 訳が近く、日本語だけでは区別しにくい語 */
 export function similar(k: string, deck: Map<string, Word>): string[] {
   const me = deck.get(k); if (!me) return []
@@ -23,6 +23,9 @@ export function similar(k: string, deck: Map<string, Word>): string[] {
   for (const [o, w] of deck) if (w.meaning === me.meaning) out.add(o)
   out.delete(k); return [...out].filter(o => deck.has(o))
 }
+
+/** 日→仏の問題文。訳の括弧書きに答えのつづりが入っているときだけ、答えを見るまで隠す */
+export const prompt = (w: Word) => w.meaning.replace(/[（(][^（）()]*[)）]/g, m => m.toLowerCase().includes(w.word.toLowerCase()) ? '' : m).trim() || w.meaning
 
 export const vowelStart = (w: string) => /^[aeiouyàâéèêëîïôœ]/i.test(w) || (/^h/i.test(w) && !/^(haricot|héros|hasard|haut|hibou|homard|honte|hors)/i.test(w))
 export const full = (w: Word) => (w.article ? w.article + (/['’]$/.test(w.article) ? '' : ' ') : '') + w.word
