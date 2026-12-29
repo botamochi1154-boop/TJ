@@ -9,7 +9,7 @@ const sayI=U.sayI=t=>V.engine()?`<button class="ib" data-say="${esc(t)}" aria-la
 const box=$("#sess");let t0=0,cur=null,phase="ask",pick=[],hint=0,pend=null,lock=0;
 const D=()=>S.get(),SS=()=>D().sess;
 const persist=()=>S.dirty();
-U.start=(qs,o)=>{qs=qs.filter(Boolean);if(!qs.length)return false;const old=SS();if(old&&old.block&&!o.block&&old.i<old.qs.length)D().hold=old;else if(o.block)delete D().hold;D().sess={qs,i:0,ok:0,n:0,ng:[],title:o.title,block:o.block||null,t:S.now()};S.flush();U.open();return true};
+U.start=(qs,o)=>{qs=qs.filter(q=>q&&!Q.isWord(q));if(!qs.length)return false;const old=SS();if(old&&old.block&&!o.block&&old.i<old.qs.length)D().hold=old;else if(o.block)delete D().hold;D().sess={qs,i:0,ok:0,n:0,ng:[],title:o.title,block:o.block||null,t:S.now()};S.flush();U.open();return true};
 U.open=()=>{box.hidden=false;document.body.style.overflow="hidden";show()};
 U.close=()=>{V.stop();V.stopListen();V.stopRecord();const s=SS();box.hidden=true;box.innerHTML="";document.body.style.overflow="";if(s&&s.i>=s.qs.length)D().sess=null;if(D().hold&&(!SS()||!SS().block)){D().sess=D().hold;delete D().hold}S.flush();U.render()};
 const gap=(q,fill,no)=>esc(q).replace("___",fill?`<span class="blank in${no?" no":""}">${esc(fill)}</span>`:'<span class="blank" aria-label="空欄"></span>');

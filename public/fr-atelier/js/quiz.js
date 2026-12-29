@@ -11,13 +11,15 @@ const opts=(a,others,n=4)=>{const o=shuf(uniq([a,...shuf(uniq(others.filter(x=>x
 const sents=FR.lessons.flatMap(l=>[...l.s.map((s,i)=>({...s,L:l.id,id:"s:"+l.id+"abcdefgh"[i]})),...(FR.more[l.id]||[]).map(s=>({...s,L:l.id,id:"s:"+l.id+s.k}))]),SB=Object.fromEntries(sents.map(s=>[s.id,s]));Q.sents=sents;Q.sent=id=>SB[id.replace(/^p:/,"s:")];
 const fr=s=>s.replace(/'/g,"’");
 // ---- 仏単292 との分担 ----
-// 同じ端末で「仏単292」を使っていれば、単語の意味と性はそちらに任せ、ここでは冠詞の使い分け・活用・文に時間を使う
+// 単語の意味と性は「仏単292」で覚える。ここでは出題せず、活用・文法・文だけを扱う（以前の単語の記録は消さずに残す）
 let tw=null,twAt=-1;Q.tango=()=>{if(performance.now()-twAt>2000||twAt<0){twAt=performance.now();tw=null;try{const y=JSON.parse(localStorage.getItem("tango-srs-v1")||"null");if(y&&y.intro&&Object.keys(y.intro).length)tw=y.intro}catch(e){}}return tw};
-Q.skip=id=>{const t=Q.tango();return!!t&&(id[0]==="n"||id[0]==="v"&&id.endsWith(":m"))};
+Q.skip=id=>id[0]==="n"||id[0]==="v"&&id.endsWith(":m");
 Q.due=f=>S.due(f).filter(i=>!Q.skip(i));Q.weak=f=>S.weak(f).filter(i=>!Q.skip(i));
-const knowN=w=>{const t=Q.tango();return seen("n:"+w)||!!t&&t[w]!==undefined};
+const inTango=w=>{const t=Q.tango();return!t||t[w]!==undefined||seen("n:"+w)};   // 仏単でもう習った名詞か（仏単の記録が見えないときは区別しない）
+const knowN=()=>true;
 // 文に出てくる語をどれも習っていれば「出せる文」
-const ready=s=>{if(!S.lesson(s.L))return false;if(!s.w)s.w=uniq(L.links(L.model(s.fr,s.q)).ids.map(i=>i.split(":").slice(0,2).join(":")));return s.w.every(i=>i[0]==="v"?vSeen(i.slice(2)):knowN(i.slice(2)))};
+const ready=s=>{if(!S.lesson(s.L))return false;if(!s.w)s.w=uniq(L.links(L.model(s.fr,s.q)).ids.map(i=>i.split(":").slice(0,2).join(":")));return s.w.every(i=>i[0]!=="v"||vSeen(i.slice(2)))};
+const fresh=s=>s.w.filter(i=>i[0]==="n"&&!inTango(i.slice(2))).length;   // まだ習っていない名詞の数
 const last=id=>{const i=S.item(id);return i?i.t:0},old=a=>shuf(a).sort((p,q)=>S.day(last(p))-S.day(last(q)));   // しばらく出ていない順
 // ---- 動詞 ----
 Q.verb=(id,force)=>{const[,w,x]=id.split(":"),v=L.V[w],m=w==="pleuvoir"&&x!=="m"?"ty":force||(ok(id,1)<1?"ch":ok(id,2)>0&&Math.random()<.45?"jf":"ty");
@@ -46,9 +48,10 @@ Q.noun=(id,force)=>{const n=L.N[id.slice(2)],m=force||(ok(id,1)<1?"ch":"ty"),v=L
  let kind=n.t==="no"?["","冠詞なし",[n.w]]:n.t==="def"?["定冠詞をつけて","le・la・l’",[L.def(n)]]:n.t==="mass"?(Math.random()<.6?["「いくらかの」の冠詞をつけて","du・de la・de l’",[L.part(n)]]:["定冠詞をつけて","le・la・l’",[L.def(n)]])
   :pick([["「1つの」の冠詞をつけて","un・une",[L.indef(n)]],["「1つの」の冠詞をつけて","un・une",[L.indef(n)]],...(v?[]:[["定冠詞をつけて","le・la・l’",[L.def(n)]]]),...(n.np||ok(id,2)<1?[]:[["「その」の冠詞（複数）をつけて","les",["les "+n.pl]],["「いくつかの」の冠詞（複数）をつけて","des",["des "+n.pl]]])]);
  return{ty:"ty",id,k:2,f:"n",lab:kind[0]?kind[0]+"書く":"フランス語で書く",q:n.jp,sub:kind[1],acc:kind[2],ph:kind[0]?"冠詞＋名詞":"入力",ini:n.w[0],w:nwhy(n),say:kind[2][0],syn:(SYN.find(s=>s.includes(n.w))||[]).filter(x=>x!==n.w)}};
-Q.articles=n=>{const c=N.filter(w=>{const z=L.N[w];return knowN(w)&&!z.np&&!/^(def|no)$/.test(z.t||"")}).map(w=>"n:"+w),d=c.filter(i=>S.item(i)&&S.item(i).d<=S.day());return uniq([...shuf(d).slice(0,Math.ceil(n/2)),...old(c)]).slice(0,n).map(i=>Q.article(i))};
-Q.article=id=>{const n=L.N[id.slice(2)],v=L.vow(L.norm(n.w)),k=n.t==="mass"?pick([["いくらかの量",L.part(n),"du・de la・de l’"],["「〜が好き」に続けて",L.def(n),"le・la・l’"]]):pick([["いくつかの（複数）","des "+n.pl,"des"],["その（複数）","les "+n.pl,"les"],["その（単数）",L.def(n),"le・la・l’"],["1つの",L.indef(n),"un・une"],["〜へ（à ＋ その、単数）",v?"à l’"+n.w:n.g==="m"?"au "+n.w:"à la "+n.w,"au・à la・à l’"],["〜から（de ＋ その、単数）",v?"de l’"+n.w:n.g==="m"?"du "+n.w:"de la "+n.w,"du・de la・de l’"],["この（単数）",n.g==="f"?"cette "+n.w:(v?"cet ":"ce ")+n.w,"ce・cet・cette"],["私の（単数）",n.g==="f"&&!v?"ma "+n.w:"mon "+n.w,"mon・ma"]].filter((z,i)=>i<4||i===4&&S.lesson(13)||i===5&&S.lesson(14)||i===6&&S.lesson(17)||i===7&&S.lesson(16)));
- return{ty:"ty",id,k:2,f:"n",lab:"冠詞の使い分け："+k[0],q:n.jp,sub:k[2],acc:[k[1]],ph:"冠詞などをつけて書く",ini:n.w[0],w:nwhy(n),say:k[1]}};
+// 途中で保存されていた学習から、単語の問題を取り除く
+Q.isWord=q=>q.f==="n"||q.ty!=="iv"&&typeof q.id==="string"&&Q.skip(q.id);
+Q.dropWords=()=>{const D=S.get();for(const k of["sess","hold"]){const s=D[k];if(!s||!s.qs)continue;if(s.block==="n"){if(k==="sess")D.sess=null;else delete D.hold;continue}
+ const w=Q.isWord;if(s.qs.slice(s.i).some(w)){s.qs=s.qs.filter((q,i)=>i<s.i||!w(q));delete s.draft;if(s.i>=s.qs.length&&k==="hold")delete D.hold}}};
 // ---- 文法・文 ----
 Q.lesson=id=>FR.lessons.find(l=>l.id===+id);
 const ckQ=(l,c)=>{const o=shuf(c.o);return{ty:"ch",id:"g:"+l.id,k:1,f:"g",lab:"理解度チェック",q:c.q,o,a:o.indexOf(c.o[0]),w:c.w,frO:1,tag:l.t}};
@@ -92,7 +95,7 @@ const newToday=f=>Object.entries(S.get().items).filter(([i,x])=>x.f===S.day()&&(
 // 今日これから追加する新しい項目の数（休んだ日があれば、残り日数に合わせて増える）
 Q.quota=f=>{const left=Math.max(1,INTRO-Q.dayNo()+1),done=newToday(f);
  if(f==="g"){const want=Math.ceil(FR.lessons.length*Math.min(1,Q.dayNo()/44));return done||S.lessons().length>=want?0:1}
- if(f==="n"&&Q.tango())return 0;if(Q.due("v").length+Q.due("n").length>200)return 0;
+ if(f==="n")return 0;if(Q.due("v").length+Q.due("n").length>200)return 0;
  const rest=(f==="v"?V.filter(w=>!vSeen(w)):N.filter(w=>!seen("n:"+w))).length;
  return Math.max(0,Math.min(f==="v"?4:10,Math.ceil((rest+done)/left))-done)};
 Q.canNew=f=>Q.quota(f)>0;
@@ -104,22 +107,21 @@ Q.unitOf=f=>{const U=f==="v"?FR.verbUnits:FR.nounUnits,i=U.findIndex(u=>u.w.some
 const SIZE={s:10,r:18,sp:2};
 Q.size=()=>SIZE;
 const doneToday=id=>{const i=S.item(id);return i&&S.day(i.t)===S.day()&&i.d>S.day()};
-Q.newVerb=w=>{const ids=Q.verbIds(w),p=shuf(ids.slice(1));return[{ty:"iv",f:"v",w,ids},...(Q.skip(ids[0])&&Q.tango()[w]!==undefined?[]:[Q.verb(ids[0],"ch")]),...p.slice(0,3).map(i=>Q.verb(i,"ch")),...shuf(p).map(i=>Q.verb(i,"ty"))]};
+Q.newVerb=w=>{const ids=Q.verbIds(w),p=shuf(ids.slice(1));return[{ty:"iv",f:"v",w,ids},...p.slice(0,3).map(i=>Q.verb(i,"ch")),...shuf(p).map(i=>Q.verb(i,"ty"))]};
 Q.newNouns=ws=>{const o=[];for(let i=0;i<ws.length;i+=3){const g=ws.slice(i,i+3);g.forEach(w=>o.push({ty:"in",f:"n",w,ids:["n:"+w]}));shuf(g).forEach(w=>o.push(Q.noun("n:"+w,"ch")))}shuf(ws).forEach(w=>o.push(Q.noun("n:"+w,"ty")));return o};
 const fill=(f,n,has)=>{const P=i=>S.has(S.item(i),2)?1:0,ids=Object.keys(S.get().items).filter(id=>id[0]===f&&!Q.skip(id)&&!has.has(id)&&S.day(S.item(id).t)<S.day()).sort((a,b)=>P(a)-P(b)||S.keep(S.item(a))-S.keep(S.item(b))||S.item(a).s-S.item(b).s);return shuf(ids.slice(0,Math.ceil(n*1.5))).slice(0,n)};
 Q.build=(f,o={})=>{const z=Q.size();
- if(f==="n"&&Q.tango())return Q.articles(8);
  if(f==="v"||f==="n"){const due=Q.due(f).slice(0,f==="v"?90:60),has=new Set(due),out=due.map(i=>Q.byId(i)),k=Q.quota(f);
   const nw=(f==="v"?V:N).filter(w=>f==="v"?!vSeen(w):!seen("n:"+w)).slice(0,k);
   if(nw.length){if(f==="v")nw.forEach(w=>out.push(...Q.newVerb(w,14)));else out.push(...Q.newNouns(nw))}
   const min=f==="v"?20:16;if(out.length<min)out.push(...fill(f,min-out.length,has).map(i=>Q.byId(i)));
-  if(!out.length)out.push(...shuf(Object.keys(S.get().items).filter(i=>i[0]===f)).slice(0,12).map(i=>Q.byId(i)));return out}
+  if(!out.length)out.push(...shuf(Object.keys(S.get().items).filter(i=>i[0]===f&&!Q.skip(i))).slice(0,12).map(i=>Q.byId(i)));return out}
  if(f==="g"){const l=Q.nextLesson();if(l&&Q.canNew("g"))return Q.lessonRun(l.id);
   const d=S.due("g"),r=uniq([...d,...fill("g",10,new Set(d))]);if(!r.length)r.push(...S.lessons().slice(-3).map(l=>"g:"+l.id));return r.slice(0,12).map(i=>Q.gram(i))}
  if(f==="s"){const n=o.n||z.s,ls=S.lessons().length,can=sents.filter(ready),cs=new Set(can.map(s=>s.id)),due=S.due("s").filter(i=>SB[i]).slice(0,Math.ceil(n/2));
   // 新しい文は、まだ文で使っていない単語が入っているものから。1日の数は、残りの文と日数から決める
   const used={};can.forEach(s=>{if(seen(s.id))s.w.forEach(w=>used[w]=(used[w]||0)+1)});
-  const nx=shuf(can.filter(s=>!seen(s.id))).sort((a,b)=>Math.min(9,...a.w.map(w=>used[w]||0))-Math.min(9,...b.w.map(w=>used[w]||0))||a.L-b.L).map(s=>s.id),rest=sents.length-sents.filter(s=>seen(s.id)).length;
+  const nx=shuf(can.filter(s=>!seen(s.id))).sort((a,b)=>fresh(a)-fresh(b)||Math.min(9,...a.w.map(w=>used[w]||0))-Math.min(9,...b.w.map(w=>used[w]||0))||a.L-b.L).map(s=>s.id),rest=sents.length-sents.filter(s=>seen(s.id)).length;
   const nw=nx.slice(0,Math.max(n-due.length,Math.min(8,Math.ceil(rest/Math.max(20,Q.DAYS-Q.dayNo()+1)))));
   let ids=uniq([...due,...nw,...old(sents.filter(s=>S.lesson(s.L)&&!doneToday(s.id)).map(s=>s.id))]).slice(0,Math.max(n,due.length+nw.length)),out=ids.map(i=>Q.sentence(i));
   // 新しい文は、選択のあと、少し間をあけて自分で書く
@@ -132,7 +134,7 @@ Q.build=(f,o={})=>{const z=Q.size();
  if(f==="r"){const n=o.n||z.r,due=mix((()=>{let p=0,s=0;return Q.due().filter(i=>i[0]==="p"?p++<2:i[0]==="s"?s++<10:true)})()).slice(0,30); // 文と発話は1日の数を決め、残りは翌日以降に回す（忘れかけの順）
  let ids=[...due];if(ids.length<n)ids.push(...Q.weak().filter(i=>!ids.includes(i)).slice(0,n-ids.length));
   const out=ids.map(i=>Q.byId(i)).filter(Boolean);const cb=Math.max(n>=12?4:1,Math.min(8,n-out.length));for(let i=0;i<cb;i++){const c=Q.combo();if(c&&!out.some(x=>x.jp===c.jp))out.push(c)}
-  if(out.length<n){const has=new Set(ids);(Q.tango()?["v"]:["v","n"]).forEach(k=>out.push(...fill(k,Math.ceil((n-out.length)/2),has).map(i=>ok(i,1)?(k==="v"?Q.verb(i,"ty"):Q.noun(i,"ty")):Q.byId(i))))}return out}};
+  if(out.length<n){const has=new Set(ids);["v"].forEach(k=>out.push(...fill(k,Math.ceil((n-out.length)/2),has).map(i=>ok(i,1)?(k==="v"?Q.verb(i,"ty"):Q.noun(i,"ty")):Q.byId(i))))}return out}};
 const mix=ids=>{const g={};ids.forEach(i=>(g[S.field(i)]||(g[S.field(i)]=[])).push(i));const o=[];while(Object.values(g).some(a=>a.length))for(const k of["v","n","g","s","p"])if(g[k]&&g[k].length)o.push(g[k].shift());return o};
 Q.lessonRun=id=>{const l=Q.lesson(id),out=l.p.map((_,i)=>({ty:"rd",f:"g",L:id,pg:i}));out.push({ty:"rd",f:"g",L:id,pg:9,ids:["g:"+id]});
  out.push(...l.ck.map(c=>ckQ(l,c)),...l.fl.map(c=>flQ(l,c)));const s=sents.filter(s=>s.L===l.id);out.push(Q.sentence(s[0].id,2),Q.sentence(s[0].id,4),{...Q.sentence(s[1].id,4),show:1});
@@ -143,7 +145,7 @@ Q.comboSet=(n=6)=>{const o=[];for(let i=0;i<n*5&&o.length<n;i++){const c=Q.combo
 Q.levelSet=(lv,n=6)=>{if(lv===5)return FR.guided.filter(g=>S.lesson(g.L)).map(Q.guided);if(lv===6)return FR.free.filter(g=>S.lesson(g.L)).map(Q.free);
  const rp=sents.filter(ready),p=rp.length>=n?rp:sents.filter(s=>S.lesson(s.L));return shuf(p).sort((a,b)=>(doneToday(a.id)?1:0)-(doneToday(b.id)?1:0)||Math.abs(Q.level(a.id)-lv)-Math.abs(Q.level(b.id)-lv)).slice(0,n).map(s=>Q.sentence(s.id,lv))};
 Q.plan=()=>{const D=S.get(),t=S.day();if(!D.plan||D.plan.day!==t){D.plan={day:t,done:{}};S.dirty()}return D.plan};
-Q.ORDER=()=>["v","n","g","s","r"];
+Q.ORDER=()=>["v","g","s","r"];
 // ---- 結果の記録 ----
 Q.save=(q,res,ms,o={})=>{ // o:{tags,user,near,again,text}
  S.log(q.f,res,ms,res===1?[]:o.tags||[]);
