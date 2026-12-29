@@ -72,7 +72,8 @@ export function parseDeck(text: string): Word[] {
     const gender = /^(m|男)/.test(g) ? 'm' : /^(f|女)/.test(g) ? 'f' : /^(le|un)$/i.test(article) ? 'm' : /^(la|une)$/i.test(article) ? 'f' : null
     const known = builtin.find(b => b.word === word)
     // l' では性が見えないので un / une で示す
-    if (gender && (!article ? !(known && known.gender === gender && !known.article) : /^l['’]$/i.test(article))) article = vowelStart(word) ? (gender === 'm' ? 'un' : 'une') : gender === 'm' ? 'le' : 'la'
+    if (known?.article === "l'" && known.gender === gender) article = "l'"
+    else if (gender && (!article ? !(known && known.gender === gender && !known.article) : /^l['’]$/i.test(article))) article = vowelStart(word) ? (gender === 'm' ? 'un' : 'une') : gender === 'm' ? 'le' : 'la'
     const conj = Array.isArray(r.conj) ? r.conj.map(s) : [0, 1, 2, 3, 4, 5].map(n => s(r['c' + n]))
     out.push({ id: s(r.id) || String(i + 1), word, article, gender, meaning, example_fr: s(r.example_fr), example_ja: s(r.example_ja), level: s(r.level), ...(s(r.note) || known?.note ? { note: s(r.note) || known!.note } : {}), ...(conj.some(Boolean) ? { conj } : {}) })
   })

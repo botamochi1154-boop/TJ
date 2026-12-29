@@ -12,7 +12,7 @@ export type Grade = 1 | 2 | 3 | 4
 export interface Card { ef: number; iv: number; reps: number; lapses: number; due: number }
 export type Step = 'learn' | 'fj' | 'jf'
 /** 10語のまとまり。new：覚える→仏→日→日→仏、review：仏→日→日→仏、free：練習 */
-export interface WordSet { kind: 'new' | 'review' | 'free'; ks: string[]; dir?: Dir; type?: 'card' | 'type'; audio?: boolean }
+export interface WordSet { kind: 'new' | 'review' | 'free'; ks: string[]; dir?: Dir; type?: 'card' | 'type'; audio?: boolean; early?: boolean }
 export interface Session {
   day: number; sets: WordSet[]; si: number; step: Step
   /** いまのステップで出す単語。1回目は組の全語を1問ずつ、2回目以降は間違えた語だけ */
@@ -27,7 +27,9 @@ export interface State {
   cards: Record<string, Card>; intro: Record<string, number>
   log: Record<string, number>
   /** 日ごとの、終えた単語の数 */
-  words: Record<string, number>; session: Session | null
+  words: Record<string, number>
+  /** 単語ごとの、最後に両方向を終えた日 */
+  seen: Record<string, number>; session: Session | null
   /** 練習をはさんだときに取っておく「今日」の途中 */
   held?: Session | null; settings: Settings; backup: number
 }

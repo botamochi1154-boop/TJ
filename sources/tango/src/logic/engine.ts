@@ -1,10 +1,10 @@
 import type { Card, Dir, Grade, Session, State, Step, WordSet } from './types'
 import { deckOf, similar } from './deck'
-import { MASTERED, newCard, schedule } from './srs'
+import { MASTERED, newCard, relapse, schedule } from './srs'
 
 export const clock = { shift: 0 }
 export const today = () => { const d = new Date(Date.now() + clock.shift * 864e5); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) }
-export const fresh = (): State => ({ v: 1, deck: null, cards: {}, intro: {}, log: {}, words: {}, session: null, settings: { goal: 50, autoplay: true, rate: 1, jfMode: 'step' }, backup: 0 })
+export const fresh = (): State => ({ v: 1, deck: null, cards: {}, intro: {}, log: {}, words: {}, seen: {}, session: null, settings: { goal: 50, autoplay: true, rate: 1, jfMode: 'step' }, backup: 0 })
 export const cid = (k: string, d: Dir) => `${k}|${d}`
 export const cardOf = (s: State, k: string, d: Dir): Card | undefined => s.cards[cid(k, d)]
 export const shuffle = <T,>(a: T[]) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]] } return a }
@@ -38,10 +38,10 @@ export function pickNew(s: State, n: number): string[] {
 }
 export const SET = 10
 export const dueWords = (s: State) => [...new Set(dueItems(s).map(x => x.k))]
-/** 復習日が近く、間隔の短い語。1日の語数に足りないときに足す */
-const soonest = (s: State, skip: Set<string>, n: number) => {
-  const low = (k: string) => Math.min(...DIRS.map(d => cardOf(s, k, d)?.iv ?? 0)), due = (k: string) => Math.min(...DIRS.map(d => cardOf(s, k, d)?.due ?? 0))
-  return known(s).filter(k => !skip.has(k) && s.intro[k] !== today()).sort((a, b) => low(a) - low(b) || due(a) - due(b)).slice(0, n)
+/** しばらく出ていない語から順に選ぶ。毎日同じ語で語数を埋めないため、最後に出た日だけで決める */
+const longest = (s: State, skip: Set<string>, n: number) => {
+  const at = (k: string) => s.seen[k] ?? Math.max(...DIRS.map(d => { const c = cardOf(s, k, d); return c ? c.due - c.iv : 0 }))
+  return shuffle(known(s).filter(k => !skip.has(k) && s.intro[k] !== today())).sort((a, b) => at(a) - at(b)).slice(0, n)
 }
 const chunk = (ks: string[], kind: WordSet['kind']): WordSet[] => { const o: WordSet[] = []; for (let i = 0; i < ks.length; i += SET) o.push({ kind, ks: ks.slice(i, i + SET) }); return o }
 /** 今日の単語を10語ずつの組にする。追加は2組（1組だけだと、同じ単語の2方向が続いてしまう）。復習日が来た語を先に、残りを新しい語で埋める */
@@ -54,9 +54,12 @@ export function plan(s: State, extra = false): WordSet[] {
   const review = dueWords(s).slice(0, room)
   const news = pickNew(s, Math.floor((need - review.length) / SET) * SET)
   const lack = need - review.length - news.length
-  review.push(...soonest(s, new Set(dueWords(s)), lack))
-  if (review.length + news.length < need) news.push(...pickNew(s, need - review.length).slice(news.length))
-  return [...chunk(shuffle(review), 'review'), ...chunk(news, 'new')]
+  const extraWords = longest(s, new Set(dueWords(s)), lack), fill = Math.min((SET - (review.length % SET)) % SET, extraWords.length)
+  review.push(...extraWords.splice(0, fill))
+  const short = need - review.length - news.length - extraWords.length
+  if (short > 0) news.push(...pickNew(s, news.length + short).slice(news.length))
+  // 早めの復習は最後に回す。必要な分だけで終えたい日は、その前でやめられる
+  return [...chunk(shuffle(review), 'review'), ...chunk(news, 'new'), ...chunk(shuffle(extraWords), 'review').map(x => ({ ...x, early: true }))]
 }
 /**
  * 出す順番を決める。同じ単語の「仏→日」と「日→仏」を続けると、見たばかりの答えで解けてしまうため、
@@ -119,16 +122,16 @@ export function grade(s: State, g: Grade): State {
   const x = s.session!, dir = x.step as Dir, k = x.queue[x.i], id = cid(k, dir), day = today()
   const c = s.cards[id] ?? newCard(day), cards = { ...s.cards }
   if (!isPractice(s, k, dir)) cards[id] = schedule(c, g, day)
-  else if (g === 1 && x.round === 1) cards[id] = { ...c, reps: 0, iv: Math.min(c.iv, 1), lapses: c.lapses + 1, due: day + 1 }
+  else if (g === 1 && x.round === 1) cards[id] = { ...c, reps: relapse(c), iv: Math.min(c.iv, 1), lapses: c.lapses + 1, due: day + 1 }
   const wrong = g === 1 ? [...x.wrong, k] : x.wrong, missed = g === 1 && !x.missed.includes(k) ? [...x.missed, k] : x.missed
-  let n: Session = { ...x, wrong, missed, i: x.i + 1 }, words = s.words
+  let n: Session = { ...x, wrong, missed, i: x.i + 1 }, words = s.words, seen = s.seen
   if (n.i >= x.queue.length) {
     const set = x.sets[x.si]
     if (wrong.length) n = { ...n, queue: shuffle(wrong), i: 0, round: x.round + 1, wrong: [], gate: true }
     else if (x.seq.slice(x.pos + 1).some(e => e.si === x.si)) n = advance(n)
-    else { n = { ...n, finished: true }; if (set.kind !== 'free') words = { ...words, [day]: (words[day] ?? 0) + set.ks.length } }
+    else { n = { ...n, finished: true }; if (set.kind !== 'free') { words = { ...words, [day]: (words[day] ?? 0) + set.ks.length }; seen = { ...seen, ...Object.fromEntries(set.ks.map(k => [k, day])) } } }
   }
-  return { ...s, cards, words, log: { ...s.log, [day]: (s.log[day] ?? 0) + 1 }, session: n }
+  return { ...s, cards, words, seen, log: { ...s.log, [day]: (s.log[day] ?? 0) + 1 }, session: n }
 }
 /** 以前の版で途中だった学習：いまの組は元の順番で終え、残りの組から新しい順番にする */
 const resume = (x: any): Session | null => {

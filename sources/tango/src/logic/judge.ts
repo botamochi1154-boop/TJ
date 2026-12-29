@@ -41,10 +41,11 @@ export function judge(input: string, w: Word, similars: Word[]): Verdict {
   if (ALSO[w.word]?.includes(body) || flat(body) === flat(target)) body = target
   const near = body !== target && similars.find(s => norm(s.word) === body)
   if (near) return { kind: 'hint', text: `「${near.word}」も近い意味です。ここでは別の単語を答えてください（${w.word[0]} で始まる${[...w.word].length}文字）。` }
-  const want = vowelStart(w.word) ? 'un か une' : 'le か la'
+  const mass = w.article === "l'", want = mass ? "l'" : vowelStart(w.word) ? 'un か une' : 'le か la'
   if (plain(body) !== plain(w.word)) return noun && [plain(w.word) + 's', plain(w.word) + 'x'].includes(plain(body)) ? { kind: 'hint', text: `複数形になっています。1つのときの形で、${w.article ? want + ' をつけて' : ''}答えてください。` } : { kind: 'wrong', input }
   if (w.article && noun) {
     if (!art) return { kind: 'hint', text: `冠詞もつけて答えてください（${want}）。` }
+    if (mass && /^(l'|de l')$/.test(art)) return { kind: body === target ? 'ok' : 'accent', input }
     if (art === "l'" && vowelStart(w.word)) return { kind: 'hint', text: "l' だと性が分からないので、un か une で答えてください。" }
     if (!/^(un|une|le|la)$/.test(art)) return { kind: 'hint', text: `ここでは ${want} をつけて答えてください。` }
     if (!(w.gender === 'm' ? ['un', 'le'] : ['une', 'la']).includes(art)) return { kind: 'gender', input }

@@ -14,8 +14,12 @@ S.item=id=>D.items[id];
 S.keep=it=>{if(!it||!it.s)return 0;return Math.pow(.9,Math.max(0,S.day()-S.day(it.t))/it.s)};   // 覚えている見込み
 const GROW=[1.15,1.5,2.3,2.6,2.8];
 // res: 1=正解 .5=アクセント違い 0=不正解。soft=文中で使えた等の間接的な記録（復習間隔は縮めない）
-S.record=(id,k,res,soft)=>{const now=S.now(),td=S.day(),it=D.items[id]||(D.items[id]={...blank(),f:td}),st=it.k[k];
- st[0]++;if(res){st[1]++;if(st[3]!==td){st[2]++;st[3]=td}}st[4]=res?1:0;
+// st[5]=「日をあけて、答えを見ずに書けた日数」。数えるのは、その日はじめて聞かれた1回だけ。
+// 初めて習った日、答えを見たあとの再出題、つづりが完全でない答え（アクセント違い）は数えない
+S.record=(id,k,res,soft,o={})=>{const now=S.now(),td=S.day(),it=D.items[id]||(D.items[id]={...blank(),f:td}),st=it.k[k];
+ const first=o.first||it.a!==td&&it.f!==td;if(k>0)it.a=td;
+ st[0]++;if(res){st[1]++;if(st[3]!==td){st[2]++;st[3]=td}}if(first||!res)st[4]=res===1?1:0;
+ if(first&&res===1&&k>0&&st[6]!==td){st[5]=(st[5]||0)+1;st[6]=td}
  if(soft&&!res){it.t=it.t||now;it.u=now;dirty();return it}
  if(res){const el=it.t?td-S.day(it.t):0;
   if(!it.s){it.s=k===0?1:k===1?1:2;}
@@ -25,7 +29,7 @@ S.record=(id,k,res,soft)=>{const now=S.now(),td=S.day(),it=D.items[id]||(D.items
  else{it.l++;it.s=Math.max(.6,it.s*.3);it.d=td}
  it.t=now;it.n++;it.u=now;dirty();return it};
 // 段階の合格：別々の2日以上で正解し、直近も正解で、忘れていないこと（正解回数だけでは合格にしない）
-S.passed=(it,k)=>{if(!it)return false;const x=it.k[k];return k===0?x[1]>0:x[2]>=2&&x[4]===1&&S.keep(it)>.7};
+S.passed=(it,k)=>{if(!it)return false;const x=it.k[k];return k===0?x[1]>0:(x[5]||0)>=2&&x[4]===1&&S.keep(it)>.7};
 // 上の段階（文で使える等）に合格していれば、下の段階（見て分かる・選べる・書ける）もできるとみなす
 S.has=(it,k)=>S.passed(it,k)||(k<3&&!!it&&[1,2,3,4].some(j=>j>k&&S.passed(it,j)));
 S.stage=it=>{let r=-1;for(let k=0;k<5;k++)if(S.has(it,k))r=k;return r};
