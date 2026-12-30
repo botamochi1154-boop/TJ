@@ -1,0 +1,219 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { supabase } from "./supabase";
+import { STORAGE_PREFIX } from "./config";
+import type { Budget, Closing, Expense, House, Member, Profile, Transfer } from "./types";
+import { todayJST } from "./dates";
+import { shiftMonth, monthKey } from "./budget";
+
+export interface HouseData {
+  house: House;
+  members: Member[];
+  people: Record<string, Profile>;
+  expenses: Expense[];
+  budgets: Budget[];
+  closings: Closing[];
+  transfers: Transfer[];
+}
+
+type Status = "loading" | "signed-out" | "no-house" | "ready";
+
+interface Store {
+  status: Status;
+  session: Session | null;
+  userId: string | null;
+  profile: Profile | null;
+  data: HouseData | null;
+  offline: boolean;
+  recovery: boolean;
+  clearRecovery: () => void;
+  refresh: () => Promise<void>;
+  /** RPC を呼び、成功したら最新を読み直す */
+  call: <T = unknown>(fn: string, args: Record<string, unknown>) => Promise<T>;
+}
+
+const Ctx = createContext<Store | null>(null);
+const cacheKey = (uid: string) => `${STORAGE_PREFIX}cache-v1-${uid}`;
+
+function readCache(uid: string): { profile: Profile; data: HouseData | null } | null {
+  try {
+    const raw = localStorage.getItem(cacheKey(uid));
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+function writeCache(uid: string, v: { profile: Profile; data: HouseData | null }) {
+  try {
+    localStorage.setItem(cacheKey(uid), JSON.stringify(v));
+  } catch {
+    /* 容量不足などは無視（表示には影響しない） */
+  }
+}
+
+async function must<T>(p: PromiseLike<{ data: T | null; error: { message: string } | null }>): Promise<T> {
+  const { data, error } = await p;
+  if (error) throw error;
+  return data as T;
+}
+
+async function loadAll(uid: string): Promise<{ profile: Profile; data: HouseData | null }> {
+  const profile = await must<Profile>(supabase.from("profiles").select("id, display_name, avatar_color").eq("id", uid).single());
+  const mine = await must<Member[]>(supabase.from("house_members").select("*").eq("user_id", uid));
+  if (!mine.length) return { profile, data: null };
+  const hid = mine[0].house_id;
+  // 画面に使うのは「未精算すべて」と「直近13か月」。それより前の精算済みは精算回の画面で読む
+  const since = shiftMonth(monthKey(todayJST()), -12);
+  const [house, members, people, expenses, budgets, closings, transfers] = await Promise.all([
+    must<House>(supabase.from("houses").select("id, name, invite_code, created_by").eq("id", hid).single()),
+    must<Member[]>(supabase.from("house_members").select("*").eq("house_id", hid).order("joined_at").order("user_id")),
+    must<Profile[]>(supabase.from("profiles").select("id, display_name, avatar_color")),
+    must<Expense[]>(
+      supabase
+        .from("expenses")
+        .select("*, expense_shares(*)")
+        .eq("house_id", hid)
+        .or(`closing_id.is.null,spent_on.gte.${since}`)
+        .order("spent_on", { ascending: false })
+        .order("created_at", { ascending: false })
+        .limit(1000),
+    ),
+    must<Budget[]>(supabase.from("budgets").select("house_id, month, scope, amount").eq("house_id", hid)),
+    must<Closing[]>(supabase.from("closings").select("*").eq("house_id", hid).order("seq", { ascending: false })),
+    must<Transfer[]>(supabase.from("closing_transfers").select("*").eq("house_id", hid)),
+  ]);
+  return {
+    profile,
+    data: { house, members, people: Object.fromEntries(people.map((p) => [p.id, p])), expenses, budgets, closings, transfers },
+  };
+}
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [loaded, setLoaded] = useState<{ uid: string; profile: Profile; data: HouseData | null } | null>(null);
+  const [offline, setOffline] = useState(!navigator.onLine);
+  const [recovery, setRecovery] = useState(false);
+  const uid = session?.user.id ?? null;
+  const uidRef = useRef(uid);
+  uidRef.current = uid;
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setAuthReady(true);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      setSession(s);
+      if (event === "PASSWORD_RECOVERY") setRecovery(true);
+      if (event === "SIGNED_OUT") setLoaded(null);
+    });
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  const refresh = useCallback(async () => {
+    const id = uidRef.current;
+    if (!id) return;
+    try {
+      const v = await loadAll(id);
+      if (uidRef.current !== id) return;
+      setLoaded({ uid: id, ...v });
+      setOffline(false);
+      writeCache(id, v);
+    } catch (e) {
+      const cached = readCache(id);
+      if (cached) setLoaded((cur) => (cur && cur.uid === id ? cur : { uid: id, ...cached }));
+      if (!navigator.onLine || /fetch|network|load failed/i.test(String((e as Error)?.message ?? e))) setOffline(true);
+      else throw e;
+    }
+  }, []);
+
+  // ログインしたら読み込み。保存済みがあれば先に表示する
+  useEffect(() => {
+    if (!uid) return;
+    const cached = readCache(uid);
+    if (cached) setLoaded({ uid, ...cached });
+    refresh().catch(() => {});
+  }, [uid, refresh]);
+
+  // 他の人の入力をすぐ反映（同じ家の行だけ）
+  const hid = loaded?.data?.house.id;
+  useEffect(() => {
+    if (!hid) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const kick = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => refresh().catch(() => {}), 300);
+    };
+    const ch = supabase.channel(`house-${hid}`);
+    for (const table of ["expenses", "budgets", "closings", "closing_transfers", "house_members"]) {
+      ch.on("postgres_changes", { event: "*", schema: "public", table, filter: `house_id=eq.${hid}` }, kick);
+    }
+    ch.on("postgres_changes", { event: "*", schema: "public", table: "houses", filter: `id=eq.${hid}` }, kick);
+    ch.subscribe();
+    return () => {
+      clearTimeout(timer);
+      supabase.removeChannel(ch);
+    };
+  }, [hid, refresh]);
+
+  // 電波の回復・アプリに戻ってきたときに読み直す
+  useEffect(() => {
+    const on = () => refresh().catch(() => {});
+    const off = () => setOffline(true);
+    const vis = () => document.visibilityState === "visible" && on();
+    window.addEventListener("online", on);
+    window.addEventListener("offline", off);
+    document.addEventListener("visibilitychange", vis);
+    return () => {
+      window.removeEventListener("online", on);
+      window.removeEventListener("offline", off);
+      document.removeEventListener("visibilitychange", vis);
+    };
+  }, [refresh]);
+
+  const call = useCallback(
+    async <T,>(fn: string, args: Record<string, unknown>): Promise<T> => {
+      const { data, error } = await supabase.rpc(fn, args);
+      if (error) throw error;
+      await refresh().catch(() => {});
+      return data as T;
+    },
+    [refresh],
+  );
+
+  const current = loaded && loaded.uid === uid ? loaded : null;
+  const status: Status = !authReady ? "loading" : !session ? "signed-out" : !current ? "loading" : current.data ? "ready" : "no-house";
+
+  const value = useMemo<Store>(
+    () => ({
+      status,
+      session,
+      userId: uid,
+      profile: current?.profile ?? null,
+      data: current?.data ?? null,
+      offline,
+      recovery,
+      clearRecovery: () => setRecovery(false),
+      refresh,
+      call,
+    }),
+    [status, session, uid, current, offline, recovery, refresh, call],
+  );
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useStore(): Store {
+  const s = useContext(Ctx);
+  if (!s) throw new Error("StoreProvider がありません");
+  return s;
+}
+
+/** 家のデータが必ずある画面用 */
+export function useHouse() {
+  const s = useStore();
+  if (!s.data || !s.userId) throw new Error("家のデータがありません");
+  const { data } = s;
+  const person = (id: string): Profile => data.people[id] ?? { id, display_name: "退去した人", avatar_color: "#9aa5a0" };
+  return { ...s, data, me: s.userId, person };
+}

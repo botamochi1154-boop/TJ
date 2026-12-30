@@ -1,0 +1,149 @@
+import { useState, type FormEvent } from "react";
+import { Mail } from "lucide-react";
+import { Logo } from "@/components/bits";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Field, Input } from "@/components/ui/form";
+import { Alert } from "@/components/ui/misc";
+import { APP_URL } from "@/lib/config";
+import { toMessage } from "@/lib/errors";
+import { supabase } from "@/lib/supabase";
+import { useStore } from "@/lib/store";
+
+type Mode = "login" | "signup" | "forgot";
+
+function AuthFrame({ children, sub }: { children: React.ReactNode; sub?: string }) {
+  return (
+    <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-5 py-10">
+      <div className="mb-6 flex flex-col items-center text-center">
+        <Logo />
+        <p className="mt-3 text-[13px] leading-relaxed text-muted">{sub ?? "3人のシェアハウスの立て替えと精算を、まとめて記録。"}</p>
+      </div>
+      <Card className="p-5">{children}</Card>
+    </div>
+  );
+}
+
+export function AuthPage({ inviteCode }: { inviteCode?: string }) {
+  const [mode, setMode] = useState<Mode>(inviteCode ? "signup" : "login");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setNotice(null);
+    setBusy(true);
+    try {
+      if (mode === "login") {
+        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        if (error) throw error;
+      } else if (mode === "signup") {
+        if (!name.trim()) throw new Error("表示名を入力してください。");
+        if (password.length < 8) throw new Error("パスワードは8文字以上にしてください。");
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: { data: { display_name: name.trim().slice(0, 30) }, emailRedirectTo: APP_URL + (inviteCode ? `#/join/${inviteCode}` : "") },
+        });
+        if (error) throw error;
+        if (!data.session) setNotice("確認メールを送りました。メールのリンクを開くと登録が完了します。");
+      } else {
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: APP_URL });
+        if (error) throw error;
+        setNotice("パスワード再設定のメールを送りました。メールのリンクから新しいパスワードを決めてください。");
+      }
+    } catch (err) {
+      const m = (err as Error).message;
+      setError(/^[\u3040-\u30ff\u4e00-\u9fff]/.test(m) ? m : toMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const title = mode === "login" ? "ログイン" : mode === "signup" ? "新しく登録" : "パスワードを忘れたとき";
+  return (
+    <AuthFrame sub={inviteCode ? "招待されています。登録（またはログイン）すると、そのまま家に入れます。" : undefined}>
+      <h1 className="mb-4 text-[17px] font-bold text-ink">{title}</h1>
+      <form onSubmit={submit} className="space-y-4">
+        {error && <Alert tone="danger">{error}</Alert>}
+        {notice && <Alert tone="success">{notice}</Alert>}
+        {mode === "signup" && (
+          <Field label="表示名" htmlFor="name" hint="家のメンバーに表示されます（例：Aさん）">
+            <Input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} autoComplete="nickname" required />
+          </Field>
+        )}
+        <Field label="メールアドレス" htmlFor="email">
+          <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
+        </Field>
+        {mode !== "forgot" && (
+          <Field label="パスワード" htmlFor="password" hint={mode === "signup" ? "8文字以上" : undefined}>
+            <Input
+              id="password"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete={mode === "signup" ? "new-password" : "current-password"}
+              minLength={mode === "signup" ? 8 : undefined}
+              required
+            />
+          </Field>
+        )}
+        <Button type="submit" size="lg" className="w-full" loading={busy}>
+          {mode === "login" ? "ログイン" : mode === "signup" ? "登録する" : <><Mail /> 再設定メールを送る</>}
+        </Button>
+      </form>
+      <div className="mt-5 space-y-2 text-center text-[13px]">
+        {mode !== "login" && (
+          <button className="font-semibold text-brand-700" onClick={() => setMode("login")}>
+            登録済みの方はログイン
+          </button>
+        )}
+        {mode !== "signup" && (
+          <button className="block w-full font-semibold text-brand-700" onClick={() => setMode("signup")}>
+            はじめての方は新しく登録
+          </button>
+        )}
+        {mode === "login" && (
+          <button className="block w-full text-muted" onClick={() => setMode("forgot")}>
+            パスワードを忘れたとき
+          </button>
+        )}
+      </div>
+    </AuthFrame>
+  );
+}
+
+export function ResetPasswordPage() {
+  const { clearRecovery } = useStore();
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (password.length < 8) return setError("パスワードは8文字以上にしてください。");
+    setBusy(true);
+    const { error } = await supabase.auth.updateUser({ password });
+    setBusy(false);
+    if (error) return setError(toMessage(error));
+    clearRecovery();
+  }
+  return (
+    <AuthFrame>
+      <h1 className="mb-4 text-[17px] font-bold text-ink">新しいパスワード</h1>
+      <form onSubmit={submit} className="space-y-4">
+        {error && <Alert tone="danger">{error}</Alert>}
+        <Field label="新しいパスワード" htmlFor="np" hint="8文字以上">
+          <Input id="np" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required />
+        </Field>
+        <Button type="submit" size="lg" className="w-full" loading={busy}>
+          保存してはじめる
+        </Button>
+      </form>
+    </AuthFrame>
+  );
+}
