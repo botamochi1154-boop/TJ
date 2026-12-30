@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import { STORAGE_PREFIX } from "./config";
-import type { Budget, Closing, Expense, House, Member, Profile, Recurring, RecurringSkip, Transfer } from "./types";
+import type { Budget, Closing, DeletionLog, Expense, House, Member, Profile, Recurring, RecurringSkip, Transfer } from "./types";
 import { todayJST } from "./dates";
 import { shiftMonth, monthKey } from "./budget";
 import { avatarLabels } from "./utils";
@@ -10,7 +10,6 @@ import { avatarLabels } from "./utils";
 import { t } from "@/lib/i18n";
 export interface HouseData {
   house: House;
-  /** 自分が入っているグループ（切り替え用） */
   /** 自分が入っているグループ（切り替え用） */
   houses: House[];
   recurrings: Recurring[];
@@ -21,6 +20,10 @@ export interface HouseData {
   budgets: Budget[];
   closings: Closing[];
   transfers: Transfer[];
+  /** 削除の記録（新しい順・最大100件） */
+  deletions: DeletionLog[];
+  /** 自分の復旧コードを作った日時（無ければ null） */
+  recoveryAt: string | null;
 }
 
 type Status = "loading" | "signed-out" | "no-house" | "ready";
@@ -36,9 +39,7 @@ interface Store {
   clearRecovery: () => void;
   refresh: () => Promise<void>;
   /** 表示するグループを切り替える */
-  /** 表示するグループを切り替える */
   switchHouse: (id: string) => void;
-  /** RPC を呼び、成功したら最新を読み直す */
   /** RPC を呼び、成功したら最新を読み直す */
   call: <T = unknown>(fn: string, args: Record<string, unknown>) => Promise<T>;
 }
@@ -93,11 +94,11 @@ async function loadAll(uid: string): Promise<{ profile: Profile; data: HouseData
   await supabase.rpc("run_recurring", { p_house: hid });
   // 画面に使うのは「未精算すべて」と「直近13か月」。それより前の精算済みは精算回の画面で読む
   const since = shiftMonth(monthKey(todayJST()), -12);
-  const [houses, members, people, expenses, budgets, closings, transfers, recurrings, skips] = await Promise.all([
+  const [houses, members, people, expenses, budgets, closings, transfers, recurrings, skips, deletions, recoveryAt] = await Promise.all([
     must<House[]>(
       supabase
         .from("houses")
-        .select("id, name, invite_code, created_by, currency")
+        .select("id, name, invite_code, created_by, currency, currency_changed_at")
         .in(
           "id",
           mine.map((m) => m.house_id),
@@ -115,11 +116,13 @@ async function loadAll(uid: string): Promise<{ profile: Profile; data: HouseData
         .order("created_at", { ascending: false })
         .limit(2000),
     ),
-    must<Budget[]>(supabase.from("budgets").select("house_id, month, scope, amount").eq("house_id", hid)),
+    must<Budget[]>(supabase.from("budgets").select("house_id, month, scope, amount, currency").eq("house_id", hid)),
     must<Closing[]>(supabase.from("closings").select("*").eq("house_id", hid).order("seq", { ascending: false })),
     must<Transfer[]>(supabase.from("closing_transfers").select("*").eq("house_id", hid)),
     must<Recurring[]>(supabase.from("recurring_expenses").select("*").eq("house_id", hid).order("created_at")),
     must<RecurringSkip[]>(supabase.from("recurring_skips").select("recurring_id, month")),
+    must<DeletionLog[]>(supabase.from("deletion_logs").select("*").eq("house_id", hid).order("deleted_at", { ascending: false }).limit(100)),
+    must<string | null>(supabase.rpc("recovery_code_created_at")),
   ]);
   const order = new Map(mine.map((m, i) => [m.house_id, i]));
   houses.sort((x, y) => (order.get(x.id) ?? 0) - (order.get(y.id) ?? 0));
@@ -142,6 +145,8 @@ async function loadAll(uid: string): Promise<{ profile: Profile; data: HouseData
       transfers,
       recurrings,
       skips: skips.filter((k) => recurrings.some((r) => r.id === k.recurring_id)),
+      deletions,
+      recoveryAt,
     },
   };
 }
@@ -204,7 +209,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       timer = setTimeout(() => refresh().catch(() => {}), 300);
     };
     const ch = supabase.channel(`house-${hid}`);
-    for (const table of ["expenses", "budgets", "closings", "closing_transfers", "house_members", "recurring_expenses"]) {
+    for (const table of ["expenses", "budgets", "closings", "closing_transfers", "house_members", "recurring_expenses", "deletion_logs"]) {
       ch.on("postgres_changes", { event: "*", schema: "public", table, filter: `house_id=eq.${hid}` }, kick);
     }
     ch.on("postgres_changes", { event: "*", schema: "public", table: "houses", filter: `id=eq.${hid}` }, kick);
@@ -279,7 +284,6 @@ export function useStore(): Store {
   return s;
 }
 
-/** グループのデータが必ずある画面用 */
 /** グループのデータが必ずある画面用 */
 export function useHouse() {
   const s = useStore();

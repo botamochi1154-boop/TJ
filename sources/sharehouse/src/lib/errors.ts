@@ -45,6 +45,9 @@ const messages = (): Record<string, string> => ({
   "Email not confirmed": t("メールアドレスの確認がまだです。届いたメールのリンクを開いてください。"),
   "INVALID_CURRENCY": t("通貨は円かユーロを選んでください。"),
   "HAS_RECORDS": t("記録があるグループは通貨を変えられません。新しいグループを作ってください。"),
+  "HAS_OPEN_EXPENSES": t("未精算の記録があるので、通貨を変えられません。先に締めて精算してください。"),
+  "HAS_PENDING_TRANSFERS": t("受け取り確認が済んでいない送金があるので、通貨を変えられません。"),
+  "NEEDS_REENTRY": t("通貨を変えたので、金額を新しい通貨で入れ直してください。"),
 });
 
 export function toMessage(err: unknown): string {

@@ -243,7 +243,6 @@ export function CategoryPicker({ value, onChange }: { value: Category; onChange:
 }
 
 /** 返金：from が to に直接払った（現金・送金アプリなど） */
-/** 返金：from が to に直接払った（現金・送金アプリなど） */
 function TransferForm({ presetFrom, presetTo, presetAmount }: { presetFrom?: string; presetTo?: string; presetAmount?: string }) {
   const { data, me, person, call, offline } = useHouse();
   const toast = useToast();
@@ -382,7 +381,7 @@ function TransferView({ e }: { e: Expense }) {
         <p className="mt-2 text-center text-[14px] font-semibold text-ink">
           {tt("{from} が {to} に払いました", { from: person(e.paid_by).display_name, to: person(to).display_name })}
         </p>
-        <Money value={e.amount} className="mt-1 block text-center text-[28px] font-extrabold text-ink" />
+        <Money value={e.amount} currency={e.currency} className="mt-1 block text-center text-[28px] font-extrabold text-ink" />
         <p className="mt-1 text-center text-[12px] text-muted">
           {formatDateLong(e.spent_on)}
           {e.memo && `${dot()}${e.memo}`}
@@ -408,7 +407,6 @@ function TransferView({ e }: { e: Expense }) {
   );
 }
 
-/** アバター（＋名前）をタップすると、その人の支出一覧へ */
 /** アバター（＋名前）をタップすると、その人の支出一覧へ */
 function PersonLink({ id, size = 26, withName }: { id: string; size?: number; withName?: boolean }) {
   const { person } = useHouse();
@@ -459,7 +457,7 @@ function ClosedExpense({ e }: { e: Expense }) {
               {t("{name}が立替", { name: person(e.paid_by).display_name })}
             </p>
           </div>
-          <Money value={e.amount} className="text-[18px] font-extrabold" />
+          <Money value={e.amount} currency={e.currency} className="text-[18px] font-extrabold" />
         </div>
         {e.recurring_id && (
           <Badge className="mt-3" tone="brand">
@@ -472,7 +470,7 @@ function ClosedExpense({ e }: { e: Expense }) {
               <div className="flex-1">
                 <PersonLink id={s.user_id} withName />
               </div>
-              <Money value={s.share} className="text-[14px] font-semibold" />
+              <Money value={s.share} currency={e.currency} className="text-[14px] font-semibold" />
             </div>
           ))}
         </div>

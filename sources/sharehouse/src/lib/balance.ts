@@ -39,7 +39,18 @@ export function openBalances(expenses: Expense[], members: Member[]): BalanceRow
     .sort((a, b) => (order.get(a.userId) ?? 999) - (order.get(b.userId) ?? 999));
 }
 
-/** 最小回数の送金ルート（n人なら最大 n−1 回。15人までは厳密に最小） */
+/**
+ * 最小回数の送金ルート（グループの上限の20人まで厳密に最小）。
+ * 20人だと計算に十数ミリ秒かかるので、残高が同じなら前の結果を使い回す（画面を描き直すたびに計算しない）。
+ */
+let lastKey = "";
+let lastPlan: PlannedTransfer[] = [];
 export function planTransfers(rows: BalanceRow[]): PlannedTransfer[] {
-  return planSettlements(rows.map((r) => ({ userId: r.userId, balance: r.net })));
+  const entries = rows.map((r) => ({ userId: r.userId, balance: r.net }));
+  const key = entries.map((e) => `${e.userId}:${e.balance}`).join(",");
+  if (key !== lastKey) {
+    lastPlan = planSettlements(entries);
+    lastKey = key;
+  }
+  return lastPlan;
 }

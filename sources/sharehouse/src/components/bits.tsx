@@ -5,7 +5,7 @@ import { currencySymbol, formatMoney, formatPlain, parseMoney } from "@/lib/mone
 import { getCurrency, setLang, useLang } from "@/lib/i18n";
 import { navigate } from "@/lib/router";
 import { cn } from "@/lib/utils";
-import type { Category, Profile } from "@/lib/types";
+import type { Category, Currency, Profile } from "@/lib/types";
 import { Avatar } from "@/components/ui/misc";
 
 import { t } from "@/lib/i18n";
@@ -74,11 +74,23 @@ export function CategoryBadge({ category, size = 40 }: { category: Category; siz
 }
 
 /** 金額。tone=auto は正なら緑・負なら赤 */
-/** 金額。tone=auto は正なら緑・負なら赤 */
-export function Money({ value, sign, tone, className }: { value: number; sign?: boolean; tone?: "auto"; className?: string }) {
+/** 金額。currency を渡さなければ、いま開いているグループの通貨で出す（過去の記録は記録したときの通貨を渡す） */
+export function Money({
+  value,
+  sign,
+  tone,
+  className,
+  currency,
+}: {
+  value: number;
+  sign?: boolean;
+  tone?: "auto";
+  className?: string;
+  currency?: Currency;
+}) {
   return (
     <span className={cn("num", tone === "auto" && (value > 0 ? "text-plus" : value < 0 ? "text-minus" : "text-ink-soft"), className)}>
-      {formatMoney(value, { sign })}
+      {formatMoney(value, { sign, currency })}
     </span>
   );
 }
@@ -105,7 +117,6 @@ export function PageHeader({ title, back, action }: { title: ReactNode; back?: s
   );
 }
 
-/** 予算の消化率。100% を超えたら赤 */
 /** 予算の消化率。100% を超えたら赤 */
 export function ProgressBar({ value, max, color = "#1F7A55", className }: { value: number; max: number; color?: string; className?: string }) {
   const ratio = max > 0 ? value / max : 0;

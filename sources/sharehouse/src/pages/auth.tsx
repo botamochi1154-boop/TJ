@@ -12,6 +12,10 @@ import { useStore } from "@/lib/store";
 
 import { t } from "@/lib/i18n";
 import { tt } from "@/lib/phrase";
+import { groupDigits } from "@/lib/recovery";
+
+/** 画面で作った（すでに訳してある）エラー文。そのまま出す */
+class ShownError extends Error {}
 type Mode = "login" | "signup" | "forgot";
 
 function AuthFrame({ children, sub }: { children: React.ReactNode; sub?: string }) {
@@ -47,17 +51,16 @@ export function AuthPage({ inviteCode }: { inviteCode?: string }) {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
       } else if (mode === "signup") {
-        if (!name.trim()) throw new Error(t("表示名を入力してください。"));
-        if (password.length < 8) throw new Error(t("パスワードは8文字以上にしてください。"));
+        if (!name.trim()) throw new ShownError(t("表示名を入力してください。"));
+        if (password.length < 8) throw new ShownError(t("パスワードは8文字以上にしてください。"));
         await signUp(email.trim(), password, name.trim().slice(0, 30));
       } else {
-        if (!/^\d{6}$/.test(code)) throw new Error(t("6桁の再設定コードを入れてください。"));
-        if (password.length < 8) throw new Error(t("新しいパスワードは8文字以上にしてください。"));
+        if (!/^(\d{6}|\d{12})$/.test(code)) throw new ShownError(t("6桁の再設定コードか、12桁の復旧コードを入れてください。"));
+        if (password.length < 8) throw new ShownError(t("新しいパスワードは8文字以上にしてください。"));
         await resetWithCode(email.trim(), code, password);
       }
     } catch (err) {
-      const m = (err as Error).message;
-      setError(/^[\u3040-\u30ff\u4e00-\u9fff]/.test(m) ? m : toMessage(err));
+      setError(err instanceof ShownError ? err.message : toMessage(err));
     } finally {
       setBusy(false);
     }
@@ -71,7 +74,7 @@ export function AuthPage({ inviteCode }: { inviteCode?: string }) {
         {error && <Alert tone="danger">{error}</Alert>}
         {mode === "forgot" && (
           <Alert tone="info">
-            {tt("グループのほかのメンバーに、アプリの「設定 → メンバー」から6桁の再設定コードを出してもらってください（30分有効）。")}
+            {tt("12桁の復旧コードを入れるか、グループのほかのメンバーに「設定 → メンバー」から6桁の再設定コード（30分有効）を出してもらってください。")}
           </Alert>
         )}
         {mode === "signup" && (
@@ -83,14 +86,14 @@ export function AuthPage({ inviteCode }: { inviteCode?: string }) {
           <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
         </Field>
         {mode === "forgot" && (
-          <Field label={t("再設定コード")} htmlFor="code">
+          <Field label={t("コード")} htmlFor="code" hint={t("6桁＝メンバーが出した再設定コード／12桁＝自分の復旧コード")}>
             <Input
               id="code"
               inputMode="numeric"
               autoComplete="one-time-code"
-              value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-              className="text-center text-lg font-bold tracking-[0.4em] num"
+              value={code.length > 6 ? groupDigits(code) : code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 12))}
+              className="text-center text-lg font-bold tracking-[0.2em] num"
               required
             />
           </Field>

@@ -16,6 +16,7 @@ import { ClosingPage, SettlePage } from "@/pages/settle";
 import { SettingsPage } from "@/pages/settings";
 import { toMessage } from "@/lib/errors";
 import { setCurrency, useLang } from "@/lib/i18n";
+import { RecoveryCodeDialog } from "@/components/recovery-dialog";
 
 const INVITE_KEY = `${STORAGE_PREFIX}pending-invite`;
 
@@ -110,7 +111,14 @@ function Gate() {
 /** 言語を切り替えたら画面を作り直す（読み込んだデータはそのまま） */
 function LangRoot() {
   const lang = useLang();
-  return <Gate key={lang} />;
+  const { refresh } = useStore();
+  return (
+    <>
+      <Gate key={lang} />
+      {/* 作ったばかりの復旧コード（登録直後・設定から）を1回だけ見せる */}
+      <RecoveryCodeDialog onDone={() => refresh().catch(() => {})} />
+    </>
+  );
 }
 
 export default function App() {

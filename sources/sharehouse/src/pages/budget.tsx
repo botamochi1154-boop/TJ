@@ -7,10 +7,11 @@ import { Dialog } from "@/components/ui/dialog";
 import { Alert } from "@/components/ui/misc";
 import { useToast } from "@/components/ui/toast";
 import { BUDGET_SCOPES, CATEGORIES, scopeLabel } from "@/lib/constants";
-import { effectiveBudget, monthKey, shiftMonth, spentInMonth } from "@/lib/budget";
+import { effectiveBudget, monthKey, shiftMonth, spentByCurrency, spentInMonth } from "@/lib/budget";
 import { formatMonth, todayJST } from "@/lib/dates";
 import { toMessage } from "@/lib/errors";
-import { formatMoney, moneyInputValue, parseMoney } from "@/lib/money";
+import { formatMoney, formatTotals, moneyInputValue, parseMoney } from "@/lib/money";
+import { cn } from "@/lib/utils";
 import { navigate } from "@/lib/router";
 import { useHouse } from "@/lib/store";
 import type { BudgetScope } from "@/lib/types";
@@ -29,10 +30,12 @@ export function BudgetPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const staleCount = BUDGET_SCOPES.filter((s) => effectiveBudget(data.budgets, month, s, data.house)?.stale).length;
   const ownRow = (scope: BudgetScope) => data.budgets.find((b) => b.scope === scope && b.month === month);
   const open = (scope: BudgetScope) => {
-    const eff = effectiveBudget(data.budgets, month, scope);
-    setAmountText(eff ? moneyInputValue(eff.amount) : "");
+    const eff = effectiveBudget(data.budgets, month, scope, data.house);
+    // 通貨を変えたあとの前の通貨の金額は、入れ直してもらうので入れておかない
+    setAmountText(eff && !eff.stale && eff.currency === data.house.currency ? moneyInputValue(eff.amount) : "");
     setError(null);
     setEditing(scope);
   };
@@ -69,10 +72,19 @@ export function BudgetPage() {
           <ChevronRight className="size-5" />
         </button>
       </div>
+      {staleCount > 0 && (
+        <Alert tone="warn" className="mb-4" title={t("予算を入れ直してください")}>
+          {t("通貨を変えたので、前の通貨の予算は使えません。金額は換算していません。")}
+        </Alert>
+      )}
       <div className="space-y-3">
         {BUDGET_SCOPES.map((scope) => {
-          const eff = effectiveBudget(data.budgets, month, scope);
-          const used = spentInMonth(data.expenses, month, scope);
+          const found = effectiveBudget(data.budgets, month, scope, data.house);
+          const stale = !!found?.stale;
+          const eff = found && !stale ? found : null;
+          // 予算があればその通貨の支出だけを数える。なければ通貨ごとに並べる
+          const used = eff ? spentInMonth(data.expenses, month, scope, eff.currency) : 0;
+          const usedText = eff ? null : formatTotals(spentByCurrency(data.expenses, month, scope), data.house.currency);
           const inherited = eff && eff.from !== month;
           const big = scope === "total";
           return (
@@ -96,9 +108,19 @@ export function BudgetPage() {
                 onClick={() => navigate(`/expenses?month=${month.slice(0, 7)}${scope === "total" ? "" : `&cat=${scope}`}`)}
                 aria-label={t("{0}の記録を見る", { 0: scopeLabel(scope) })}
               >
-                <div className="mt-2 flex items-baseline justify-between">
-                  <Money value={used} className={big ? "text-[22px] font-extrabold text-ink" : "text-[16px] font-bold text-ink"} />
-                  <span className="text-[12px] text-muted num">{eff ? `/ ${formatMoney(eff.amount)}` : t("予算なし")}</span>
+                <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-2">
+                  {eff ? (
+                    <Money value={used} currency={eff.currency} className={big ? "text-[22px] font-extrabold text-ink" : "text-[16px] font-bold text-ink"} />
+                  ) : (
+                    <span className={cn("num", big ? "text-[22px] font-extrabold text-ink" : "text-[16px] font-bold text-ink")}>{usedText}</span>
+                  )}
+                  {eff ? (
+                    <span className="text-[12px] text-muted num">/ {formatMoney(eff.amount, { currency: eff.currency })}</span>
+                  ) : stale ? (
+                    <span className="text-[12px] font-semibold text-warn">{t("入れ直してください")}</span>
+                  ) : (
+                    <span className="text-[12px] text-muted">{t("予算なし")}</span>
+                  )}
                 </div>
                 {eff && (
                   <>
@@ -106,8 +128,8 @@ export function BudgetPage() {
                     <p className="mt-1 text-right text-[11px] text-muted num">
                       {Math.round((used / eff.amount) * 100)}%{dot()}
                       {used <= eff.amount
-                        ? t("残り {amount}", { amount: formatMoney(eff.amount - used) })
-                        : t("{amount} オーバー", { amount: formatMoney(used - eff.amount) })}
+                        ? t("残り {amount}", { amount: formatMoney(eff.amount - used, { currency: eff.currency }) })
+                        : t("{amount} オーバー", { amount: formatMoney(used - eff.amount, { currency: eff.currency }) })}
                     </p>
                   </>
                 )}

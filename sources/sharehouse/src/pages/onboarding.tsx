@@ -118,7 +118,7 @@ export function OnboardingPage({ inviteCode, adding, mode }: { inviteCode?: stri
             required
           />
         </Field>
-        <Field label={t("通貨")} hint={t("記録を始めると変えられません")}>
+        <Field label={t("通貨")} hint={t("あとから設定で変えられます（金額は換算しません）")}>
           <Segmented
             value={currency}
             onChange={setCurrencyChoice}

@@ -20,7 +20,8 @@ export const fr: Record<string, string> = {
   "切り替える・新しく作る・招待コードで参加する": "Changer de groupe, en créer un ou en rejoindre un avec un code",
   "新しく作る": "Créer",
   "コードで参加": "Rejoindre",
-  "いっしょに暮らす人とのグループを新しく作ります。作ったあとで招待できます。": "Créez un groupe pour celles et ceux qui vivent avec vous. Vous pourrez les inviter ensuite.",
+  "いっしょに暮らす人とのグループを新しく作ります。作ったあとで招待できます。":
+    "Créez un groupe pour celles et ceux qui vivent avec vous. Vous pourrez les inviter ensuite.",
   "相手から届いた8文字の招待コードを入れてください。": "Saisissez le code d'invitation à 8 caractères que vous avez reçu.",
   "立て替え・返金を記録": "Ajouter une avance ou un remboursement",
   "オフライン：前回の内容を表示中（入力はつながってから）": "Hors ligne : dernières données affichées (saisie possible une fois reconnecté)",
@@ -182,15 +183,12 @@ export const fr: Record<string, string> = {
   "いっしょに暮らすふたりや仲間の、立て替え・固定費・精算をまとめて記録。":
     "Avances, charges fixes et comptes : tout ce que vous partagez à deux ou à plusieurs sous le même toit.",
   "表示名を入力してください。": "Saisissez un nom affiché.",
-  "6桁の再設定コードを入れてください。": "Saisissez le code à 6 chiffres.",
   "新しいパスワードは8文字以上にしてください。": "Le nouveau mot de passe doit faire au moins 8 caractères.",
   "ログイン": "Connexion",
   "新しく登録": "Inscription",
   "パスワードを決め直す": "Nouveau mot de passe",
   "招待されています。登録（またはログイン）すると、そのままグループに入れます。":
     "Vous êtes invité·e. Inscrivez-vous (ou connectez-vous) pour rejoindre directement le groupe.",
-  "グループのほかのメンバーに、アプリの「設定 → メンバー」から6桁の再設定コードを出してもらってください（30分有効）。":
-    "Demandez à un autre membre de créer un code à 6 chiffres dans « Réglages → Membres » (valable 30 min).",
   "表示名": "Nom affiché",
   "グループのメンバーに表示されます": "Visible par les membres du groupe",
   "メールアドレス": "Adresse e-mail",
@@ -316,7 +314,6 @@ export const fr: Record<string, string> = {
   "ふたり暮らし、家族、シェアハウスなど。あとから変えられます": "Couple, famille, colocation… Modifiable plus tard",
   "さくら荘、〇〇家 など": "Appart Belleville, Famille Martin…",
   "通貨": "Devise",
-  "記録を始めると変えられません": "Non modifiable une fois les premières dépenses saisies",
   "円（¥）": "Yen (¥)",
   "ユーロ（€）": "Euro (€)",
   "グループを作る": "Créer le groupe",
@@ -387,16 +384,11 @@ export const fr: Record<string, string> = {
   "言語と通貨": "Langue et devise",
   "言語": "Langue",
   "この端末だけに反映されます": "S'applique à cet appareil uniquement",
-  "記録があるグループは通貨を変えられません。別の通貨で使うときは、新しいグループを作ってください。":
-    "Ce groupe a déjà des données : la devise ne peut plus changer. Pour une autre devise, créez un nouveau groupe.",
-  "グループの全員に反映されます": "S'applique à tout le groupe",
   "通貨をユーロにしました": "Devise : euro",
   "通貨を円にしました": "Devise : yen",
   "プロフィール": "Profil",
   "色 {0}": "Couleur {0}",
   "パスワードを変えました": "Mot de passe modifié",
-  "忘れたときは、グループのほかのメンバーに「再設定コード」を出してもらい、ログイン画面の「パスワードを忘れたとき」から決め直せます。":
-    "En cas d'oubli, demandez un code de réinitialisation à un autre membre, puis utilisez « Mot de passe oublié » sur l'écran de connexion.",
   "データは同じグループのメンバーだけが見られます（データベースの行単位のアクセス制御で保護）。":
     "Seuls les membres du groupe voient les données (protection par contrôle d'accès ligne par ligne dans la base).",
   "{0}の再設定コード": "Code de réinitialisation de {0}",
@@ -429,4 +421,76 @@ export const fr: Record<string, string> = {
   "この精算は見つかりませんでした。": "Clôture introuvable.",
   "{time}に{name}が締めました": "Clôturé par {name} le {time}",
   "含まれる記録": "Dépenses incluses",
+  // ── 通貨の変更・復旧コード・削除の記録 ──
+  "復旧コード": "Code de secours",
+  "パスワードを忘れたとき、このコードで決め直せます。表示されるのは今だけです。":
+    "En cas d'oubli du mot de passe, ce code permet d'en choisir un nouveau. Il ne s'affiche qu'une seule fois.",
+  "保存しました": "Je l'ai noté",
+  "コピーできませんでした。書き写してください": "Copie impossible. Recopiez-le à la main",
+  "コードをコピー": "Copier le code",
+  "パスワード管理アプリやメモに保存してください。スクリーンショットでも構いません。":
+    "Gardez-le dans un gestionnaire de mots de passe ou une note. Une capture d'écran convient aussi.",
+  "このコードを知っている人は、あなたのパスワードを変えられます。人に見せないでください。":
+    "Quiconque connaît ce code peut changer votre mot de passe. Ne le montrez à personne.",
+  "1回使うと無効になります。設定からいつでも作り直せます。":
+    "Il ne sert qu'une fois. Vous pouvez en créer un nouveau à tout moment dans les réglages.",
+  "未精算の記録があるので、通貨を変えられません。先に締めて精算してください。":
+    "Il reste des dépenses non réglées : impossible de changer la devise. Clôturez et réglez d'abord.",
+  "受け取り確認が済んでいない送金があるので、通貨を変えられません。":
+    "Des paiements n'ont pas encore été confirmés : impossible de changer la devise.",
+  "通貨を変えたので、金額を新しい通貨で入れ直してください。": "La devise a changé : saisissez à nouveau le montant dans la nouvelle devise.",
+  "6桁の再設定コードか、12桁の復旧コードを入れてください。":
+    "Saisissez un code de réinitialisation à 6 chiffres ou un code de secours à 12 chiffres.",
+  "12桁の復旧コードを入れるか、グループのほかのメンバーに「設定 → メンバー」から6桁の再設定コード（30分有効）を出してもらってください。":
+    "Saisissez votre code de secours à 12 chiffres, ou demandez à un autre membre de créer un code à 6 chiffres dans « Réglages → Membres » (valable 30 min).",
+  "コード": "Code",
+  "6桁＝メンバーが出した再設定コード／12桁＝自分の復旧コード": "6 chiffres = code donné par un membre / 12 chiffres = votre code de secours",
+  "予算を入れ直してください": "Saisissez à nouveau le budget",
+  "通貨を変えたので、前の通貨の予算は使えません。金額は換算していません。":
+    "La devise a changé : les budgets dans l'ancienne devise ne s'appliquent plus. Rien n'a été converti.",
+  "入れ直してください": "À ressaisir",
+  "要再入力": "À ressaisir",
+  "復旧コードを作っておきましょう": "Créez un code de secours",
+  "作る": "Créer",
+  "1人のときにパスワードを忘れると、ほかに戻す方法がありません。":
+    "Seul·e dans le groupe, si vous oubliez votre mot de passe, il n'y a pas d'autre moyen de le récupérer.",
+  "金額を入れ直してください": "Montants à ressaisir",
+  "通貨を変えたので、固定費{n}件と予算は前の通貨のままです（換算はしていません）。入れ直すまで固定費は自動で記録されません。":
+    "La devise a changé : {n} charge fixe et les budgets sont encore dans l'ancienne devise (rien n'a été converti). Les charges fixes ne seront pas saisies automatiquement avant d'être mises à jour.|La devise a changé : {n} charges fixes et les budgets sont encore dans l'ancienne devise (rien n'a été converti). Les charges fixes ne seront pas saisies automatiquement avant d'être mises à jour.",
+  "通貨を変えたので、予算は前の通貨のままです（換算はしていません）。":
+    "La devise a changé : les budgets sont encore dans l'ancienne devise (rien n'a été converti).",
+  "あとから設定で変えられます（金額は換算しません）": "Modifiable plus tard dans les réglages (sans conversion des montants)",
+  "通貨を変えたので、前の通貨の金額のままの固定費は自動で記録されません。開いて金額を入れ直してください（換算はしていません）。":
+    "La devise a changé : les charges fixes encore dans l'ancienne devise ne sont plus saisies automatiquement. Ouvrez-les pour ressaisir le montant (rien n'a été converti).",
+  "前の金額は {amount} でした。通貨を変えたので、新しい通貨で入れ直してください（換算はしていません）。":
+    "L'ancien montant était de {amount}. La devise a changé : saisissez-le à nouveau dans la nouvelle devise (rien n'a été converti).",
+  "共有する": "Partager",
+  "未精算の記録（{open}件）や受け取り待ちの送金（{pending}件）があるあいだは変えられません。精算を済ませてから変えてください。":
+    "Impossible tant qu'il reste des dépenses non réglées ({open}) ou des paiements en attente ({pending}). Faites d'abord les comptes.",
+  "グループの全員に反映されます。金額は換算しません。": "S'applique à tout le groupe. Les montants ne sont pas convertis.",
+  "通貨をユーロにしますか？": "Passer à l'euro ?",
+  "通貨を円にしますか？": "Passer au yen ?",
+  "換算せずに変える": "Changer sans convertir",
+  "金額は換算しません。数字はそのまま、通貨だけが変わります。": "Les montants ne sont pas convertis : les chiffres restent, seule la devise change.",
+  "これまでの記録と精算は、記録したときの通貨のまま残ります。": "Les dépenses et clôtures passées restent dans la devise d'origine.",
+  "金額が決まっている固定費（{n}件）は、金額を入れ直すまで自動で記録されません。":
+    "Les charges à montant fixe ({n}) ne seront plus saisies automatiquement tant que leur montant n'aura pas été ressaisi.",
+  "今月からの予算は入れ直してください。": "Les budgets à partir de ce mois-ci devront être ressaisis.",
+  "グループの全員に反映されます。": "Le changement s'applique à tout le groupe.",
+  "忘れたときは、ログイン画面の「パスワードを忘れたとき」から、復旧コードか、ほかのメンバーが出した再設定コードで決め直せます。":
+    "En cas d'oubli, utilisez « Mot de passe oublié » sur l'écran de connexion avec votre code de secours ou un code donné par un autre membre.",
+  "{date}に作りました": "Créé le {date}",
+  "まだありません": "Pas encore créé",
+  "12桁のコードです。1人のときでも、これがあればパスワードを決め直せます。コードは作ったときに1回だけ表示されます。":
+    "Un code à 12 chiffres qui permet de choisir un nouveau mot de passe, même seul·e. Il ne s'affiche qu'une fois, au moment de sa création.",
+  "復旧コードを作りました": "Code de secours créé",
+  "作り直す": "En créer un nouveau",
+  "復旧コードを作る": "Créer un code de secours",
+  "復旧コードを作り直しますか？": "Créer un nouveau code de secours ?",
+  "いまのコードは使えなくなります。": "Le code actuel ne fonctionnera plus.",
+  "削除の記録": "Suppressions",
+  "{name}が{time}に削除": "Supprimé par {name} le {time}",
+  "{date}・{name}が立替": "{date} · avancé par {name}",
+  "たたむ": "Réduire",
+  "すべて見る（{n}件）": "Tout voir ({n})",
 };

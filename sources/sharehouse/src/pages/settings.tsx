@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from "react";
-import { Check, Copy, DoorOpen, House, KeyRound, LogOut, MessageCircle, Plus, RefreshCw, UserMinus } from "lucide-react";
+import { type FormEvent, useEffect, useState } from "react";
+import { Check, Copy, DoorOpen, House, KeyRound, LogOut, MessageCircle, Plus, RefreshCw, Share2, ShieldCheck, UserMinus } from "lucide-react";
 import { PageHeader, PersonAvatar, SectionTitle, Segmented } from "@/components/bits";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -8,15 +8,17 @@ import { Field, Input } from "@/components/ui/form";
 import { Avatar, Badge } from "@/components/ui/misc";
 import { useToast } from "@/components/ui/toast";
 import { APP_URL } from "@/lib/config";
-import { AVATAR_COLORS, MAX_MEMBERS } from "@/lib/constants";
+import { APP_NAME, AVATAR_COLORS, MAX_MEMBERS } from "@/lib/constants";
 import { toMessage } from "@/lib/errors";
-import { navigate } from "@/lib/router";
+import { navigate, queryOf, usePath } from "@/lib/router";
 import { supabase } from "@/lib/supabase";
 import { useHouse } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 import { getLang, setLang, t, type Currency, type Lang } from "@/lib/i18n";
+import { formatDateLong } from "@/lib/dates";
 import { tt } from "@/lib/phrase";
+import { createRecoveryCode } from "@/lib/recovery";
 export function SettingsPage() {
   const { data, me, profile, person, call, refresh, offline, switchHouse } = useHouse();
   const toast = useToast();
@@ -43,9 +45,33 @@ export function SettingsPage() {
   }
   const isOwner = data.members.some((m) => m.user_id === me && m.role === "owner");
   const link = `${APP_URL}#/join/${data.house.invite_code}`;
+  const inviteText = t("「{0}」の立て替え・精算のグループに招待します。\n{1}", { 0: data.house.name, 1: link });
+  /** 端末の共有メニュー。使えない端末（パソコンのブラウザなど）ではリンクをコピーする */
+  async function shareInvite() {
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title: APP_NAME, text: inviteText });
+        return;
+      } catch (err) {
+        if ((err as DOMException)?.name === "AbortError") return; // 自分で閉じた
+      }
+    }
+    await copyLink();
+  }
   const full = data.members.length >= MAX_MEMBERS;
-  // 記録があると金額の意味が変わるので通貨は変えられない（DB でも同じ条件で止める）
-  const hasRecords = data.expenses.length > 0 || data.recurrings.length > 0 || data.budgets.length > 0;
+  // 通貨を変えられるのは、未精算の支出も、受け取り確認待ちの送金もないとき（DB でも同じ条件で止める）
+  const openCount = data.expenses.filter((e) => !e.closing_id).length;
+  const pendingCount = data.transfers.filter((tr) => !tr.received_at).length;
+  const currencyBlocked = openCount > 0 || pendingCount > 0;
+  const [currencyTo, setCurrencyTo] = useState<Currency | null>(null);
+  const [recreate, setRecreate] = useState(false);
+  // 「?to=recovery」などで来たら、その場所まで送る
+  const path = usePath();
+  const jumpTo = queryOf(path).get("to");
+  useEffect(() => {
+    if (jumpTo) requestAnimationFrame(() => document.getElementById(jumpTo)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }, [jumpTo]);
+  const fixedRecurring = data.recurrings.filter((r) => r.amount !== null || r.split_method === "exact").length;
 
   const run = async (key: string, fn: () => Promise<unknown>, ok: string) => {
     setBusy(key);
@@ -134,14 +160,21 @@ export function SettingsPage() {
             {copied ? <Check /> : <Copy />}
             {copied ? t("コピーしました") : t("リンクをコピー")}
           </Button>
-          <a
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#06C755] text-sm font-semibold text-white"
-            href={`https://line.me/R/msg/text/?${encodeURIComponent(t("「{0}」の立て替え・精算のグループに招待します。\n{1}", { 0: data.house.name, 1: link }))}`}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <MessageCircle className="size-[18px]" /> {t("LINEで送る")}
-          </a>
+          {getLang() === "fr" ? (
+            // フランスでは LINE はあまり使われないので、端末の共有メニュー（WhatsApp・SMS・メールなど）を出す
+            <Button onClick={shareInvite}>
+              <Share2 /> {t("共有する")}
+            </Button>
+          ) : (
+            <a
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#06C755] text-sm font-semibold text-white"
+              href={`https://line.me/R/msg/text/?${encodeURIComponent(inviteText)}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <MessageCircle className="size-[18px]" /> {t("LINEで送る")}
+            </a>
+          )}
         </div>
         {isOwner && (
           <button
@@ -227,21 +260,19 @@ export function SettingsPage() {
         <Field
           label={t("通貨")}
           hint={
-            hasRecords
-              ? t("記録があるグループは通貨を変えられません。別の通貨で使うときは、新しいグループを作ってください。")
-              : t("グループの全員に反映されます")
+            currencyBlocked
+              ? t("未精算の記録（{open}件）や受け取り待ちの送金（{pending}件）があるあいだは変えられません。精算を済ませてから変えてください。", {
+                  open: openCount,
+                  pending: pendingCount,
+                })
+              : t("グループの全員に反映されます。金額は換算しません。")
           }
         >
           <Segmented<Currency>
             value={data.house.currency ?? "JPY"}
-            disabled={hasRecords || offline || busy === "currency"}
+            disabled={currencyBlocked || offline || busy === "currency"}
             onChange={(c) => {
-              if (c === data.house.currency) return;
-              run(
-                "currency",
-                () => call("set_house_currency", { p_house: data.house.id, p_currency: c }),
-                c === "EUR" ? t("通貨をユーロにしました") : t("通貨を円にしました"),
-              );
+              if (c !== data.house.currency) setCurrencyTo(c);
             }}
             options={[
               { value: "JPY", label: t("円（¥）") },
@@ -250,6 +281,43 @@ export function SettingsPage() {
           />
         </Field>
       </Card>
+      <Dialog
+        open={currencyTo !== null}
+        onClose={() => setCurrencyTo(null)}
+        title={currencyTo === "EUR" ? t("通貨をユーロにしますか？") : t("通貨を円にしますか？")}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setCurrencyTo(null)}>
+              {t("やめる")}
+            </Button>
+            <Button
+              loading={busy === "currency"}
+              disabled={offline}
+              onClick={async () => {
+                const c = currencyTo!;
+                await run(
+                  "currency",
+                  () => call("set_house_currency", { p_house: data.house.id, p_currency: c }),
+                  c === "EUR" ? t("通貨をユーロにしました") : t("通貨を円にしました"),
+                );
+                setCurrencyTo(null);
+              }}
+            >
+              {t("換算せずに変える")}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-2.5 text-[13.5px] leading-[1.7] text-ink-soft">
+          <p className="font-bold text-minus">{tt("金額は換算しません。数字はそのまま、通貨だけが変わります。")}</p>
+          <ul className="list-disc space-y-1.5 pl-5">
+            <li>{tt("これまでの記録と精算は、記録したときの通貨のまま残ります。")}</li>
+            {fixedRecurring > 0 && <li>{tt("金額が決まっている固定費（{n}件）は、金額を入れ直すまで自動で記録されません。", { n: fixedRecurring })}</li>}
+            <li>{tt("今月からの予算は入れ直してください。")}</li>
+            <li>{tt("グループの全員に反映されます。")}</li>
+          </ul>
+        </div>
+      </Dialog>
       <div id="profile" className="scroll-mt-20" />
       <SectionTitle>{t("プロフィール")}</SectionTitle>
       <Card className="p-5">
@@ -310,10 +378,58 @@ export function SettingsPage() {
             {t("変更")}
           </Button>
         </form>
-        <p className="mt-2 text-[11px] leading-relaxed text-muted">
-          {tt("忘れたときは、グループのほかのメンバーに「再設定コード」を出してもらい、ログイン画面の「パスワードを忘れたとき」から決め直せます。")}
+        <p className="mt-2 text-[12px] leading-[1.7] text-muted">
+          {tt("忘れたときは、ログイン画面の「パスワードを忘れたとき」から、復旧コードか、ほかのメンバーが出した再設定コードで決め直せます。")}
         </p>
       </Card>
+      <div id="recovery" className="scroll-mt-20" />
+      <SectionTitle>{t("復旧コード")}</SectionTitle>
+      <Card className="p-5">
+        <div className="flex items-start gap-3">
+          <ShieldCheck className={cn("mt-0.5 size-5 shrink-0", data.recoveryAt ? "text-brand-600" : "text-warn")} />
+          <div className="min-w-0 flex-1 text-[13.5px] leading-[1.7]">
+            {data.recoveryAt ? (
+              <p className="text-ink">{t("{date}に作りました", { date: formatDateLong(data.recoveryAt.slice(0, 10)) })}</p>
+            ) : (
+              <p className="font-semibold text-warn">{t("まだありません")}</p>
+            )}
+            <p className="mt-0.5 text-muted">
+              {tt("12桁のコードです。1人のときでも、これがあればパスワードを決め直せます。コードは作ったときに1回だけ表示されます。")}
+            </p>
+          </div>
+        </div>
+        <Button
+          variant={data.recoveryAt ? "outline" : "primary"}
+          className="mt-3 w-full"
+          loading={busy === "recovery"}
+          disabled={offline}
+          onClick={() => (data.recoveryAt ? setRecreate(true) : run("recovery", createRecoveryCode, t("復旧コードを作りました")))}
+        >
+          <KeyRound /> {data.recoveryAt ? t("作り直す") : t("復旧コードを作る")}
+        </Button>
+      </Card>
+      <Dialog
+        open={recreate}
+        onClose={() => setRecreate(false)}
+        title={t("復旧コードを作り直しますか？")}
+        description={t("いまのコードは使えなくなります。")}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setRecreate(false)}>
+              {t("やめる")}
+            </Button>
+            <Button
+              loading={busy === "recovery"}
+              onClick={async () => {
+                await run("recovery", createRecoveryCode, t("復旧コードを作りました"));
+                setRecreate(false);
+              }}
+            >
+              {t("作り直す")}
+            </Button>
+          </>
+        }
+      />
       <div className="mt-6 flex flex-col items-center gap-2">
         <Button variant="danger-ghost" onClick={() => supabase.auth.signOut()}>
           <LogOut /> {t("ログアウト")}

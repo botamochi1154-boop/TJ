@@ -71,3 +71,20 @@ export function moneyInputValue(value: number | null | undefined, c: Currency = 
   const s = (value / 100).toFixed(2).replace(/\.00$/, "");
   return getLang() === "fr" ? s.replace(".", ",") : s;
 }
+
+/** 通貨ごとの合計を「¥12,000 + 45,00 €」のように並べる。first の通貨を先に。何もなければ 0 */
+export function formatTotals(totals: Partial<Record<Currency, number>>, first: Currency = getCurrency()): string {
+  const order: Currency[] = first === "EUR" ? ["EUR", "JPY"] : ["JPY", "EUR"];
+  const parts = order.filter((c) => totals[c]).map((c) => formatMoney(totals[c]!, { currency: c }));
+  return parts.length ? parts.join(" + ") : formatMoney(0, { currency: first });
+}
+
+/** 記録の金額を通貨ごとに足す */
+export function sumByCurrency(items: { amount: number; currency?: Currency }[], fallback: Currency = getCurrency()): Partial<Record<Currency, number>> {
+  const out: Partial<Record<Currency, number>> = {};
+  for (const it of items) {
+    const c = it.currency ?? fallback;
+    out[c] = (out[c] ?? 0) + it.amount;
+  }
+  return out;
+}

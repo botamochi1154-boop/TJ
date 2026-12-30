@@ -60,7 +60,7 @@ function exp(paid: string, amount: number, shares: Record<string, number>, extra
   const id = `e${++n}`;
   return {
     id, house_id: "h", spent_on: "2026-12-10", category: "food", amount, memo: "", paid_by: paid, split_method: "exact",
-    closing_id: null, created_by: paid, created_at: "", updated_at: "", version: 1, kind: "expense", recurring_id: null, recurring_month: null,
+    closing_id: null, created_by: paid, created_at: "", updated_at: "", version: 1, kind: "expense", recurring_id: null, recurring_month: null, currency: "JPY",
     expense_shares: Object.entries(shares).map(([user_id, share]) => ({ expense_id: id, user_id, input: share, share })),
     ...extra,
   };
@@ -94,13 +94,13 @@ test("1人の差額が0なら送金は1回", () => {
 
 test("予算：前の月を引き継ぐ・0は予算なし・個人立替は数えない", () => {
   const b: Budget[] = [
-    { house_id: "h", month: "2026-10-01", scope: "total", amount: 100000 },
-    { house_id: "h", month: "2026-12-01", scope: "total", amount: 150000 },
-    { house_id: "h", month: "2026-11-01", scope: "food", amount: 30000 },
-    { house_id: "h", month: "2027-01-01", scope: "food", amount: 0 },
+    { house_id: "h", month: "2026-10-01", scope: "total", amount: 100000, currency: "JPY" },
+    { house_id: "h", month: "2026-12-01", scope: "total", amount: 150000, currency: "JPY" },
+    { house_id: "h", month: "2026-11-01", scope: "food", amount: 30000, currency: "JPY" },
+    { house_id: "h", month: "2027-01-01", scope: "food", amount: 0, currency: "JPY" },
   ];
-  assert.deepEqual(effectiveBudget(b, "2026-11-01", "total"), { amount: 100000, from: "2026-10-01" });
-  assert.deepEqual(effectiveBudget(b, "2027-02-01", "total"), { amount: 150000, from: "2026-12-01" });
+  assert.deepEqual(effectiveBudget(b, "2026-11-01", "total"), { amount: 100000, from: "2026-10-01", currency: "JPY", stale: false });
+  assert.deepEqual(effectiveBudget(b, "2027-02-01", "total"), { amount: 150000, from: "2026-12-01", currency: "JPY", stale: false });
   assert.equal(effectiveBudget(b, "2027-01-01", "food"), null);
   assert.equal(effectiveBudget(b, "2026-09-01", "total"), null);
 
@@ -147,7 +147,7 @@ test("固定費：支払日（月末は丸める）と入力待ち", () => {
   assert.equal(dueDate("2026-02-01", 31), "2026-02-28");
   assert.equal(dueDate("2028-02-01", 30), "2028-02-29");
   assert.equal(dueDate("2026-12-01", 25), "2026-12-25");
-  const r: Recurring = { id: "r1", house_id: "h", title: "電気代", category: "utilities", amount: null, paid_by: A, split_method: "equal", users: [A, B, C], inputs: null, day_of_month: 20, start_month: "2026-10-01", active: true };
+  const r: Recurring = { id: "r1", house_id: "h", title: "電気代", category: "utilities", amount: null, paid_by: A, split_method: "equal", users: [A, B, C], inputs: null, day_of_month: 20, start_month: "2026-10-01", active: true, currency: "JPY" };
   assert.equal(nextDue(r, "2026-12-21"), "2027-01-20");
   assert.equal(nextDue(r, "2026-12-20"), "2026-12-20");
   const done = exp(A, 9000, { a: 3000, b: 3000, c: 3000 }, { recurring_id: "r1", recurring_month: "2026-11-01" });

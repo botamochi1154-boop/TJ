@@ -1,3 +1,4 @@
+import { createRecoveryCode } from "./recovery";
 import { supabase } from "./supabase";
 
 /**
@@ -25,8 +26,11 @@ export async function signUp(email: string, password: string, displayName: strin
   await callAccount({ action: "signup", email, password, display_name: displayName });
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw error;
+  // 1人でもパスワードを戻せるよう、登録したらすぐ復旧コードを作って1回だけ見せる（失敗しても登録は済んでいる）
+  await createRecoveryCode().catch(() => {});
 }
 
+/** 6桁＝メンバーが出した再設定コード、12桁＝自分の復旧コード（使うと無効になる） */
 export async function resetWithCode(email: string, code: string, password: string) {
   await callAccount({ action: "reset", email, code, password });
   const { error } = await supabase.auth.signInWithPassword({ email, password });

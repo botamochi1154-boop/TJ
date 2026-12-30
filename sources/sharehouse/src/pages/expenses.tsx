@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from "react";
 import { ReceiptText, X } from "lucide-react";
-import { Money, PageHeader, PersonAvatar, Segmented } from "@/components/bits";
+import { PageHeader, PersonAvatar, Segmented } from "@/components/bits";
 import { ExpenseRow } from "@/components/rows";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/misc";
 import { CATEGORIES } from "@/lib/constants";
 import { formatDateLong, formatMonth, todayJST } from "@/lib/dates";
+import { formatTotals, sumByCurrency } from "@/lib/money";
 import { navigate } from "@/lib/router";
 import { useHouse } from "@/lib/store";
 import type { Category, Expense } from "@/lib/types";
@@ -14,7 +15,6 @@ import { groupBy } from "@/lib/utils";
 import { dot, t } from "@/lib/i18n";
 type Filter = "open" | "month" | "all";
 
-/** 支出一覧。?who=人 / ?cat=カテゴリ / ?month=YYYY-MM / ?f=all で絞り込める（ホームや予算からタップで来る） */
 /** 支出一覧。?who=人 / ?cat=カテゴリ / ?month=YYYY-MM / ?f=all で絞り込める（ホームや予算からタップで来る） */
 export function ExpensesPage({ query }: { query: URLSearchParams }) {
   const { data, person } = useHouse();
@@ -33,7 +33,8 @@ export function ExpensesPage({ query }: { query: URLSearchParams }) {
       (!month || e.spent_on.startsWith(month)),
   );
   const days = groupBy(list, (e) => e.spent_on);
-  const total = list.filter((e) => e.kind !== "transfer").reduce((s, e) => s + e.amount, 0);
+  // 通貨を変えたグループでは円とユーロが混ざることがあるので、通貨ごとに足す
+  const total = formatTotals(sumByCurrency(list.filter((e) => e.kind !== "transfer")), data.house.currency);
   const clear = (key: string) => {
     const q = new URLSearchParams(query);
     q.delete(key);
@@ -68,7 +69,7 @@ export function ExpensesPage({ query }: { query: URLSearchParams }) {
       <p className="mt-3 px-1 text-right text-[12px] text-muted">
         {t("{n}件", { n: list.length })}
         {dot()}
-        {t("立て替え合計")} <Money value={total} className="font-bold text-ink" />
+        {t("立て替え合計")} <b className="font-bold text-ink num">{total}</b>
       </p>
       {list.length === 0 ? (
         <Card className="mt-2">

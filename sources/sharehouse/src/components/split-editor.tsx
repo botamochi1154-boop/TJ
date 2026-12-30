@@ -26,11 +26,9 @@ export interface SplitInit {
   method: SplitMethod;
   users: string[];
   /** users と同じ並びの入力（金額指定＝円、比率＝重み） */
-  /** users と同じ並びの入力（金額指定＝円、比率＝重み） */
   inputs?: (number | null)[] | null;
 }
 
-/** 立て替えた人・対象者・割り方の状態。支出の入力と固定費の登録で共通 */
 /** 立て替えた人・対象者・割り方の状態。支出の入力と固定費の登録で共通 */
 export function useSplit(memberIds: string[], init: SplitInit) {
   const toMap = (m: SplitMethod) =>
@@ -56,7 +54,6 @@ export function useSplit(memberIds: string[], init: SplitInit) {
 }
 export type Split = ReturnType<typeof useSplit>;
 
-/** 金額（未定なら仮の金額）での負担額の計算結果 */
 /** 金額（未定なら仮の金額）での負担額の計算結果 */
 export function useSplitResult(amount: number | null, split: Split): SplitResult | null {
   return useMemo(

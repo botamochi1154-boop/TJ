@@ -27,7 +27,10 @@ const dayLabel = (d: number) => (d >= 31 ? t("毎月 月末") : t("毎月 {0}日
 export function RecurringListPage() {
   const { data, person } = useHouse();
   const list = data.recurrings;
-  const monthly = list.filter((r) => r.active && r.amount).reduce((s, r) => s + (r.amount ?? 0), 0);
+  // 通貨を変えたあと金額を入れ直していない固定費（前の通貨のまま）
+  const isStale = (r: Recurring) => r.currency !== data.house.currency && (r.amount !== null || r.split_method === "exact");
+  const monthly = list.filter((r) => r.active && r.amount && !isStale(r)).reduce((s, r) => s + (r.amount ?? 0), 0);
+  const staleCount = list.filter((r) => r.active && isStale(r)).length;
   return (
     <div>
       <PageHeader
@@ -59,6 +62,11 @@ export function RecurringListPage() {
         </Card>
       ) : (
         <>
+          {staleCount > 0 && (
+            <Alert tone="warn" className="mb-3" title={t("金額を入れ直してください")}>
+              {t("通貨を変えたので、前の通貨の金額のままの固定費は自動で記録されません。開いて金額を入れ直してください（換算はしていません）。")}
+            </Alert>
+          )}
           <Card className="divide-y divide-line overflow-hidden">
             {list.map((r) => (
               <button
@@ -83,11 +91,15 @@ export function RecurringListPage() {
                 </div>
                 <div className="shrink-0 text-right">
                   {r.amount ? (
-                    <Money value={r.amount} className="block text-[15px] font-bold text-ink" />
+                    <Money value={r.amount} currency={r.currency} className={cn("block text-[15px] font-bold", isStale(r) ? "text-muted line-through" : "text-ink")} />
                   ) : (
                     <span className="block text-[13px] font-bold text-warn">{t("毎月入力")}</span>
                   )}
-                  {r.active && <span className="text-[11px] text-muted">{t("次回 {date}", { date: formatDate(nextDue(r)) })}</span>}
+                  {isStale(r) ? (
+                    <Badge tone="warn">{t("要再入力")}</Badge>
+                  ) : (
+                    r.active && <span className="text-[11px] text-muted">{t("次回 {date}", { date: formatDate(nextDue(r)) })}</span>
+                  )}
                 </div>
                 <ChevronRight className="size-4 shrink-0 text-line" />
               </button>
@@ -143,7 +155,9 @@ function RecurringForm({
   const [title, setTitle] = useState(existing?.title ?? "");
   const [category, setCategory] = useState<Category>(existing?.category ?? "rent");
   const [variable, setVariable] = useState(existing ? existing.amount === null : false);
-  const [amountText, setAmountText] = useState(existing?.amount ? moneyInputValue(existing.amount) : "");
+  // 通貨を変えたあと前の通貨の金額のままなら、入れ直してもらうので空にしておく
+  const stale = !!existing && existing.currency !== data.house.currency && (existing.amount !== null || existing.split_method === "exact");
+  const [amountText, setAmountText] = useState(existing?.amount && !stale ? moneyInputValue(existing.amount) : "");
   const [day, setDay] = useState(existing?.day_of_month ?? 25);
   const [start, setStart] = useState(existing?.start_month ?? thisMonth);
   const [active, setActive] = useState(existing?.active ?? true);
@@ -151,7 +165,7 @@ function RecurringForm({
     paidBy: existing && memberIds.includes(existing.paid_by) ? existing.paid_by : memberIds.includes(me) ? me : memberIds[0],
     method: existing?.split_method ?? "equal",
     users: existing ? existing.users.filter((u) => memberIds.includes(u)) : memberIds,
-    inputs: existing?.inputs ?? null,
+    inputs: stale && existing?.split_method === "exact" ? null : (existing?.inputs ?? null),
   });
   const amount = variable ? null : parseMoney(amountText);
   const result = useSplitResult(variable ? 10000 : amount, split);
@@ -209,6 +223,13 @@ function RecurringForm({
 
   return (
     <form onSubmit={submit} className="space-y-4">
+      {stale && (
+        <Alert tone="warn" title={t("金額を入れ直してください")}>
+          {t("前の金額は {amount} でした。通貨を変えたので、新しい通貨で入れ直してください（換算はしていません）。", {
+            amount: existing?.amount != null ? formatMoney(existing.amount, { currency: existing.currency }) : "—",
+          })}
+        </Alert>
+      )}
       <PageHeader
         title={existing ? t("固定費を編集") : t("固定費を追加")}
         back="/recurring"
@@ -326,7 +347,6 @@ function RecurringForm({
   );
 }
 
-/** ホーム用：入力待ちの固定費 */
 /** ホーム用：入力待ちの固定費 */
 export function PendingInputCard({ items }: { items: { recurring: Recurring; month: string; due: string }[] }) {
   const { call, person, offline } = useHouse();

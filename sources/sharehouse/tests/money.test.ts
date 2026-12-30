@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { formatMoney, moneyInputValue, parseMoney } from "../src/lib/money";
 import { setCurrency, setLang, t } from "../src/lib/i18n";
+import type { Expense } from "../src/lib/types";
 
 test("円：入力の読み取り（全角・桁区切り・記号を許す）", () => {
   assert.equal(parseMoney("１２，０００", "JPY"), 12000);
@@ -44,4 +45,39 @@ test("翻訳：差し込みと単数・複数", () => {
   assert.equal(t("訳のない文"), "訳のない文");
   setLang("ja");
   assert.equal(t("必要な送金は{n}回だけ", { n: 3 }), "必要な送金は3回だけ");
+});
+
+test("通貨を変えたあと：前の通貨の予算は入れ直し（stale）・使用額は同じ通貨だけ・合計は通貨ごと", async () => {
+  const { effectiveBudget, spentInMonth, spentByCurrency, currencyChangedMonth } = await import("../src/lib/budget");
+  const { formatTotals, sumByCurrency } = await import("../src/lib/money");
+  setLang("ja");
+  setCurrency("EUR");
+  // 2026-12-30 15:00 UTC = 日本時間 12/31 → 変えた月は 12月
+  const house = { currency: "EUR" as const, currency_changed_at: "2026-12-30T15:00:00Z" };
+  assert.equal(currencyChangedMonth(house), "2026-12-01");
+  assert.equal(currencyChangedMonth({ currency_changed_at: "2026-12-31T15:30:00Z" }), "2027-01-01");
+  const budgets = [
+    { house_id: "h", month: "2026-10-01", scope: "total" as const, amount: 100000, currency: "JPY" as const },
+  ];
+  // 変える前の月は、記録したときの通貨のまま見られる
+  assert.deepEqual(effectiveBudget(budgets, "2026-11-01", "total", house), { amount: 100000, from: "2026-10-01", currency: "JPY", stale: false });
+  // 変えた月からは入れ直してもらう（換算しない）
+  assert.equal(effectiveBudget(budgets, "2026-12-01", "total", house)?.stale, true);
+  assert.equal(effectiveBudget(budgets, "2027-01-01", "total", house)?.stale, true);
+  // 入れ直したら新しい通貨で効く
+  const re = [...budgets, { house_id: "h", month: "2026-12-01", scope: "total" as const, amount: 120000, currency: "EUR" as const }];
+  assert.deepEqual(effectiveBudget(re, "2027-01-01", "total", house), { amount: 120000, from: "2026-12-01", currency: "EUR", stale: false });
+
+  const e = (amount: number, currency: "JPY" | "EUR"): Expense =>
+    ({
+      id: `${amount}${currency}`, house_id: "h", spent_on: "2026-12-10", category: "food", amount, memo: "", paid_by: "a", split_method: "equal",
+      closing_id: null, created_by: "a", created_at: "", updated_at: "", version: 1, kind: "expense", recurring_id: null, recurring_month: null, currency,
+      expense_shares: [{ expense_id: "x", user_id: "a", input: 0, share: amount / 2 }, { expense_id: "x", user_id: "b", input: 0, share: amount / 2 }],
+    });
+  const list = [e(3000, "JPY"), e(4550, "EUR"), e(1000, "EUR")];
+  assert.equal(spentInMonth(list, "2026-12-01", "total", "EUR"), 5550);
+  assert.equal(spentInMonth(list, "2026-12-01", "total", "JPY"), 3000);
+  assert.deepEqual(spentByCurrency(list, "2026-12-01", "total"), { JPY: 3000, EUR: 5550 });
+  assert.equal(formatTotals(sumByCurrency(list), "EUR").replace(/\s/g, " "), "€55.50 + ¥3,000");
+  setCurrency("JPY");
 });

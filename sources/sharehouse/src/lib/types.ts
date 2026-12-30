@@ -1,6 +1,7 @@
 export type Category = "rent" | "utilities" | "food" | "daily" | "social" | "other";
 export type SplitMethod = "equal" | "exact" | "ratio";
 export type BudgetScope = "total" | Category;
+export type Currency = "JPY" | "EUR";
 
 export interface Profile {
   id: string;
@@ -16,7 +17,9 @@ export interface House {
   invite_code: string;
   created_by: string;
   /** 金額の単位。円＝1円、ユーロ＝1セントの整数で持つ */
-  currency: "JPY" | "EUR";
+  currency: Currency;
+  /** 最後に通貨を変えた日時（変えたことがなければ null） */
+  currency_changed_at: string | null;
 }
 
 export interface Member {
@@ -51,6 +54,8 @@ export interface Expense {
   kind: "expense" | "transfer";
   recurring_id: string | null;
   recurring_month: string | null;
+  /** 記録したときの通貨（DB が自動で入れる） */
+  currency: Currency;
   expense_shares: Share[];
 }
 
@@ -68,6 +73,8 @@ export interface Recurring {
   day_of_month: number;
   start_month: string;
   active: boolean;
+  /** 金額の通貨。グループの通貨と違えば、通貨を変えたあと金額を入れ直していない */
+  currency: Currency;
 }
 
 export interface RecurringSkip {
@@ -80,6 +87,7 @@ export interface Budget {
   month: string;
   scope: BudgetScope;
   amount: number;
+  currency: Currency;
 }
 
 export interface ClosingSummaryRow {
@@ -101,6 +109,7 @@ export interface Closing {
   total: number;
   expense_count: number;
   summary: ClosingSummaryRow[];
+  currency: Currency;
 }
 
 export interface Transfer {
@@ -112,4 +121,22 @@ export interface Transfer {
   amount: number;
   sent_at: string | null;
   received_at: string | null;
+  currency: Currency;
+}
+
+/** 支出・返金を削除したときの記録（誰が・いつ・何を） */
+export interface DeletionLog {
+  id: string;
+  house_id: string;
+  kind: "expense" | "transfer";
+  deleted_by: string | null;
+  deleted_at: string;
+  spent_on: string;
+  category: Category;
+  amount: number;
+  currency: Currency;
+  memo: string;
+  paid_by: string | null;
+  to_user: string | null;
+  shares: { user_id: string; share: number }[];
 }

@@ -10,7 +10,7 @@ import { toMessage } from "@/lib/errors";
 import { navigate } from "@/lib/router";
 import { formatMoney } from "@/lib/money";
 import { useHouse } from "@/lib/store";
-import type { Expense, Transfer } from "@/lib/types";
+import type { Currency, Expense, Transfer } from "@/lib/types";
 import { cn, expenseTitle } from "@/lib/utils";
 
 import { dot, t } from "@/lib/i18n";
@@ -34,7 +34,7 @@ export function ExpenseRow({ e, showDate }: { e: Expense; showDate?: boolean }) 
           </p>
         </div>
         <div className="shrink-0 text-right">
-          <Money value={e.amount} className="block text-[15px] font-bold text-ink" />
+          <Money value={e.amount} currency={e.currency} className="block text-[15px] font-bold text-ink" />
           {e.closing_id && <Badge className="mt-0.5">{t("精算済み")}</Badge>}
         </div>
       </button>
@@ -60,11 +60,11 @@ export function ExpenseRow({ e, showDate }: { e: Expense; showDate?: boolean }) 
         </p>
       </div>
       <div className="shrink-0 text-right">
-        <Money value={e.amount} className="block text-[15px] font-bold text-ink" />
+        <Money value={e.amount} currency={e.currency} className="block text-[15px] font-bold text-ink" />
         {e.closing_id ? (
           <Badge className="mt-0.5">{t("精算済み")}</Badge>
         ) : (
-          <span className="text-[11px] text-muted num">{t("自分の分 {amount}", { amount: formatMoney(mine) })}</span>
+          <span className="text-[11px] text-muted num">{t("自分の分 {amount}", { amount: formatMoney(mine, { currency: e.currency }) })}</span>
         )}
       </div>
     </button>
@@ -72,7 +72,21 @@ export function ExpenseRow({ e, showDate }: { e: Expense; showDate?: boolean }) 
 }
 
 /** 「Aさん → Bさん  ¥1,000」。アイコンを並べ、名前はその下に1行で出す（狭い画面でも名前が潰れない） */
-export function PairLine({ from, to, amount, size = 26, big }: { from: string; to: string; amount: number; size?: number; big?: boolean }) {
+export function PairLine({
+  from,
+  to,
+  amount,
+  size = 26,
+  big,
+  currency,
+}: {
+  from: string;
+  to: string;
+  amount: number;
+  size?: number;
+  big?: boolean;
+  currency?: Currency;
+}) {
   const { person } = useHouse();
   return (
     <>
@@ -86,7 +100,7 @@ export function PairLine({ from, to, amount, size = 26, big }: { from: string; t
           {person(from).display_name} → {person(to).display_name}
         </span>
       </span>
-      <Money value={amount} className={cn("shrink-0 font-extrabold text-ink", big ? "text-[17px]" : "text-[15px]")} />
+      <Money value={amount} currency={currency} className={cn("shrink-0 font-extrabold text-ink", big ? "text-[17px]" : "text-[15px]")} />
     </>
   );
 }
@@ -109,7 +123,7 @@ export function TransferRow({ t: tr, linkToClosing = true }: { t: Transfer; link
   };
   const status = tr.received_at ? "done" : tr.sent_at ? "sent" : "todo";
   const seq = data.closings.find((c) => c.id === tr.closing_id)?.seq;
-  const head = <PairLine from={tr.from_user} to={tr.to_user} amount={tr.amount} size={30} big />;
+  const head = <PairLine from={tr.from_user} to={tr.to_user} amount={tr.amount} currency={tr.currency} size={30} big />;
   return (
     <div className={cn("rounded-2xl border p-3.5", status === "done" ? "border-line bg-canvas/50" : "border-line bg-white")}>
       {linkToClosing ? (
@@ -170,9 +184,12 @@ export function TransferRow({ t: tr, linkToClosing = true }: { t: Transfer; link
 export function BalanceTable({
   rows,
   linkable = true,
+  currency,
 }: {
   rows: { userId: string; paid: number; owed: number; transfer?: number; net: number }[];
   linkable?: boolean;
+  /** 過去の精算回など、いまのグループの通貨と違うかもしれないとき */
+  currency?: Currency;
 }) {
   const { person, me } = useHouse();
   return (
@@ -188,13 +205,13 @@ export function BalanceTable({
               </p>
               {/* 「立替 ¥75,000」などはひとかたまりで折り返す（金額だけ次の行に落ちないように） */}
               <p className="mt-0.5 flex flex-wrap gap-x-2.5 text-[12.5px] leading-[1.6] text-muted num">
-                <span className="whitespace-nowrap">{t("立替 {amount}", { amount: formatMoney(r.paid) })}</span>
-                <span className="whitespace-nowrap">{t("負担 {amount}", { amount: formatMoney(r.owed) })}</span>
-                {r.transfer ? <span className="whitespace-nowrap">{t("返金 {amount}", { amount: formatMoney(r.transfer, { sign: true }) })}</span> : null}
+                <span className="whitespace-nowrap">{t("立替 {amount}", { amount: formatMoney(r.paid, { currency }) })}</span>
+                <span className="whitespace-nowrap">{t("負担 {amount}", { amount: formatMoney(r.owed, { currency }) })}</span>
+                {r.transfer ? <span className="whitespace-nowrap">{t("返金 {amount}", { amount: formatMoney(r.transfer, { sign: true, currency }) })}</span> : null}
               </p>
             </div>
             <div className="text-right">
-              <Money value={r.net} sign tone="auto" className="block text-[17px] font-extrabold" />
+              <Money value={r.net} sign tone="auto" currency={currency} className="block text-[17px] font-extrabold" />
               <span className="text-[11px] text-muted">{r.net > 0 ? t("受け取る") : r.net < 0 ? t("支払う") : t("精算なし")}</span>
             </div>
           </>

@@ -1,6 +1,8 @@
-// シェアハウス精算：メールを使わないアカウント操作（Supabase Edge Function「account」）
+// Ensemble：メールを使わないアカウント操作（Supabase Edge Function「account」）
 // - signup: 公式の管理API（auth.admin.createUser）で、確認済みのアカウントを作る
-// - reset : 同じ家のメンバーが発行した6桁コードを確かめて、パスワードを変える
+// - reset : 次のどちらかを確かめて、パスワードを変える
+//     ・同じグループのメンバーが発行した6桁の再設定コード（30分有効）
+//     ・本人が前もって作っておいた12桁の復旧コード（1人でも戻せる。使うと無効）
 // 秘密のキーは Supabase がこの関数の環境変数として渡すもので、ブラウザには出ない。
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -70,8 +72,11 @@ Deno.serve(async (req) => {
 
   if (body.action === "reset") {
     const code = String(body.code ?? "").replace(/\D/g, "");
-    if (code.length !== 6) return reply(400, { error: "INVALID_RESET_CODE" });
-    const { data: userId, error: rpcErr } = await admin.rpc("consume_reset_code", { p_email: email, p_code: code });
+    if (code.length !== 6 && code.length !== 12) return reply(400, { error: "INVALID_RESET_CODE" });
+    const { data: userId, error: rpcErr } =
+      code.length === 6
+        ? await admin.rpc("consume_reset_code", { p_email: email, p_code: code })
+        : await admin.rpc("consume_recovery_code", { p_email: email, p_code: code });
     if (rpcErr) return reply(500, { error: "SERVER_ERROR" });
     if (!userId) return reply(400, { error: "INVALID_RESET_CODE" });
     const { error } = await admin.auth.admin.updateUserById(userId as string, { password });

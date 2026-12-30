@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CircleCheck, History, Lock } from "lucide-react";
+import { CircleCheck, History, Lock, Trash2 } from "lucide-react";
 import { Money, PageHeader, SectionTitle } from "@/components/bits";
 import { BalanceTable, ExpenseRow, PairLine, TransferRow } from "@/components/rows";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { toMessage } from "@/lib/errors";
 import { formatMoney } from "@/lib/money";
 import { navigate } from "@/lib/router";
 import { supabase } from "@/lib/supabase";
+import { CATEGORIES } from "@/lib/constants";
 import { useHouse } from "@/lib/store";
 import type { Expense } from "@/lib/types";
 
@@ -129,7 +130,7 @@ export function SettlePage() {
                   </p>
                 </div>
                 <div className="shrink-0 text-right">
-                  <Money value={c.total} className="block text-[14px] font-bold text-ink" />
+                  <Money value={c.total} currency={c.currency} className="block text-[14px] font-bold text-ink" />
                   {left ? <Badge tone="warn">{t("送金待ち {n}", { n: left })}</Badge> : <Badge tone="brand">{t("完了")}</Badge>}
                 </div>
               </button>
@@ -137,6 +138,7 @@ export function SettlePage() {
           })}
         </Card>
       )}
+      <DeletionLogList />
       <Dialog
         open={confirm}
         onClose={() => setConfirm(false)}
@@ -165,6 +167,57 @@ export function SettlePage() {
         {error && <Alert tone="danger">{error}</Alert>}
       </Dialog>
     </div>
+  );
+}
+
+/** 削除の記録：支出・返金を誰が・いつ・何を消したか（新しい順） */
+function DeletionLogList() {
+  const { data, person } = useHouse();
+  const [all, setAll] = useState(false);
+  if (!data.deletions.length) return null;
+  const list = all ? data.deletions : data.deletions.slice(0, 5);
+  return (
+    <>
+      <SectionTitle>
+        <span className="inline-flex items-center gap-1">
+          <Trash2 className="size-3.5" /> {t("削除の記録")}
+        </span>
+      </SectionTitle>
+      <Card className="divide-y divide-line overflow-hidden">
+        {list.map((d) => (
+          <div key={d.id} className="flex items-start gap-3 px-4 py-3">
+            <span className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-minus-soft text-minus">
+              <Trash2 className="size-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[13.5px] font-semibold leading-[1.5] text-ink">
+                {d.kind === "transfer"
+                  ? t("返金：{from} → {to}", { from: d.paid_by ? person(d.paid_by).display_name : "?", to: d.to_user ? person(d.to_user).display_name : "?" })
+                  : d.memo || CATEGORIES[d.category].label}
+              </p>
+              <p className="mt-0.5 text-[12px] leading-[1.6] text-muted">
+                {tt("{name}が{time}に削除", {
+                  name: d.deleted_by ? person(d.deleted_by).display_name : t("退去した人"),
+                  time: formatDateTime(d.deleted_at),
+                })}
+                {d.kind === "expense" && d.paid_by ? (
+                  <>
+                    {dot()}
+                    {t("{date}・{name}が立替", { date: formatDate(d.spent_on), name: person(d.paid_by).display_name })}
+                  </>
+                ) : null}
+              </p>
+            </div>
+            <Money value={d.amount} currency={d.currency} className="shrink-0 text-[14px] font-bold text-muted line-through" />
+          </div>
+        ))}
+        {data.deletions.length > 5 && (
+          <button className="w-full px-4 py-3 text-center text-[13px] font-semibold text-brand-700" onClick={() => setAll(!all)}>
+            {all ? t("たたむ") : t("すべて見る（{n}件）", { n: data.deletions.length })}
+          </button>
+        )}
+      </Card>
+    </>
   );
 }
 
@@ -209,10 +262,10 @@ export function ClosingPage({ id }: { id: string }) {
             {dot()}
             {t("{n}件", { n: closing.expense_count })}
           </p>
-          <Money value={closing.total} className="text-[20px] font-extrabold text-ink" />
+          <Money value={closing.total} currency={closing.currency} className="text-[20px] font-extrabold text-ink" />
         </div>
         <div className="mt-2 border-t border-line">
-          <BalanceTable rows={rows} linkable={false} />
+          <BalanceTable rows={rows} linkable={false} currency={closing.currency} />
         </div>
       </Card>
       <SectionTitle>{t("送金")}</SectionTitle>

@@ -1,25 +1,16 @@
-import { t } from "@/lib/i18n"; /**
- * 精算プランの計算（送金回数の最小化）
- *
- * 残高: 正 = 受け取る / 負 = 支払う。合計は 0。
- *
- * 1. 残高が 0 でない人が 15 人以下なら、ビットマスク DP で
- *    「合計 0 になる部分集合」への最大分割を求める。
- *    各部分集合（k 人）は k−1 回の送金で精算できるので、
- *    送金回数 = 人数 − 部分集合の数 が理論上の最小となる。
- * 2. 16 人以上は貪欲法（大きい債務者 × 大きい債権者）で最大 n−1 回。
- */
+import { t } from "@/lib/i18n";
 
 /**
  * 精算プランの計算（送金回数の最小化）
  *
  * 残高: 正 = 受け取る / 負 = 支払う。合計は 0。
  *
- * 1. 残高が 0 でない人が 15 人以下なら、ビットマスク DP で
+ * 1. 残高が 0 でない人が 20 人以下（グループの上限）なら、ビットマスク DP で
  *    「合計 0 になる部分集合」への最大分割を求める。
  *    各部分集合（k 人）は k−1 回の送金で精算できるので、
  *    送金回数 = 人数 − 部分集合の数 が理論上の最小となる。
- * 2. 16 人以上は貪欲法（大きい債務者 × 大きい債権者）で最大 n−1 回。
+ *    20 人で約 100 万通り。型付き配列で、手元の計測で数十ミリ秒（tests/settle-perf.test.ts）。
+ * 2. それより多いとき（いまは起きない）だけ貪欲法（大きい債務者 × 大きい債権者）で最大 n−1 回。
  */
 
 export interface BalanceEntry {
@@ -33,7 +24,7 @@ export interface Transfer {
   amount: number;
 }
 
-const EXACT_LIMIT = 15;
+export const EXACT_LIMIT = 20;
 
 export function planSettlements(entries: BalanceEntry[]): Transfer[] {
   const items = entries
@@ -58,11 +49,11 @@ function cmp(a: string, b: string): number {
 }
 
 /** 合計 0 の部分集合へ、個数が最大になるよう分割する */
-/** 合計 0 の部分集合へ、個数が最大になるよう分割する */
 function partitionZeroSum(items: BalanceEntry[]): BalanceEntry[][] {
   const n = items.length;
   const full = (1 << n) - 1;
-  const sum = new Array<number>(1 << n).fill(0);
+  // 金額は整数（最小単位）なので Float64 でも 2^53 までは誤差なく足せる
+  const sum = new Float64Array(1 << n);
   const dp = new Int8Array(1 << n);
 
   for (let mask = 1; mask <= full; mask++) {
@@ -113,7 +104,6 @@ function partitionZeroSum(items: BalanceEntry[]): BalanceEntry[][] {
 }
 
 /** 合計 0 の集合を、大きい順に組み合わせて精算する（最大 k−1 回） */
-/** 合計 0 の集合を、大きい順に組み合わせて精算する（最大 k−1 回） */
 function greedy(group: BalanceEntry[]): Transfer[] {
   const debtors = group
     .filter((e) => e.balance < 0)
@@ -138,7 +128,6 @@ function greedy(group: BalanceEntry[]): Transfer[] {
   return out;
 }
 
-/** 送金を適用した後の残高（テスト・検証用） */
 /** 送金を適用した後の残高（テスト・検証用） */
 export function applyTransfers(entries: BalanceEntry[], transfers: Transfer[]): Map<string, number> {
   const m = new Map(entries.map((e) => [e.userId, e.balance]));

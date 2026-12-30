@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ArrowLeftRight, ChevronRight, Lock, PiggyBank, Plus, ReceiptText, Repeat } from "lucide-react";
+import { ArrowLeftRight, ChevronRight, KeyRound, Lock, PiggyBank, Plus, ReceiptText, Repeat } from "lucide-react";
 import { Money, ProgressBar, SectionTitle } from "@/components/bits";
 import { BalanceTable, ExpenseRow, PairLine, TransferRow } from "@/components/rows";
 import { Button } from "@/components/ui/button";
@@ -28,13 +28,16 @@ export function HomePage() {
   const month = monthKey(today);
   const waiting = pendingInputs(data.recurrings, data.expenses, data.skips, today);
   const oldest = open.reduce<string | null>((m, e) => (!m || e.spent_on < m ? e.spent_on : m), null);
-  const total = effectiveBudget(data.budgets, month, "total");
-  const used = spentInMonth(data.expenses, month, "total");
-  const catBudgets = CATEGORY_KEYS.map((k) => ({
-    k,
-    b: effectiveBudget(data.budgets, month, k),
-    used: spentInMonth(data.expenses, month, k),
-  })).filter((x) => x.b);
+  // 予算はその通貨の支出だけで数える。通貨を変えたあと入れ直していない予算（stale）は出さずに知らせる
+  const totalFound = effectiveBudget(data.budgets, month, "total", data.house);
+  const total = totalFound && !totalFound.stale ? totalFound : null;
+  const used = spentInMonth(data.expenses, month, "total", total?.currency ?? data.house.currency);
+  const catFound = CATEGORY_KEYS.map((k) => ({ k, b: effectiveBudget(data.budgets, month, k, data.house) }));
+  const budgetStale = !!totalFound?.stale || catFound.some((x) => x.b?.stale);
+  const catBudgets = catFound
+    .filter((x): x is { k: (typeof x)["k"]; b: NonNullable<(typeof x)["b"]> } => !!x.b && !x.b.stale)
+    .map((x) => ({ ...x, used: spentInMonth(data.expenses, month, x.k, x.b.currency) }));
+  const staleRecurring = data.recurrings.filter((r) => r.active && r.currency !== data.house.currency && (r.amount !== null || r.split_method === "exact"));
   const ym = month.slice(0, 7);
 
   return (
@@ -51,6 +54,45 @@ export function HomePage() {
           }
         >
           {tt("招待コードやLINEで、いっしょに暮らす人に入ってもらいます。")}
+        </Alert>
+      )}
+      {!data.recoveryAt && data.members.length < 2 && (
+        <Alert
+          tone="warn"
+          className="mb-4"
+          title={t("復旧コードを作っておきましょう")}
+          action={
+            <Button size="sm" variant="secondary" onClick={() => navigate("/settings?to=recovery")}>
+              <KeyRound /> {t("作る")}
+            </Button>
+          }
+        >
+          {t("1人のときにパスワードを忘れると、ほかに戻す方法がありません。")}
+        </Alert>
+      )}
+      {(budgetStale || staleRecurring.length > 0) && (
+        <Alert
+          tone="warn"
+          className="mb-4"
+          title={t("金額を入れ直してください")}
+          action={
+            <div className="flex flex-wrap gap-2">
+              {staleRecurring.length > 0 && (
+                <Button size="sm" variant="secondary" onClick={() => navigate("/recurring")}>
+                  {t("固定費へ")}
+                </Button>
+              )}
+              {budgetStale && (
+                <Button size="sm" variant="secondary" onClick={() => navigate("/budget")}>
+                  {t("予算へ")}
+                </Button>
+              )}
+            </div>
+          }
+        >
+          {staleRecurring.length > 0
+            ? t("通貨を変えたので、固定費{n}件と予算は前の通貨のままです（換算はしていません）。入れ直すまで固定費は自動で記録されません。", { n: staleRecurring.length })
+            : t("通貨を変えたので、予算は前の通貨のままです（換算はしていません）。")}
         </Alert>
       )}
       <div className="mb-1 grid grid-cols-3 gap-2">
@@ -145,14 +187,15 @@ export function HomePage() {
             <div className="flex items-baseline justify-between">
               <p className="text-[13px] font-semibold text-ink-soft">{scopeLabel("total")}</p>
               <p className="text-[13px] text-muted num">
-                <Money value={used} className="text-[18px] font-extrabold text-ink" />/ {formatMoney(total.amount)}
+                <Money value={used} currency={total.currency} className="text-[18px] font-extrabold text-ink" />/{" "}
+                {formatMoney(total.amount, { currency: total.currency })}
               </p>
             </div>
             <ProgressBar value={used} max={total.amount} className="mt-2" />
             <p className="mt-1.5 text-right text-[12px] text-muted num">
               {used <= total.amount
-                ? t("残り {amount}", { amount: formatMoney(total.amount - used) })
-                : t("{amount} オーバー", { amount: formatMoney(used - total.amount) })}
+                ? t("残り {amount}", { amount: formatMoney(total.amount - used, { currency: total.currency }) })
+                : t("{amount} オーバー", { amount: formatMoney(used - total.amount, { currency: total.currency }) })}
             </p>
           </button>
         ) : (
@@ -173,10 +216,10 @@ export function HomePage() {
                 <div className="flex justify-between text-[12px]">
                   <span className="font-semibold text-ink-soft">{CATEGORIES[k].label}</span>
                   <span className="text-muted num">
-                    {formatMoney(u)}/ {formatMoney(b!.amount)}
+                    {formatMoney(u, { currency: b.currency })} / {formatMoney(b.amount, { currency: b.currency })}
                   </span>
                 </div>
-                <ProgressBar value={u} max={b!.amount} color={CATEGORIES[k].color} className="mt-1 h-2" />
+                <ProgressBar value={u} max={b.amount} color={CATEGORIES[k].color} className="mt-1 h-2" />
               </button>
             ))}
           </div>

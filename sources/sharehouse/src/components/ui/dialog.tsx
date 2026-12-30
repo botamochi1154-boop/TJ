@@ -5,7 +5,6 @@ import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import { ph } from "@/lib/phrase";
 /** 下からせり上がるボトムシート（スマホ）／中央モーダル（PC） */
-/** 下からせり上がるボトムシート（スマホ）／中央モーダル（PC） */
 export function Dialog({
   open,
   onClose,
