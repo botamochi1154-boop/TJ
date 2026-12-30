@@ -7,11 +7,12 @@ import { navigate, usePath } from "@/lib/router";
 import { useHouse } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
+import { t } from "@/lib/i18n";
 const TABS = [
-  { href: "/", label: "ホーム", icon: House },
-  { href: "/expenses", label: "記録", icon: ReceiptText },
-  { href: "/budget", label: "予算", icon: PiggyBank },
-  { href: "/settle", label: "精算", icon: ArrowLeftRight },
+  { href: "/", label: t("ホーム"), icon: House },
+  { href: "/expenses", label: t("記録"), icon: ReceiptText },
+  { href: "/budget", label: t("予算"), icon: PiggyBank },
+  { href: "/settle", label: t("精算"), icon: ArrowLeftRight },
 ];
 
 const isActive = (path: string, href: string) => {
@@ -28,48 +29,49 @@ export function Shell({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-30 border-b border-line/70 bg-white/85 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-xl items-center justify-between gap-3 px-4">
           <div className="flex min-w-0 items-center gap-2">
-            <button onClick={() => navigate("/")} aria-label="ホーム">
+            <button onClick={() => navigate("/")} aria-label={t("ホーム")}>
               <Logo compact />
             </button>
-            <button onClick={() => setPicker(true)} className="flex min-w-0 items-center gap-1 rounded-lg px-1 py-1 hover:bg-canvas" aria-label="グループを切り替える">
+            <button
+              onClick={() => setPicker(true)}
+              className="flex min-w-0 items-center gap-1 rounded-lg px-1 py-1 hover:bg-canvas"
+              aria-label={t("グループを切り替える")}
+            >
               <span className="truncate text-[15px] font-extrabold tracking-tight text-ink">{data.house.name}</span>
               <ChevronDown className="size-4 shrink-0 text-muted" />
             </button>
           </div>
-          <button onClick={() => navigate("/settings")} className="rounded-full" aria-label="設定・プロフィール">
+          <button onClick={() => navigate("/settings")} className="rounded-full" aria-label={t("設定・プロフィール")}>
             {profile && <PersonAvatar p={profile} size={32} />}
           </button>
         </div>
         {offline && (
           <div className="flex items-center justify-center gap-1.5 bg-warn-soft py-1.5 text-[12px] font-semibold text-warn">
-            <WifiOff className="size-3.5" /> オフライン：前回の内容を表示中（入力はつながってから）
+            <WifiOff className="size-3.5" /> {t("オフライン：前回の内容を表示中（入力はつながってから）")}
           </div>
         )}
       </header>
-
       <main className="mx-auto w-full max-w-xl px-4 pb-32 pt-5">{children}</main>
-
-      <nav aria-label="メインメニュー" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 pb-safe backdrop-blur-md">
+      <nav aria-label={t("メインメニュー")} className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 pb-safe backdrop-blur-md">
         <div className="mx-auto grid h-16 max-w-md grid-cols-5 items-center">
-          {TABS.slice(0, 2).map((t) => (
-            <Tab key={t.href} {...t} active={isActive(path, t.href)} />
+          {TABS.slice(0, 2).map((tr) => (
+            <Tab key={tr.href} {...tr} active={isActive(path, tr.href)} />
           ))}
           <div className="flex justify-center">
             <button
               onClick={() => navigate("/new")}
-              aria-label="立て替え・返金を記録"
+              aria-label={t("立て替え・返金を記録")}
               className="-mt-6 flex size-14 items-center justify-center rounded-2xl bg-brand-600 text-white shadow-[0_8px_20px_-6px_rgb(31_122_85/0.6)] transition active:scale-95"
             >
               <Plus className="size-7" strokeWidth={2.4} />
             </button>
           </div>
-          {TABS.slice(2).map((t) => (
-            <Tab key={t.href} {...t} active={isActive(path, t.href)} />
+          {TABS.slice(2).map((tr) => (
+            <Tab key={tr.href} {...tr} active={isActive(path, tr.href)} />
           ))}
         </div>
       </nav>
-
-      <Dialog open={picker} onClose={() => setPicker(false)} title="グループ" description="表示するグループを選びます">
+      <Dialog open={picker} onClose={() => setPicker(false)} title={t("グループ")} description={t("表示するグループを選びます")}>
         <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line">
           {data.houses.map((h) => (
             <button
@@ -99,7 +101,7 @@ export function Shell({ children }: { children: ReactNode }) {
             navigate("/groups/new");
           }}
         >
-          <Plus /> グループを作る・招待コードで入る
+          <Plus /> {t("グループを作る・招待コードで入る")}
         </Button>
       </Dialog>
     </div>

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ChevronLeft, DoorOpen, House, LogOut } from "lucide-react";
-import { Logo } from "@/components/bits";
+import { LangSwitch, Logo, Segmented } from "@/components/bits";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/form";
@@ -10,9 +10,11 @@ import { navigate } from "@/lib/router";
 import { supabase } from "@/lib/supabase";
 import { useStore } from "@/lib/store";
 
+import { getLang, t, type Currency } from "@/lib/i18n";
 export function OnboardingPage({ inviteCode, adding }: { inviteCode?: string; adding?: boolean }) {
   const { call, profile } = useStore();
   const [houseName, setHouseName] = useState("");
+  const [currency, setCurrencyChoice] = useState<Currency>(getLang() === "fr" ? "EUR" : "JPY");
   const [code, setCode] = useState(inviteCode ?? "");
   const [preview, setPreview] = useState<{ house_name: string; member_count: number; is_full: boolean } | null>(null);
   const [busy, setBusy] = useState<"create" | "join" | null>(null);
@@ -36,7 +38,7 @@ export function OnboardingPage({ inviteCode, adding }: { inviteCode?: string; ad
     setError(null);
     setBusy("create");
     try {
-      await call("create_house", { p_name: houseName });
+      await call("create_house", { p_name: houseName, p_currency: currency });
       navigate("/settings", { replace: true });
     } catch (err) {
       setError(toMessage(err));
@@ -60,60 +62,91 @@ export function OnboardingPage({ inviteCode, adding }: { inviteCode?: string; ad
 
   return (
     <div className="mx-auto min-h-dvh max-w-sm px-5 py-10">
-      {adding && (
-        <button onClick={() => history.back()} className="-ml-2 mb-2 flex items-center gap-1 rounded-xl p-2 text-[13px] font-semibold text-ink-soft">
-          <ChevronLeft className="size-5" /> 戻る
-        </button>
-      )}
+      <div className="mb-2 flex items-center">
+        {adding && (
+          <button onClick={() => history.back()} className="-ml-2 flex items-center gap-1 rounded-xl p-2 text-[13px] font-semibold text-ink-soft">
+            <ChevronLeft className="size-5" /> {t("戻る")}
+          </button>
+        )}
+        <LangSwitch className="ml-auto" />
+      </div>
       <div className="mb-6 flex flex-col items-center text-center">
         <Logo />
         <p className="mt-3 text-[13px] leading-relaxed text-muted">
-          {adding ? "新しいグループを作るか、招待コードで入ります。" : `ようこそ、${profile?.display_name ?? ""}。まずグループを作るか、招待コードで入ります。`}
+          {adding
+            ? t("新しいグループを作るか、招待コードで入ります。")
+            : t("ようこそ、{0}。まずグループを作るか、招待コードで入ります。", { 0: profile?.display_name ?? "" })}
         </p>
       </div>
-      {error && <Alert tone="danger" className="mb-4">{error}</Alert>}
-
+      {error && (
+        <Alert tone="danger" className="mb-4">
+          {error}
+        </Alert>
+      )}
       <Card className="p-5">
         <h2 className="mb-3 flex items-center gap-2 text-[15px] font-bold text-ink">
-          <DoorOpen className="size-5 text-brand-600" /> 招待コードで入る
+          <DoorOpen className="size-5 text-brand-600" /> {t("招待コードで入る")}
         </h2>
         <form onSubmit={join} className="space-y-3">
           <Input
             value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8))}
-            placeholder="8文字のコード"
+            onChange={(e) =>
+              setCode(
+                e.target.value
+                  .toUpperCase()
+                  .replace(/[^A-Z0-9]/g, "")
+                  .slice(0, 8),
+              )
+            }
+            placeholder={t("8文字のコード")}
             className="text-center text-lg font-bold tracking-[0.3em] num"
-            aria-label="招待コード"
+            aria-label={t("招待コード")}
             autoCapitalize="characters"
           />
           {preview && (
             <p className="text-center text-[13px] text-ink-soft">
-              「<b>{preview.house_name}</b>」{preview.is_full ? "は満員です" : `（いま${preview.member_count}人）`}
+              <b>{t("「{name}」", { name: preview.house_name })}</b>
+              {preview.is_full ? t("は満員です") : t("（いま{n}人）", { n: preview.member_count })}
             </p>
           )}
           <Button type="submit" className="w-full" loading={busy === "join"} disabled={code.trim().length !== 8 || preview?.is_full}>
-            このグループに入る
+            {t("このグループに入る")}
           </Button>
         </form>
       </Card>
-
       <Card className="mt-4 p-5">
         <h2 className="mb-3 flex items-center gap-2 text-[15px] font-bold text-ink">
-          <House className="size-5 text-brand-600" /> 新しくグループを作る
+          <House className="size-5 text-brand-600" /> {t("新しくグループを作る")}
         </h2>
         <form onSubmit={create} className="space-y-3">
-          <Field label="グループの名前" htmlFor="hn" hint="シェアハウスや、いっしょに暮らす人たちのグループ。あとから変えられます">
-            <Input id="hn" value={houseName} onChange={(e) => setHouseName(e.target.value)} maxLength={40} placeholder="さくら荘、〇〇家 など" required />
+          <Field label={t("グループの名前")} htmlFor="hn" hint={t("ふたり暮らし、家族、シェアハウスなど。あとから変えられます")}>
+            <Input
+              id="hn"
+              value={houseName}
+              onChange={(e) => setHouseName(e.target.value)}
+              maxLength={40}
+              placeholder={t("さくら荘、〇〇家 など")}
+              required
+            />
+          </Field>
+          <Field label={t("通貨")} hint={t("記録を始めると変えられません")}>
+            <Segmented
+              value={currency}
+              onChange={setCurrencyChoice}
+              options={[
+                { value: "JPY", label: t("円（¥）") },
+                { value: "EUR", label: t("ユーロ（€）") },
+              ]}
+            />
           </Field>
           <Button type="submit" variant="secondary" className="w-full" loading={busy === "create"}>
-            グループを作る
+            {t("グループを作る")}
           </Button>
         </form>
       </Card>
-
       {!adding && (
         <button onClick={() => supabase.auth.signOut()} className="mx-auto mt-6 flex items-center gap-1.5 text-[13px] text-muted">
-          <LogOut className="size-4" /> ログアウト
+          <LogOut className="size-4" /> {t("ログアウト")}
         </button>
       )}
     </div>

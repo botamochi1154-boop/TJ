@@ -15,10 +15,7 @@ export function Badge({
     info: "bg-[#EAF1FB] text-[#2563AB]",
   };
   return (
-    <span
-      className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold", tones[tone], className)}
-      {...props}
-    />
+    <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold", tones[tone], className)} {...props} />
   );
 }
 
@@ -48,7 +45,13 @@ export function Avatar({
         ring && "ring-2 ring-white",
         className,
       )}
-      style={{ width: size, height: size, backgroundColor: color, fontSize: two ? Math.max(9, Math.round(size * 0.36)) : Math.round(size * 0.42), letterSpacing: two ? "-0.04em" : undefined }}
+      style={{
+        width: size,
+        height: size,
+        backgroundColor: color,
+        fontSize: two ? Math.max(9, Math.round(size * 0.36)) : Math.round(size * 0.42),
+        letterSpacing: two ? "-0.04em" : undefined,
+      }}
     >
       {text}
     </span>

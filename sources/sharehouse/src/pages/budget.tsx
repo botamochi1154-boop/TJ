@@ -8,14 +8,15 @@ import { Alert } from "@/components/ui/misc";
 import { useToast } from "@/components/ui/toast";
 import { BUDGET_SCOPES, CATEGORIES, scopeLabel } from "@/lib/constants";
 import { effectiveBudget, monthKey, shiftMonth, spentInMonth } from "@/lib/budget";
-import { todayJST } from "@/lib/dates";
+import { formatMonth, todayJST } from "@/lib/dates";
 import { toMessage } from "@/lib/errors";
-import { parseYen } from "@/lib/money";
+import { formatMoney, moneyInputValue, parseMoney } from "@/lib/money";
 import { navigate } from "@/lib/router";
 import { useHouse } from "@/lib/store";
 import type { BudgetScope } from "@/lib/types";
 
-const monthLabel = (m: string) => `${Number(m.slice(0, 4))}年${Number(m.slice(5, 7))}月`;
+import { dot, t } from "@/lib/i18n";
+const monthLabel = (m: string) => formatMonth(m);
 
 export function BudgetPage() {
   const { data, call, offline } = useHouse();
@@ -30,7 +31,7 @@ export function BudgetPage() {
   const ownRow = (scope: BudgetScope) => data.budgets.find((b) => b.scope === scope && b.month === month);
   const open = (scope: BudgetScope) => {
     const eff = effectiveBudget(data.budgets, month, scope);
-    setAmountText(eff ? String(eff.amount) : "");
+    setAmountText(eff ? moneyInputValue(eff.amount) : "");
     setError(null);
     setEditing(scope);
   };
@@ -39,7 +40,7 @@ export function BudgetPage() {
     setBusy(true);
     try {
       await call("set_budget", { p_house: data.house.id, p_month: month, p_scope: editing, p_amount: amount });
-      toast.success(amount === null ? "この月の設定を消しました" : amount === 0 ? "この月は予算なしにしました" : "予算を保存しました");
+      toast.success(amount === null ? t("この月の設定を消しました") : amount === 0 ? t("この月は予算なしにしました") : t("予算を保存しました"));
       setEditing(null);
     } catch (err) {
       setError(toMessage(err));
@@ -50,24 +51,23 @@ export function BudgetPage() {
 
   return (
     <div>
-      <PageHeader title="共同予算" />
+      <PageHeader title={t("共同予算")} />
       <div className="mb-4 flex items-center justify-between rounded-2xl bg-white px-2 py-1.5 shadow-card">
-        <button className="rounded-xl p-2 text-ink-soft hover:bg-canvas" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="前の月">
+        <button className="rounded-xl p-2 text-ink-soft hover:bg-canvas" onClick={() => setMonth(shiftMonth(month, -1))} aria-label={t("前の月")}>
           <ChevronLeft className="size-5" />
         </button>
         <div className="text-center">
           <p className="text-[15px] font-bold text-ink">{monthLabel(month)}</p>
           {month !== thisMonth && (
             <button className="text-[11px] font-semibold text-brand-700" onClick={() => setMonth(thisMonth)}>
-              今月に戻る
+              {t("今月に戻る")}
             </button>
           )}
         </div>
-        <button className="rounded-xl p-2 text-ink-soft hover:bg-canvas" onClick={() => setMonth(shiftMonth(month, 1))} aria-label="次の月">
+        <button className="rounded-xl p-2 text-ink-soft hover:bg-canvas" onClick={() => setMonth(shiftMonth(month, 1))} aria-label={t("次の月")}>
           <ChevronRight className="size-5" />
         </button>
       </div>
-
       <div className="space-y-3">
         {BUDGET_SCOPES.map((scope) => {
           const eff = effectiveBudget(data.budgets, month, scope);
@@ -80,70 +80,81 @@ export function BudgetPage() {
                 {scope !== "total" && <CategoryBadge category={scope} size={34} />}
                 <div className="min-w-0 flex-1">
                   <p className={big ? "text-[15px] font-bold text-ink" : "text-[14px] font-semibold text-ink"}>{scopeLabel(scope)}</p>
-                  {inherited && <p className="text-[11px] text-muted">{monthLabel(eff.from)}の設定を引き継ぎ</p>}
+                  {inherited && <p className="text-[11px] text-muted">{t("{month}の設定を引き継ぎ", { month: monthLabel(eff.from) })}</p>}
                 </div>
-                <button onClick={() => open(scope)} className="flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-semibold text-brand-700 hover:bg-brand-50">
-                  <Pencil className="size-3.5" /> {eff ? "変更" : "設定"}
+                <button
+                  onClick={() => open(scope)}
+                  className="flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-semibold text-brand-700 hover:bg-brand-50"
+                >
+                  <Pencil className="size-3.5" />
+                  {eff ? t("変更") : t("設定する")}
                 </button>
               </div>
               <button
                 className="block w-full text-left"
                 onClick={() => navigate(`/expenses?month=${month.slice(0, 7)}${scope === "total" ? "" : `&cat=${scope}`}`)}
-                aria-label={`${scopeLabel(scope)}の記録を見る`}
+                aria-label={t("{0}の記録を見る", { 0: scopeLabel(scope) })}
               >
-              <div className="mt-2 flex items-baseline justify-between">
-                <Money value={used} className={big ? "text-[22px] font-extrabold text-ink" : "text-[16px] font-bold text-ink"} />
-                <span className="text-[12px] text-muted num">{eff ? `/ ${eff.amount.toLocaleString("ja-JP")}円` : "予算なし"}</span>
-              </div>
-              {eff && (
-                <>
-                  <ProgressBar value={used} max={eff.amount} color={scope === "total" ? undefined : CATEGORIES[scope].color} className="mt-2" />
-                  <p className="mt-1 text-right text-[11px] text-muted num">
-                    {Math.round((used / eff.amount) * 100)}%・
-                    {used <= eff.amount ? `残り ${(eff.amount - used).toLocaleString("ja-JP")}円` : `${(used - eff.amount).toLocaleString("ja-JP")}円 オーバー`}
-                  </p>
-                </>
-              )}
+                <div className="mt-2 flex items-baseline justify-between">
+                  <Money value={used} className={big ? "text-[22px] font-extrabold text-ink" : "text-[16px] font-bold text-ink"} />
+                  <span className="text-[12px] text-muted num">{eff ? `/ ${formatMoney(eff.amount)}` : t("予算なし")}</span>
+                </div>
+                {eff && (
+                  <>
+                    <ProgressBar value={used} max={eff.amount} color={scope === "total" ? undefined : CATEGORIES[scope].color} className="mt-2" />
+                    <p className="mt-1 text-right text-[11px] text-muted num">
+                      {Math.round((used / eff.amount) * 100)}%{dot()}
+                      {used <= eff.amount
+                        ? t("残り {amount}", { amount: formatMoney(eff.amount - used) })
+                        : t("{amount} オーバー", { amount: formatMoney(used - eff.amount) })}
+                    </p>
+                  </>
+                )}
               </button>
             </Card>
           );
         })}
       </div>
       <p className="mt-4 px-1 text-[11px] leading-relaxed text-muted">
-        使用額は立て替えた日の月で数えます（精算済みも含む）。1人だけが負担する個人立替と、返金は数えません。金額をタップすると、その月の記録が見られます。設定がない月は、前の月の予算を引き継ぎます。
+        {t(
+          "使用額は立て替えた日の月で数えます（精算済みも含む）。1人だけが負担する個人立替と、返金は数えません。金額をタップすると、その月の記録が見られます。設定がない月は、前の月の予算を引き継ぎます。",
+        )}
       </p>
-
       <Dialog
         open={editing !== null}
         onClose={() => setEditing(null)}
-        title={editing ? `${scopeLabel(editing)}の予算（${monthLabel(month)}〜）` : ""}
-        description="翌月以降も、変えるまでこの金額を引き継ぎます。"
+        title={editing ? t("{0}の予算（{1}〜）", { 0: scopeLabel(editing), 1: monthLabel(month) }) : ""}
+        description={t("翌月以降も、変えるまでこの金額を引き継ぎます。")}
         footer={
           <>
             {editing && ownRow(editing) && (
               <Button variant="ghost" onClick={() => save(null)} loading={busy}>
-                この月の設定を消す
+                {t("この月の設定を消す")}
               </Button>
             )}
             <Button variant="outline" onClick={() => save(0)} loading={busy} disabled={offline}>
-              予算なしにする
+              {t("予算なしにする")}
             </Button>
             <Button
               onClick={() => {
-                const n = parseYen(amountText);
-                if (!n) return setError("金額を入れてください");
+                const n = parseMoney(amountText);
+                if (!n) return setError(t("金額を入れてください"));
                 save(n);
               }}
               loading={busy}
               disabled={offline}
             >
-              保存
+              {t("保存")}
             </Button>
           </>
         }
       >
-        {error && <Alert tone="danger" className="mb-3">{error}</Alert>}
-        <YenInput large value={amountText} onChange={setAmountText} ariaLabel="予算の金額" />
+        {error && (
+          <Alert tone="danger" className="mb-3">
+            {error}
+          </Alert>
+        )}
+        <YenInput large value={amountText} onChange={setAmountText} ariaLabel={t("予算の金額")} />
       </Dialog>
     </div>
   );

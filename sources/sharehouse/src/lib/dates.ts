@@ -1,3 +1,5 @@
+import { getLang } from "./i18n";
+
 /** 日付はすべて日本時間で扱う */
 const TZ = "Asia/Tokyo";
 const WEEK = ["日", "月", "火", "水", "木", "金", "土"];
@@ -13,7 +15,7 @@ function parts(d: Date, tz = TZ) {
     hourCycle: "h23",
     weekday: "short",
   }).formatToParts(d);
-  const get = (t: string) => p.find((x) => x.type === t)?.value ?? "";
+  const get = (tr: string) => p.find((x) => x.type === tr)?.value ?? "";
   const wd = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(get("weekday"));
   return {
     y: Number(get("year")),
@@ -37,67 +39,41 @@ function dateOnly(s: string): Date {
   return new Date(Date.UTC(y, m - 1, d));
 }
 
-/** "2026-11-20" → "11/20(金)" */
+const FR_WEEK = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
+const FR_MONTH = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+
+/** "2026-11-20" → "11/20(金)"／"ven. 20/11" */
 export function formatDate(s: string): string {
   const d = dateOnly(s);
+  if (getLang() === "fr") return `${FR_WEEK[d.getUTCDay()]} ${d.getUTCDate()}/${d.getUTCMonth() + 1}`;
   return `${d.getUTCMonth() + 1}/${d.getUTCDate()}(${WEEK[d.getUTCDay()]})`;
 }
 
-/** "2026-11-20" → "2026年11月20日(金)" */
+/** "2026-11-20" → "2026年11月20日(金)"／"vendredi 20 novembre 2026" */
 export function formatDateLong(s: string): string {
   const d = dateOnly(s);
+  if (getLang() === "fr") {
+    const day = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"][d.getUTCDay()];
+    return `${day} ${d.getUTCDate()} ${FR_MONTH[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  }
   return `${d.getUTCFullYear()}年${d.getUTCMonth() + 1}月${d.getUTCDate()}日(${WEEK[d.getUTCDay()]})`;
 }
 
-/** ISO 日時 → "11/20 23:10" */
+/** ISO 日時 → "11/20 23:10"／"20/11 23:10" */
 export function formatDateTime(iso: string): string {
   const p = parts(new Date(iso));
-  return `${p.m}/${p.d} ${p.hh}:${p.mm}`;
+  return getLang() === "fr" ? `${p.d}/${p.m} ${p.hh}:${p.mm}` : `${p.m}/${p.d} ${p.hh}:${p.mm}`;
 }
 
-/** ISO 日時 → "たった今" / "5分前" / "3時間前" / "昨日" / "11/18" */
-export function formatRelative(iso: string, now = new Date()): string {
-  const diff = (now.getTime() - new Date(iso).getTime()) / 1000;
-  if (diff < 60) return "たった今";
-  if (diff < 3600) return `${Math.floor(diff / 60)}分前`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}時間前`;
-  if (diff < 172800) return "昨日";
-  const p = parts(new Date(iso));
-  const n = parts(now);
-  return p.y === n.y ? `${p.m}/${p.d}` : `${p.y}/${p.m}/${p.d}`;
+/** "2026-12-01" → "2026年12月"／"décembre 2026" */
+export function formatMonth(month: string): string {
+  const y = Number(month.slice(0, 4));
+  const m = Number(month.slice(5, 7));
+  return getLang() === "fr" ? `${FR_MONTH[m - 1]} ${y}` : `${y}年${m}月`;
 }
 
-/** "2026-11-20" → "2026-11" */
-export function monthKey(s: string): string {
-  return s.slice(0, 7);
-}
-
-/** "2026-11" → "11月" または "2026年11月" */
-export function formatMonth(key: string, withYear = false): string {
-  const [y, m] = key.split("-").map(Number);
-  return withYear ? `${y}年${m}月` : `${m}月`;
-}
-
-/** 今日から過去 n か月分の月キー（古い順） */
-export function lastMonths(n: number): string[] {
-  const [y, m] = todayJST().split("-").map(Number);
-  const out: string[] = [];
-  for (let i = n - 1; i >= 0; i--) {
-    const d = new Date(Date.UTC(y, m - 1 - i, 1));
-    out.push(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`);
-  }
-  return out;
-}
-
-/** 期限までの日数（今日=0、過ぎていれば負） */
-export function daysUntil(dateStr: string): number {
-  return Math.round((dateOnly(dateStr).getTime() - dateOnly(todayJST()).getTime()) / 86400000);
-}
-
-export function dueLabel(dateStr: string): { text: string; tone: "danger" | "warn" | "muted" } {
-  const n = daysUntil(dateStr);
-  if (n < 0) return { text: `期限を${-n}日過ぎています`, tone: "danger" };
-  if (n === 0) return { text: "今日が精算期限", tone: "danger" };
-  if (n <= 3) return { text: `精算期限まであと${n}日`, tone: "warn" };
-  return { text: `精算期限 ${formatDate(dateStr)}`, tone: "muted" };
+/** "2026-12-01" → "12月"／"décembre"（「12月分」などに使う） */
+export function formatMonthShort(month: string): string {
+  const m = Number(month.slice(5, 7));
+  return getLang() === "fr" ? FR_MONTH[m - 1] : `${m}月`;
 }

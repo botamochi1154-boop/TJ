@@ -13,13 +13,7 @@ export type SplitResult = { ok: true; shares: { userId: string; input: number; s
 
 export const MAX_RATIO_TOTAL = 1_000_000;
 
-export function computeShares(
-  amount: number,
-  method: SplitMethod,
-  users: string[],
-  inputs: (number | null)[] | null,
-  paidBy: string,
-): SplitResult {
+export function computeShares(amount: number, method: SplitMethod, users: string[], inputs: (number | null)[] | null, paidBy: string): SplitResult {
   const n = users.length;
   if (!Number.isSafeInteger(amount) || amount < 1 || amount > 100_000_000) return { ok: false, error: "INVALID_AMOUNT" };
   if (n === 0) return { ok: false, error: "NO_PARTICIPANTS" };

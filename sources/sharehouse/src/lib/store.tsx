@@ -7,8 +7,10 @@ import { todayJST } from "./dates";
 import { shiftMonth, monthKey } from "./budget";
 import { avatarLabels } from "./utils";
 
+import { t } from "@/lib/i18n";
 export interface HouseData {
   house: House;
+  /** 自分が入っているグループ（切り替え用） */
   /** 自分が入っているグループ（切り替え用） */
   houses: House[];
   recurrings: Recurring[];
@@ -34,7 +36,9 @@ interface Store {
   clearRecovery: () => void;
   refresh: () => Promise<void>;
   /** 表示するグループを切り替える */
+  /** 表示するグループを切り替える */
   switchHouse: (id: string) => void;
+  /** RPC を呼び、成功したら最新を読み直す */
   /** RPC を呼び、成功したら最新を読み直す */
   call: <T = unknown>(fn: string, args: Record<string, unknown>) => Promise<T>;
 }
@@ -90,7 +94,15 @@ async function loadAll(uid: string): Promise<{ profile: Profile; data: HouseData
   // 画面に使うのは「未精算すべて」と「直近13か月」。それより前の精算済みは精算回の画面で読む
   const since = shiftMonth(monthKey(todayJST()), -12);
   const [houses, members, people, expenses, budgets, closings, transfers, recurrings, skips] = await Promise.all([
-    must<House[]>(supabase.from("houses").select("id, name, invite_code, created_by").in("id", mine.map((m) => m.house_id))),
+    must<House[]>(
+      supabase
+        .from("houses")
+        .select("id, name, invite_code, created_by, currency")
+        .in(
+          "id",
+          mine.map((m) => m.house_id),
+        ),
+    ),
     must<Member[]>(supabase.from("house_members").select("*").eq("house_id", hid).order("joined_at").order("user_id")),
     must<Profile[]>(supabase.from("profiles").select("id, display_name, avatar_color")),
     must<Expense[]>(
@@ -263,15 +275,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
 export function useStore(): Store {
   const s = useContext(Ctx);
-  if (!s) throw new Error("StoreProvider がありません");
+  if (!s) throw new Error(t("StoreProvider がありません"));
   return s;
 }
 
 /** グループのデータが必ずある画面用 */
+/** グループのデータが必ずある画面用 */
 export function useHouse() {
   const s = useStore();
-  if (!s.data || !s.userId) throw new Error("グループのデータがありません");
+  if (!s.data || !s.userId) throw new Error(t("グループのデータがありません"));
   const { data } = s;
-  const person = (id: string): Profile => data.people[id] ?? { id, display_name: "退去した人", avatar_color: "#9aa5a0" };
+  const person = (id: string): Profile => data.people[id] ?? { id, display_name: t("退去した人"), avatar_color: "#9aa5a0" };
   return { ...s, data, me: s.userId, person };
 }

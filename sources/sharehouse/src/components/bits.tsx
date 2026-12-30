@@ -1,21 +1,60 @@
 import { useState, type ReactNode } from "react";
 import { ChevronLeft } from "lucide-react";
-import { CATEGORIES } from "@/lib/constants";
-import { formatYen, parseYen } from "@/lib/money";
+import { APP_NAME, CATEGORIES } from "@/lib/constants";
+import { currencySymbol, formatMoney, formatPlain, parseMoney } from "@/lib/money";
+import { getCurrency, setLang, useLang } from "@/lib/i18n";
 import { navigate } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import type { Category, Profile } from "@/lib/types";
 import { Avatar } from "@/components/ui/misc";
 
+import { t } from "@/lib/i18n";
+/** 2つの輪が重なる＝いっしょに暮らす人たち */
+export function LogoMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 32 32" className={className} aria-hidden>
+      <rect width="32" height="32" rx="9" fill="#1F7A55" />
+      <circle cx="12.5" cy="16" r="6.5" fill="none" stroke="#fff" strokeWidth="2.6" />
+      <circle cx="19.5" cy="16" r="6.5" fill="none" stroke="#9FD9BC" strokeWidth="2.6" />
+    </svg>
+  );
+}
+
+/** 日本語⇔フランス語の切り替え（どの画面でも同じ見た目） */
+export function LangSwitch({ className }: { className?: string }) {
+  const lang = useLang();
+  return (
+    <div
+      className={cn("inline-flex rounded-full bg-[#e9eeeb] p-0.5 text-[12px] font-semibold", className)}
+      role="group"
+      aria-label={lang === "fr" ? "Langue" : "言語"}
+    >
+      {(
+        [
+          ["ja", "日本語"],
+          ["fr", "Français"],
+        ] as const
+      ).map(([v, label]) => (
+        <button
+          key={v}
+          type="button"
+          lang={v}
+          onClick={() => setLang(v)}
+          aria-pressed={lang === v}
+          className={cn("h-7 rounded-full px-3 transition", lang === v ? "bg-white text-ink shadow-sm" : "text-ink-soft")}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function Logo({ compact }: { compact?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2">
-      <svg viewBox="0 0 32 32" className="size-8 shrink-0" aria-hidden>
-        <rect width="32" height="32" rx="9" fill="#1F7A55" />
-        <path d="M8 15.5 16 8.5l8 7V24a1 1 0 0 1-1 1h-4.5v-5.5h-5V25H9a1 1 0 0 1-1-1v-8.5Z" fill="#fff" />
-        <path d="M13.5 19.5h5V25h-5z" fill="#9FD9BC" />
-      </svg>
-      {!compact && <span className="text-[16px] font-extrabold tracking-tight text-ink">シェアハウス精算</span>}
+      <LogoMark className="size-8 shrink-0" />
+      {!compact && <span className="text-[17px] font-extrabold tracking-tight text-ink">{APP_NAME}</span>}
     </span>
   );
 }
@@ -35,10 +74,11 @@ export function CategoryBadge({ category, size = 40 }: { category: Category; siz
 }
 
 /** 金額。tone=auto は正なら緑・負なら赤 */
+/** 金額。tone=auto は正なら緑・負なら赤 */
 export function Money({ value, sign, tone, className }: { value: number; sign?: boolean; tone?: "auto"; className?: string }) {
   return (
     <span className={cn("num", tone === "auto" && (value > 0 ? "text-plus" : value < 0 ? "text-minus" : "text-ink-soft"), className)}>
-      {formatYen(value, { sign })}
+      {formatMoney(value, { sign })}
     </span>
   );
 }
@@ -51,7 +91,11 @@ export function PageHeader({ title, back, action }: { title: ReactNode; back?: s
   return (
     <div className="mb-4 flex items-center gap-2">
       {back && (
-        <button onClick={() => (history.length > 1 ? history.back() : navigate(back))} className="-ml-2 rounded-xl p-2 text-ink-soft hover:bg-white" aria-label="戻る">
+        <button
+          onClick={() => (history.length > 1 ? history.back() : navigate(back))}
+          className="-ml-2 rounded-xl p-2 text-ink-soft hover:bg-white"
+          aria-label={t("戻る")}
+        >
           <ChevronLeft className="size-5" />
         </button>
       )}
@@ -61,6 +105,7 @@ export function PageHeader({ title, back, action }: { title: ReactNode; back?: s
   );
 }
 
+/** 予算の消化率。100% を超えたら赤 */
 /** 予算の消化率。100% を超えたら赤 */
 export function ProgressBar({ value, max, color = "#1F7A55", className }: { value: number; max: number; color?: string; className?: string }) {
   const ratio = max > 0 ? value / max : 0;
@@ -86,22 +131,28 @@ export function Segmented<T extends string>({
   onChange,
   options,
   className,
+  disabled,
 }: {
   value: T;
   onChange: (v: T) => void;
   options: { value: T; label: ReactNode }[];
   className?: string;
+  disabled?: boolean;
 }) {
   return (
-    <div className={cn("grid gap-1 rounded-xl bg-[#e9eeeb] p-1", className)} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+    <div
+      className={cn("grid gap-1 rounded-xl bg-[#e9eeeb] p-1", className)}
+      style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
+    >
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           onClick={() => onChange(o.value)}
           aria-pressed={value === o.value}
+          disabled={disabled}
           className={cn(
-            "h-9 rounded-lg text-[13px] font-semibold transition",
+            "h-9 rounded-lg text-[13px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-60",
             value === o.value ? "bg-white text-ink shadow-sm" : "text-ink-soft hover:text-ink",
           )}
         >
@@ -112,7 +163,7 @@ export function Segmented<T extends string>({
   );
 }
 
-/** 円の入力欄。入力中は数字だけ、離れるとカンマ付きで表示（既存アプリと同じ操作感） */
+/** 金額の入力欄。入力中は数字だけ、離れると桁区切り付きで表示。通貨はグループの設定（円／ユーロ）に合わせる */
 export function YenInput({
   value,
   onChange,
@@ -131,22 +182,29 @@ export function YenInput({
   ariaLabel?: string;
 }) {
   const [focus, setFocus] = useState(false);
-  const n = parseYen(value);
-  const shown = !focus && n !== null ? n.toLocaleString("ja-JP") : value;
+  const n = parseMoney(value);
+  const shown = !focus && n !== null && value.trim() !== "" ? formatPlain(n) : value;
+  const euro = getCurrency() === "EUR";
   return (
     <div className="relative">
-      <span className={cn("pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-muted", large ? "text-xl" : "text-[15px]")}>¥</span>
+      <span className={cn("pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-muted", large ? "text-xl" : "text-[15px]")}>
+        {currencySymbol()}
+      </span>
       <input
         id={id}
-        inputMode="numeric"
+        inputMode={euro ? "decimal" : "numeric"}
         autoComplete="off"
         aria-label={ariaLabel}
         aria-invalid={invalid || undefined}
         placeholder={placeholder}
         value={shown}
-        onFocus={() => setFocus(true)}
+        onFocus={() => {
+          setFocus(true);
+          // 編集中は桁区切りを外した素の数字にする（ユーロは小数点を残す）
+          if (n !== null && value.trim() !== "") onChange(euro ? (n / 100).toFixed(2).replace(/\.00$/, "") : String(n));
+        }}
         onBlur={() => setFocus(false)}
-        onChange={(e) => onChange(e.target.value.replace(/[,，]/g, ""))}
+        onChange={(e) => onChange(euro ? e.target.value : e.target.value.replace(/[,，]/g, ""))}
         className={cn(
           "w-full rounded-xl border border-line bg-white pl-8 pr-3.5 text-ink placeholder:text-muted/60 num focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/10 aria-[invalid=true]:border-minus",
           large ? "h-16 text-[28px] font-extrabold" : "h-11 text-[15px] font-semibold",

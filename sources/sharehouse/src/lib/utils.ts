@@ -1,3 +1,7 @@
+import { CATEGORIES } from "./constants";
+import { formatMonthShort } from "./dates";
+import { t } from "./i18n";
+import type { Category } from "./types";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
@@ -27,8 +31,15 @@ export function isUuid(v: unknown): v is string {
   return typeof v === "string" && UUID_RE.test(v);
 }
 
-export function groupBy<T, K extends string>(items: T[], key: (t: T) => K): Record<K, T[]> {
+export function groupBy<T, K extends string>(items: T[], key: (tr: T) => K): Record<K, T[]> {
   const out = {} as Record<K, T[]>;
   for (const it of items) (out[key(it)] ??= []).push(it);
   return out;
+}
+
+/** 支出の見出し。固定費から記録したものは「家賃（12月分）」のように、その言語で月を付ける */
+export function expenseTitle(e: { memo: string | null; category: Category; recurring_month?: string | null }): string {
+  const base = e.memo || CATEGORIES[e.category].label;
+  if (!e.recurring_month || /（\d{1,2}月分）$/.test(base)) return base;
+  return t("{title}（{month}分）", { title: base, month: formatMonthShort(e.recurring_month) });
 }

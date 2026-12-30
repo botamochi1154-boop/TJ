@@ -2,6 +2,8 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+import { t } from "@/lib/i18n";
+/** 下からせり上がるボトムシート（スマホ）／中央モーダル（PC） */
 /** 下からせり上がるボトムシート（スマホ）／中央モーダル（PC） */
 export function Dialog({
   open,
@@ -38,7 +40,7 @@ export function Dialog({
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="presentation">
-      <button aria-label="閉じる" className="absolute inset-0 bg-[#0d1a14]/40 backdrop-blur-[2px] animate-in-fade" onClick={onClose} />
+      <button aria-label={t("閉じる")} className="absolute inset-0 bg-[#0d1a14]/40 backdrop-blur-[2px] animate-in-fade" onClick={onClose} />
       <div
         ref={panelRef}
         tabIndex={-1}
@@ -55,7 +57,7 @@ export function Dialog({
             <h2 className="text-[17px] font-bold text-ink">{title}</h2>
             {description && <p className="mt-1 text-[13px] leading-relaxed text-muted">{description}</p>}
           </div>
-          <button onClick={onClose} className="-m-1 rounded-lg p-1 text-muted hover:bg-canvas" aria-label="閉じる">
+          <button onClick={onClose} className="-m-1 rounded-lg p-1 text-muted hover:bg-canvas" aria-label={t("閉じる")}>
             <X className="size-5" />
           </button>
         </div>

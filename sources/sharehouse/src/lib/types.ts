@@ -15,6 +15,8 @@ export interface House {
   name: string;
   invite_code: string;
   created_by: string;
+  /** 金額の単位。円＝1円、ユーロ＝1セントの整数で持つ */
+  currency: "JPY" | "EUR";
 }
 
 export interface Member {

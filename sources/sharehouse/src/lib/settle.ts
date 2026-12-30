@@ -1,3 +1,15 @@
+import { t } from "@/lib/i18n"; /**
+ * 精算プランの計算（送金回数の最小化）
+ *
+ * 残高: 正 = 受け取る / 負 = 支払う。合計は 0。
+ *
+ * 1. 残高が 0 でない人が 15 人以下なら、ビットマスク DP で
+ *    「合計 0 になる部分集合」への最大分割を求める。
+ *    各部分集合（k 人）は k−1 回の送金で精算できるので、
+ *    送金回数 = 人数 − 部分集合の数 が理論上の最小となる。
+ * 2. 16 人以上は貪欲法（大きい債務者 × 大きい債権者）で最大 n−1 回。
+ */
+
 /**
  * 精算プランの計算（送金回数の最小化）
  *
@@ -31,7 +43,7 @@ export function planSettlements(entries: BalanceEntry[]): Transfer[] {
 
   const total = items.reduce((s, e) => s + e.balance, 0);
   if (total !== 0) {
-    throw new Error(`残高の合計が0ではありません（${total}）`);
+    throw new Error(t("残高の合計が0ではありません（{0}）", { 0: total }));
   }
   if (items.length === 0) return [];
 
@@ -45,6 +57,7 @@ function cmp(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+/** 合計 0 の部分集合へ、個数が最大になるよう分割する */
 /** 合計 0 の部分集合へ、個数が最大になるよう分割する */
 function partitionZeroSum(items: BalanceEntry[]): BalanceEntry[][] {
   const n = items.length;
@@ -100,6 +113,7 @@ function partitionZeroSum(items: BalanceEntry[]): BalanceEntry[][] {
 }
 
 /** 合計 0 の集合を、大きい順に組み合わせて精算する（最大 k−1 回） */
+/** 合計 0 の集合を、大きい順に組み合わせて精算する（最大 k−1 回） */
 function greedy(group: BalanceEntry[]): Transfer[] {
   const debtors = group
     .filter((e) => e.balance < 0)
@@ -125,11 +139,12 @@ function greedy(group: BalanceEntry[]): Transfer[] {
 }
 
 /** 送金を適用した後の残高（テスト・検証用） */
+/** 送金を適用した後の残高（テスト・検証用） */
 export function applyTransfers(entries: BalanceEntry[], transfers: Transfer[]): Map<string, number> {
   const m = new Map(entries.map((e) => [e.userId, e.balance]));
-  for (const t of transfers) {
-    m.set(t.from, (m.get(t.from) ?? 0) + t.amount);
-    m.set(t.to, (m.get(t.to) ?? 0) - t.amount);
+  for (const tr of transfers) {
+    m.set(tr.from, (m.get(tr.from) ?? 0) + tr.amount);
+    m.set(tr.to, (m.get(tr.to) ?? 0) - tr.amount);
   }
   return m;
 }

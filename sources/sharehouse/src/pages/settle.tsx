@@ -10,11 +10,13 @@ import { useToast } from "@/components/ui/toast";
 import { openBalances, planTransfers } from "@/lib/balance";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { toMessage } from "@/lib/errors";
+import { formatMoney } from "@/lib/money";
 import { navigate } from "@/lib/router";
 import { supabase } from "@/lib/supabase";
 import { useHouse } from "@/lib/store";
 import type { Expense } from "@/lib/types";
 
+import { dot, t } from "@/lib/i18n";
 export function SettlePage() {
   const { data, person, call, offline } = useHouse();
   const toast = useToast();
@@ -26,7 +28,7 @@ export function SettlePage() {
   const plan = planTransfers(rows);
   const total = open.filter((e) => e.kind !== "transfer").reduce((s, e) => s + e.amount, 0);
   const dates = open.map((e) => e.spent_on).sort();
-  const pending = data.transfers.filter((t) => !t.received_at);
+  const pending = data.transfers.filter((tr) => !tr.received_at);
 
   async function close() {
     setBusy(true);
@@ -35,9 +37,9 @@ export function SettlePage() {
       const id = await call<string>("close_period", {
         p_house: data.house.id,
         p_expected_count: open.length,
-        p_transfers: plan.map((t) => ({ from: t.from, to: t.to, amount: t.amount })),
+        p_transfers: plan.map((tr) => ({ from: tr.from, to: tr.to, amount: tr.amount })),
       });
-      toast.success("締めました。送金をしたら「送金した」を押してください");
+      toast.success(t("締めました。送金をしたら「送金した」を押してください"));
       setConfirm(false);
       navigate(`/closing/${id}`);
     } catch (err) {
@@ -49,94 +51,112 @@ export function SettlePage() {
 
   return (
     <div>
-      <PageHeader title="精算" />
+      <PageHeader title={t("精算")} />
       {pending.length > 0 && (
         <>
-          <SectionTitle>送金待ち</SectionTitle>
+          <SectionTitle>{t("送金待ち")}</SectionTitle>
           <div className="space-y-2">
-            {pending.map((t) => (
-              <TransferRow key={t.id} t={t} />
+            {pending.map((tr) => (
+              <TransferRow key={tr.id} t={tr} />
             ))}
           </div>
         </>
       )}
-
-      <SectionTitle>精算シミュレーション（未精算 {open.length}件）</SectionTitle>
+      <SectionTitle>{t("精算シミュレーション（未精算 {n}件）", { n: open.length })}</SectionTitle>
       <Card className="px-5 pb-5 pt-3">
         {open.length === 0 ? (
-          <EmptyState icon={<CircleCheck />} title="未精算の記録はありません" description="立て替えを記録すると、ここに誰が誰にいくら払えばよいかが出ます。" />
+          <EmptyState
+            icon={<CircleCheck />}
+            title={t("未精算の記録はありません")}
+            description={t("立て替えを記録すると、ここに誰が誰にいくら払えばよいかが出ます。")}
+          />
         ) : (
           <>
             <BalanceTable rows={rows} />
             <div className="mt-2 rounded-xl bg-canvas p-3.5">
               <p className="mb-2 text-[12px] font-semibold text-ink-soft">
-                {plan.length === 0 ? "送金は不要です（全員の差額が0円）" : `必要な送金は${plan.length}回だけ`}
+                {plan.length === 0 ? t("送金は不要です（全員の差額が0）") : t("必要な送金は{n}回だけ", { n: plan.length })}
               </p>
-              {plan.map((t) => (
+              {plan.map((tr) => (
                 <button
-                  key={`${t.from}-${t.to}`}
-                  onClick={() => navigate(`/new?mode=transfer&from=${t.from}&to=${t.to}&amount=${t.amount}`)}
+                  key={`${tr.from}-${tr.to}`}
+                  onClick={() => navigate(`/new?mode=transfer&from=${tr.from}&to=${tr.to}&amount=${tr.amount}`)}
                   className="flex w-full items-center gap-2 py-1.5 text-left"
-                  aria-label={`${person(t.from).display_name}から${person(t.to).display_name}への返金を記録`}
+                  aria-label={t("{0}から{1}への返金を記録", { 0: person(tr.from).display_name, 1: person(tr.to).display_name })}
                 >
-                  <PairLine from={t.from} to={t.to} amount={t.amount} big />
+                  <PairLine from={tr.from} to={tr.to} amount={tr.amount} big />
                 </button>
               ))}
-              {plan.length > 0 && <p className="mt-1 text-[11px] text-muted">締めずに先に払ったときは、行をタップすると返金として記録できます。</p>}
+              {plan.length > 0 && (
+                <p className="mt-1 text-[11px] text-muted">{t("締めずに先に払ったときは、行をタップすると返金として記録できます。")}</p>
+              )}
             </div>
             <Button size="lg" className="mt-4 w-full" onClick={() => setConfirm(true)} disabled={offline}>
-              <Lock /> ここまでで締める
+              <Lock /> {t("ここまでで締める")}
             </Button>
-            <p className="mt-2 text-center text-[11px] text-muted">締めると、この内容で確定して残高は0から再スタートします。</p>
+            <p className="mt-2 text-center text-[11px] text-muted">{t("締めると、この内容で確定して残高は0から再スタートします。")}</p>
           </>
         )}
       </Card>
-
       <SectionTitle>
         <span className="inline-flex items-center gap-1">
-          <History className="size-3.5" /> 精算の履歴
+          <History className="size-3.5" /> {t("精算の履歴")}
         </span>
       </SectionTitle>
       {data.closings.length === 0 ? (
-        <p className="px-1 text-[13px] text-muted">まだ精算していません。</p>
+        <p className="px-1 text-[13px] text-muted">{t("まだ精算していません。")}</p>
       ) : (
         <Card className="divide-y divide-line overflow-hidden">
           {data.closings.map((c) => {
-            const ts = data.transfers.filter((t) => t.closing_id === c.id);
-            const left = ts.filter((t) => !t.received_at).length;
+            const ts = data.transfers.filter((tr) => tr.closing_id === c.id);
+            const left = ts.filter((tr) => !tr.received_at).length;
             return (
-              <button key={c.id} onClick={() => navigate(`/closing/${c.id}`)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-canvas/60">
+              <button
+                key={c.id}
+                onClick={() => navigate(`/closing/${c.id}`)}
+                className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-canvas/60"
+              >
                 <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-[13px] font-extrabold text-brand-700">
                   {c.seq}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[14px] font-semibold text-ink">第{c.seq}回（{formatDateTime(c.closed_at)}）</p>
+                  <p className="text-[14px] font-semibold text-ink">{t("第{n}回（{time}）", { n: c.seq, time: formatDateTime(c.closed_at) })}</p>
                   <p className="text-[12px] text-muted">
-                    {formatDate(c.period_from)}〜{formatDate(c.period_to)}・{c.expense_count}件
+                    {t("{from}〜{to}", { from: formatDate(c.period_from), to: formatDate(c.period_to) })}
+                    {dot()}
+                    {t("{n}件", { n: c.expense_count })}
                   </p>
                 </div>
-                <div className="text-right">
+                <div className="shrink-0 text-right">
                   <Money value={c.total} className="block text-[14px] font-bold text-ink" />
-                  {left ? <Badge tone="warn">送金待ち {left}</Badge> : <Badge tone="brand">完了</Badge>}
+                  {left ? <Badge tone="warn">{t("送金待ち {n}", { n: left })}</Badge> : <Badge tone="brand">{t("完了")}</Badge>}
                 </div>
               </button>
             );
           })}
         </Card>
       )}
-
       <Dialog
         open={confirm}
         onClose={() => setConfirm(false)}
-        title="ここまでで締めますか？"
-        description={`${dates.length ? `${formatDate(dates[0])}〜${formatDate(dates[dates.length - 1])}の` : ""}${open.length}件（立て替え合計 ${total.toLocaleString("ja-JP")}円）を精算済みにします。締めた記録は変更できなくなり、履歴に残ります。送金は${plan.length}回です。`}
+        title={t("ここまでで締めますか？")}
+        description={t(
+          "{from}〜{to}の{n}件（立て替え合計 {total}）を精算済みにします。締めた記録は変更できなくなり、履歴に残ります。送金は{count}回です。",
+          {
+            from: dates.length ? formatDate(dates[0]) : "",
+            to: dates.length ? formatDate(dates[dates.length - 1]) : "",
+            n: open.length,
+            total: formatMoney(total),
+            count: plan.length,
+          },
+        )}
         footer={
           <>
             <Button variant="outline" onClick={() => setConfirm(false)}>
-              やめる
+              {t("やめる")}
             </Button>
             <Button onClick={close} loading={busy}>
-              締める
+              {t("締める")}
             </Button>
           </>
         }
@@ -168,23 +188,25 @@ export function ClosingPage({ id }: { id: string }) {
   if (!closing) {
     return (
       <>
-        <PageHeader title="精算" back="/settle" />
-        <Alert tone="warn">この精算は見つかりませんでした。</Alert>
+        <PageHeader title={t("精算")} back="/settle" />
+        <Alert tone="warn">{t("この精算は見つかりませんでした。")}</Alert>
       </>
     );
   }
-  const ts = data.transfers.filter((t) => t.closing_id === id);
+  const ts = data.transfers.filter((tr) => tr.closing_id === id);
   const rows = closing.summary.map((s) => ({ userId: s.user_id, paid: s.paid, owed: s.owed, transfer: s.transfer ?? 0, net: s.net }));
   return (
     <div>
-      <PageHeader title={`第${closing.seq}回の精算`} back="/settle" />
+      <PageHeader title={t("第{0}回の精算", { 0: closing.seq })} back="/settle" />
       <Card className="p-5">
         <p className="text-[12px] text-muted">
-          {formatDateTime(closing.closed_at)}に{person(closing.closed_by).display_name}が締めました
+          {t("{time}に{name}が締めました", { time: formatDateTime(closing.closed_at), name: person(closing.closed_by).display_name })}
         </p>
         <div className="mt-1 flex items-baseline justify-between">
           <p className="text-[13px] text-ink-soft">
-            {formatDate(closing.period_from)}〜{formatDate(closing.period_to)}・{closing.expense_count}件
+            {t("{from}〜{to}", { from: formatDate(closing.period_from), to: formatDate(closing.period_to) })}
+            {dot()}
+            {t("{n}件", { n: closing.expense_count })}
           </p>
           <Money value={closing.total} className="text-[20px] font-extrabold text-ink" />
         </div>
@@ -192,22 +214,20 @@ export function ClosingPage({ id }: { id: string }) {
           <BalanceTable rows={rows} linkable={false} />
         </div>
       </Card>
-
-      <SectionTitle>送金</SectionTitle>
+      <SectionTitle>{t("送金")}</SectionTitle>
       {ts.length === 0 ? (
-        <p className="px-1 text-[13px] text-muted">送金は不要でした。</p>
+        <p className="px-1 text-[13px] text-muted">{t("送金は不要でした。")}</p>
       ) : (
         <div className="space-y-2">
-          {ts.map((t) => (
-            <TransferRow key={t.id} t={t} linkToClosing={false} />
+          {ts.map((tr) => (
+            <TransferRow key={tr.id} t={tr} linkToClosing={false} />
           ))}
         </div>
       )}
-
-      <SectionTitle>含まれる記録</SectionTitle>
+      <SectionTitle>{t("含まれる記録")}</SectionTitle>
       <Card className="divide-y divide-line overflow-hidden">
         {items === null ? (
-          <p className="px-4 py-6 text-center text-[13px] text-muted">読み込み中…</p>
+          <p className="px-4 py-6 text-center text-[13px] text-muted">{t("読み込み中…")}</p>
         ) : (
           items.map((e) => <ExpenseRow key={e.id} e={e} showDate />)
         )}

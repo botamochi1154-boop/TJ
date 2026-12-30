@@ -5,14 +5,16 @@ import { ExpenseRow } from "@/components/rows";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/misc";
 import { CATEGORIES } from "@/lib/constants";
-import { formatDateLong, todayJST } from "@/lib/dates";
+import { formatDateLong, formatMonth, todayJST } from "@/lib/dates";
 import { navigate } from "@/lib/router";
 import { useHouse } from "@/lib/store";
 import type { Category, Expense } from "@/lib/types";
 import { groupBy } from "@/lib/utils";
 
+import { dot, t } from "@/lib/i18n";
 type Filter = "open" | "month" | "all";
 
+/** 支出一覧。?who=人 / ?cat=カテゴリ / ?month=YYYY-MM / ?f=all で絞り込める（ホームや予算からタップで来る） */
 /** 支出一覧。?who=人 / ?cat=カテゴリ / ?month=YYYY-MM / ?f=all で絞り込める（ホームや予算からタップで来る） */
 export function ExpensesPage({ query }: { query: URLSearchParams }) {
   const { data, person } = useHouse();
@@ -41,37 +43,36 @@ export function ExpensesPage({ query }: { query: URLSearchParams }) {
 
   return (
     <div>
-      <PageHeader title="記録" back={hasScope ? "/" : undefined} />
+      <PageHeader title={t("記録")} back={hasScope ? "/" : undefined} />
       {hasScope && (
         <div className="mb-3 flex flex-wrap gap-2">
           {who && (
             <Chip onClear={() => clear("who")}>
-              <PersonAvatar p={person(who)} size={18} /> {person(who).display_name}が関わる記録
+              <PersonAvatar p={person(who)} size={18} />
+              {t("{name}が関わる記録", { name: person(who).display_name })}
             </Chip>
           )}
           {cat && CATEGORIES[cat] && <Chip onClear={() => clear("cat")}>{CATEGORIES[cat].label}</Chip>}
-          {month && (
-            <Chip onClear={() => clear("month")}>
-              {Number(month.slice(0, 4))}年{Number(month.slice(5, 7))}月
-            </Chip>
-          )}
+          {month && <Chip onClear={() => clear("month")}>{formatMonth(month)}</Chip>}
         </div>
       )}
       <Segmented
         value={filter}
         onChange={setFilter}
         options={[
-          { value: "open", label: "未精算" },
-          { value: "month", label: "今月" },
-          { value: "all", label: "13か月" },
+          { value: "open", label: t("未精算") },
+          { value: "month", label: t("今月") },
+          { value: "all", label: t("13か月") },
         ]}
       />
       <p className="mt-3 px-1 text-right text-[12px] text-muted">
-        {list.length}件・立て替え合計 <Money value={total} className="font-bold text-ink" />
+        {t("{n}件", { n: list.length })}
+        {dot()}
+        {t("立て替え合計")} <Money value={total} className="font-bold text-ink" />
       </p>
       {list.length === 0 ? (
         <Card className="mt-2">
-          <EmptyState icon={<ReceiptText />} title={filter === "open" && !hasScope ? "未精算の記録はありません" : "記録はありません"} />
+          <EmptyState icon={<ReceiptText />} title={filter === "open" && !hasScope ? t("未精算の記録はありません") : t("記録はありません")} />
         </Card>
       ) : (
         Object.keys(days)
@@ -95,7 +96,7 @@ function Chip({ children, onClear }: { children: ReactNode; onClear: () => void 
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 py-1 pl-2.5 pr-1 text-[12px] font-semibold text-brand-800">
       {children}
-      <button onClick={onClear} className="rounded-full p-0.5 hover:bg-brand-100" aria-label="絞り込みを外す">
+      <button onClick={onClear} className="rounded-full p-0.5 hover:bg-brand-100" aria-label={t("絞り込みを外す")}>
         <X className="size-3.5" />
       </button>
     </span>

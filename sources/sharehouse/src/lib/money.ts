@@ -1,46 +1,73 @@
 /**
- * 金額ユーティリティ。金額は常に「円の整数」で扱い、浮動小数点の演算はしない。
+ * 金額ユーティリティ。金額は常に「通貨の最小単位の整数」（円＝1円、ユーロ＝1セント）で扱い、浮動小数点の演算はしない。
  */
+import { getCurrency, getLang, locale, type Currency } from "./i18n";
 
+/** 1件の上限（最小単位）。円なら1億円、ユーロなら100万ユーロ */
 export const MAX_AMOUNT = 100_000_000;
 
-const yenFormatter = new Intl.NumberFormat("ja-JP");
+export const minorDigits = (c: Currency = getCurrency()) => (c === "EUR" ? 2 : 0);
+export const currencySymbol = (c: Currency = getCurrency()) => (c === "EUR" ? "€" : "¥");
 
-/** 12000 → "¥12,000"。sign=true で "+¥12,000" / "−¥12,000" */
-export function formatYen(value: number, opts: { sign?: boolean } = {}): string {
-  const abs = yenFormatter.format(Math.abs(value));
-  if (opts.sign) {
-    if (value > 0) return `+¥${abs}`;
-    if (value < 0) return `−¥${abs}`;
-    return `¥${abs}`;
-  }
-  return value < 0 ? `−¥${abs}` : `¥${abs}`;
+/** 12000 → "¥12,000"（ユーロなら 1250 → "12,50 €" / "€12.50"）。sign=true で ＋／− を付ける */
+export function formatMoney(value: number, opts: { sign?: boolean; currency?: Currency } = {}): string {
+  const c = opts.currency ?? getCurrency();
+  const d = minorDigits(c);
+  const abs = Math.abs(value);
+  const body =
+    c === "JPY" && getLang() === "ja"
+      ? `¥${new Intl.NumberFormat("ja-JP").format(abs)}`
+      : new Intl.NumberFormat(locale(), { style: "currency", currency: c, minimumFractionDigits: d, maximumFractionDigits: d }).format(abs / 10 ** d);
+  if (opts.sign && value > 0) return `+${body}`;
+  if (value < 0) return `−${body}`;
+  return body;
 }
 
-/** 全角数字・カンマ・円記号を許容して整数の円に変換。不正なら null */
-export function parseYen(input: string): number | null {
-  const normalized = toHalfWidth(input).replace(/[,\s¥￥円]/g, "");
-  if (!/^\d{1,9}$/.test(normalized)) return null;
-  const n = Number(normalized);
+/** 記号なしの数字（入力欄から離れたときの表示）。1250 → "12,50"（フランス語）/ "12.50" */
+export function formatPlain(value: number, c: Currency = getCurrency()): string {
+  const d = minorDigits(c);
+  return new Intl.NumberFormat(locale(), { minimumFractionDigits: d, maximumFractionDigits: d }).format(value / 10 ** d);
+}
+
+/** 入力 → 最小単位の整数。全角数字・桁区切り・通貨記号を許容。不正なら null */
+export function parseMoney(input: string, c: Currency = getCurrency()): number | null {
+  let s = toHalfWidth(input).replace(/[\s\u00a0\u202f¥￥円€]/g, "");
+  if (c === "JPY") {
+    s = s.replace(/[,，]/g, "");
+    if (!/^\d{1,9}$/.test(s)) return null;
+    const n = Number(s);
+    return Number.isSafeInteger(n) ? n : null;
+  }
+  // ユーロ：最後の区切り（, か .）のうしろが0〜2桁なら小数点、3桁なら桁区切りとみなす
+  const m = /^(.*)([.,])(\d*)$/.exec(s);
+  let whole = s;
+  let frac = "";
+  if (m && m[3].length <= 2) {
+    whole = m[1];
+    frac = m[3];
+  }
+  // 整数部は「数字だけ」か「3桁ごとの区切り」だけを認める（12,5,0 のような入力は不正）
+  if (!/^\d*$/.test(whole) && !/^\d{1,3}([.,])\d{3}(\1\d{3})*$/.test(whole)) return null;
+  whole = whole.replace(/[.,]/g, "");
+  if (!whole && !frac) return null;
+  if (!/^\d{1,7}$/.test(whole || "0")) return null;
+  const n = Number(whole || "0") * 100 + Number(frac.padEnd(2, "0") || "0");
   return Number.isSafeInteger(n) ? n : null;
 }
 
-/** "33.33" → 3333（bp: 1% = 100）。小数第2位まで。不正なら null */
-export function parsePercentToBp(input: string): number | null {
-  const s = toHalfWidth(input).replace(/[\s%％]/g, "");
-  const m = /^(\d{1,3})(?:\.(\d{0,2}))?$/.exec(s);
-  if (!m) return null;
-  const bp = Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0") || "0");
-  return bp <= 10000 ? bp : null;
-}
-
-/** 3333 → "33.33" */
-export function formatBp(bp: number): string {
-  const whole = Math.floor(bp / 100);
-  const frac = bp % 100;
-  return frac === 0 ? `${whole}` : `${whole}.${String(frac).padStart(2, "0").replace(/0$/, "")}`;
-}
+/** 互換用（円の入力）。新しいコードは parseMoney を使う */
+export const parseYen = (input: string) => parseMoney(input, "JPY");
+/** 互換用。新しいコードは formatMoney を使う */
+export const formatYen = (value: number, opts: { sign?: boolean } = {}) => formatMoney(value, opts);
 
 export function toHalfWidth(s: string): string {
-  return s.replace(/[０-９．，]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+  return s.replace(/[０-９．，]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0));
+}
+
+/** 最小単位の整数 → 入力欄に入れる文字列（ユーロは "12.50"／フランス語なら "12,50"、円は "1200"） */
+export function moneyInputValue(value: number | null | undefined, c: Currency = getCurrency()): string {
+  if (value === null || value === undefined) return "";
+  if (c !== "EUR") return String(value);
+  const s = (value / 100).toFixed(2).replace(/\.00$/, "");
+  return getLang() === "fr" ? s.replace(".", ",") : s;
 }

@@ -15,6 +15,7 @@ import { RecurringFormPage, RecurringListPage } from "@/pages/recurring";
 import { ClosingPage, SettlePage } from "@/pages/settle";
 import { SettingsPage } from "@/pages/settings";
 import { toMessage } from "@/lib/errors";
+import { setCurrency, useLang } from "@/lib/i18n";
 
 const INVITE_KEY = `${STORAGE_PREFIX}pending-invite`;
 
@@ -73,6 +74,9 @@ function Gate() {
     } else navigate("/", { replace: true });
   }, [status, path, call]);
 
+  // 金額の表示・入力はいま開いているグループの通貨に合わせる（子より先に決める）
+  if (data) setCurrency(data.house.currency ?? "JPY");
+
   if (recovery) return <ResetPasswordPage />;
   if (status === "loading")
     return (
@@ -102,11 +106,17 @@ function Gate() {
   return <Shell>{page}</Shell>;
 }
 
+/** 言語を切り替えたら画面を作り直す（読み込んだデータはそのまま） */
+function LangRoot() {
+  const lang = useLang();
+  return <Gate key={lang} />;
+}
+
 export default function App() {
   return (
     <ToastProvider>
       <StoreProvider>
-        <Gate />
+        <LangRoot />
       </StoreProvider>
     </ToastProvider>
   );

@@ -8,13 +8,13 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "bg-brand-600 text-white shadow-sm hover:bg-brand-700",
-        secondary: "bg-brand-50 text-brand-700 hover:bg-brand-100",
-        outline: "border border-line bg-white text-ink hover:bg-canvas",
-        ghost: "text-ink-soft hover:bg-canvas hover:text-ink",
-        danger: "bg-minus text-white shadow-sm hover:bg-[#ad372f]",
+        "primary": "bg-brand-600 text-white shadow-sm hover:bg-brand-700",
+        "secondary": "bg-brand-50 text-brand-700 hover:bg-brand-100",
+        "outline": "border border-line bg-white text-ink hover:bg-canvas",
+        "ghost": "text-ink-soft hover:bg-canvas hover:text-ink",
+        "danger": "bg-minus text-white shadow-sm hover:bg-[#ad372f]",
         "danger-ghost": "text-minus hover:bg-minus-soft",
-        link: "text-brand-700 underline-offset-4 hover:underline px-0 h-auto",
+        "link": "text-brand-700 underline-offset-4 hover:underline px-0 h-auto",
       },
       size: {
         sm: "h-9 px-3 text-[13px] [&_svg]:size-4",

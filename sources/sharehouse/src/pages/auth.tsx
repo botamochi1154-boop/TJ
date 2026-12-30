@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { KeyRound } from "lucide-react";
-import { Logo } from "@/components/bits";
+import { LangSwitch, Logo } from "@/components/bits";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/form";
@@ -10,14 +10,18 @@ import { toMessage } from "@/lib/errors";
 import { supabase } from "@/lib/supabase";
 import { useStore } from "@/lib/store";
 
+import { t } from "@/lib/i18n";
 type Mode = "login" | "signup" | "forgot";
 
 function AuthFrame({ children, sub }: { children: React.ReactNode; sub?: string }) {
   return (
-    <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-5 py-10">
+    <div className="relative mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-5 py-10">
+      <LangSwitch className="absolute right-5 top-[max(1rem,env(safe-area-inset-top))]" />
       <div className="mb-6 flex flex-col items-center text-center">
         <Logo />
-        <p className="mt-3 text-[13px] leading-relaxed text-muted">{sub ?? "シェアハウスや、いっしょに暮らすグループの立て替え・固定費・精算を、まとめて記録。"}</p>
+        <p className="mt-3 text-[13px] leading-relaxed text-muted">
+          {sub ?? t("いっしょに暮らすふたりや仲間の、立て替え・固定費・精算をまとめて記録。")}
+        </p>
       </div>
       <Card className="p-5">{children}</Card>
     </div>
@@ -42,12 +46,12 @@ export function AuthPage({ inviteCode }: { inviteCode?: string }) {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
       } else if (mode === "signup") {
-        if (!name.trim()) throw new Error("表示名を入力してください。");
-        if (password.length < 8) throw new Error("パスワードは8文字以上にしてください。");
+        if (!name.trim()) throw new Error(t("表示名を入力してください。"));
+        if (password.length < 8) throw new Error(t("パスワードは8文字以上にしてください。"));
         await signUp(email.trim(), password, name.trim().slice(0, 30));
       } else {
-        if (!/^\d{6}$/.test(code)) throw new Error("6桁の再設定コードを入れてください。");
-        if (password.length < 8) throw new Error("新しいパスワードは8文字以上にしてください。");
+        if (!/^\d{6}$/.test(code)) throw new Error(t("6桁の再設定コードを入れてください。"));
+        if (password.length < 8) throw new Error(t("新しいパスワードは8文字以上にしてください。"));
         await resetWithCode(email.trim(), code, password);
       }
     } catch (err) {
@@ -58,27 +62,27 @@ export function AuthPage({ inviteCode }: { inviteCode?: string }) {
     }
   }
 
-  const title = mode === "login" ? "ログイン" : mode === "signup" ? "新しく登録" : "パスワードを決め直す";
+  const title = mode === "login" ? t("ログイン") : mode === "signup" ? t("新しく登録") : t("パスワードを決め直す");
   return (
-    <AuthFrame sub={inviteCode ? "招待されています。登録（またはログイン）すると、そのままグループに入れます。" : undefined}>
+    <AuthFrame sub={inviteCode ? t("招待されています。登録（またはログイン）すると、そのままグループに入れます。") : undefined}>
       <h1 className="mb-4 text-[17px] font-bold text-ink">{title}</h1>
       <form onSubmit={submit} className="space-y-4">
         {error && <Alert tone="danger">{error}</Alert>}
         {mode === "forgot" && (
           <Alert tone="info">
-            グループのほかのメンバーに、アプリの「設定 → メンバー」から6桁の再設定コードを出してもらってください（30分有効）。
+            {t("グループのほかのメンバーに、アプリの「設定 → メンバー」から6桁の再設定コードを出してもらってください（30分有効）。")}
           </Alert>
         )}
         {mode === "signup" && (
-          <Field label="表示名" htmlFor="name" hint="グループのメンバーに表示されます">
+          <Field label={t("表示名")} htmlFor="name" hint={t("グループのメンバーに表示されます")}>
             <Input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} autoComplete="nickname" required />
           </Field>
         )}
-        <Field label="メールアドレス" htmlFor="email">
+        <Field label={t("メールアドレス")} htmlFor="email">
           <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
         </Field>
         {mode === "forgot" && (
-          <Field label="再設定コード" htmlFor="code">
+          <Field label={t("再設定コード")} htmlFor="code">
             <Input
               id="code"
               inputMode="numeric"
@@ -90,7 +94,11 @@ export function AuthPage({ inviteCode }: { inviteCode?: string }) {
             />
           </Field>
         )}
-        <Field label={mode === "forgot" ? "新しいパスワード" : "パスワード"} htmlFor="password" hint={mode !== "login" ? "8文字以上" : undefined}>
+        <Field
+          label={mode === "forgot" ? t("新しいパスワード") : t("パスワード")}
+          htmlFor="password"
+          hint={mode !== "login" ? t("8文字以上") : undefined}
+        >
           <Input
             id="password"
             type="password"
@@ -102,23 +110,31 @@ export function AuthPage({ inviteCode }: { inviteCode?: string }) {
           />
         </Field>
         <Button type="submit" size="lg" className="w-full" loading={busy}>
-          {mode === "login" ? "ログイン" : mode === "signup" ? "登録してはじめる" : <><KeyRound /> パスワードを決め直す</>}
+          {mode === "login" ? (
+            t("ログイン")
+          ) : mode === "signup" ? (
+            t("登録してはじめる")
+          ) : (
+            <>
+              <KeyRound /> {t("パスワードを決め直す")}
+            </>
+          )}
         </Button>
       </form>
       <div className="mt-5 space-y-2 text-center text-[13px]">
         {mode !== "login" && (
           <button className="font-semibold text-brand-700" onClick={() => setMode("login")}>
-            登録済みの方はログイン
+            {t("登録済みの方はログイン")}
           </button>
         )}
         {mode !== "signup" && (
           <button className="block w-full font-semibold text-brand-700" onClick={() => setMode("signup")}>
-            はじめての方は新しく登録
+            {t("はじめての方は新しく登録")}
           </button>
         )}
         {mode === "login" && (
           <button className="block w-full text-muted" onClick={() => setMode("forgot")}>
-            パスワードを忘れたとき
+            {t("パスワードを忘れたとき")}
           </button>
         )}
       </div>
@@ -133,7 +149,7 @@ export function ResetPasswordPage() {
   const [error, setError] = useState<string | null>(null);
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (password.length < 8) return setError("パスワードは8文字以上にしてください。");
+    if (password.length < 8) return setError(t("パスワードは8文字以上にしてください。"));
     setBusy(true);
     const { error } = await supabase.auth.updateUser({ password });
     setBusy(false);
@@ -142,14 +158,14 @@ export function ResetPasswordPage() {
   }
   return (
     <AuthFrame>
-      <h1 className="mb-4 text-[17px] font-bold text-ink">新しいパスワード</h1>
+      <h1 className="mb-4 text-[17px] font-bold text-ink">{t("新しいパスワード")}</h1>
       <form onSubmit={submit} className="space-y-4">
         {error && <Alert tone="danger">{error}</Alert>}
-        <Field label="新しいパスワード" htmlFor="np" hint="8文字以上">
+        <Field label={t("新しいパスワード")} htmlFor="np" hint={t("8文字以上")}>
           <Input id="np" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required />
         </Field>
         <Button type="submit" size="lg" className="w-full" loading={busy}>
-          保存してはじめる
+          {t("保存してはじめる")}
         </Button>
       </form>
     </AuthFrame>
