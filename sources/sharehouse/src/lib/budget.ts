@@ -28,12 +28,15 @@ export function isPersonal(e: Expense): boolean {
   return e.expense_shares.filter((s) => s.share > 0).length <= 1;
 }
 
+/** 予算に数える支出か（返金と個人立替は数えない） */
+export const countsForBudget = (e: Expense) => e.kind !== "transfer" && !isPersonal(e);
+
 /** 月の使用額（立替の日付で数える。締めた支出も含む） */
 export function spentInMonth(expenses: Expense[], month: string, scope: BudgetScope): number {
   const ym = month.slice(0, 7);
   let sum = 0;
   for (const e of expenses) {
-    if (e.spent_on.slice(0, 7) !== ym || isPersonal(e)) continue;
+    if (e.spent_on.slice(0, 7) !== ym || !countsForBudget(e)) continue;
     if (scope !== "total" && e.category !== scope) continue;
     sum += e.amount;
   }

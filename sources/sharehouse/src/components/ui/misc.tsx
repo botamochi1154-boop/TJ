@@ -28,13 +28,18 @@ export function Avatar({
   size = 36,
   className,
   ring,
+  label,
 }: {
   name: string;
   color: string;
   size?: number;
   className?: string;
   ring?: boolean;
+  /** 表示する頭文字（重なる人は2文字）。無ければ名前の1文字目 */
+  label?: string;
 }) {
+  const text = label || initial(name);
+  const two = Array.from(text).length > 1;
   return (
     <span
       aria-hidden
@@ -43,9 +48,9 @@ export function Avatar({
         ring && "ring-2 ring-white",
         className,
       )}
-      style={{ width: size, height: size, backgroundColor: color, fontSize: Math.round(size * 0.42) }}
+      style={{ width: size, height: size, backgroundColor: color, fontSize: two ? Math.max(9, Math.round(size * 0.36)) : Math.round(size * 0.42), letterSpacing: two ? "-0.04em" : undefined }}
     >
-      {initial(name)}
+      {text}
     </span>
   );
 }

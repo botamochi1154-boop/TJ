@@ -1,35 +1,29 @@
-import { useMemo, useState, type FormEvent } from "react";
-import { Check, Lock, Trash2 } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { ArrowRight, Lock, Repeat, Trash2 } from "lucide-react";
 import { CategoryBadge, Money, PageHeader, PersonAvatar, Segmented, YenInput } from "@/components/bits";
+import { SPLIT_ERRORS, SplitEditor, useSplit, useSplitResult } from "@/components/split-editor";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/form";
-import { Alert } from "@/components/ui/misc";
+import { Alert, Badge } from "@/components/ui/misc";
 import { useToast } from "@/components/ui/toast";
 import { CATEGORIES, CATEGORY_KEYS, SPLIT_METHODS } from "@/lib/constants";
 import { formatDateLong, todayJST } from "@/lib/dates";
 import { toMessage } from "@/lib/errors";
 import { formatYen, parseYen } from "@/lib/money";
+import { dueDate } from "@/lib/recurring";
 import { navigate } from "@/lib/router";
-import { computeShares, type SplitError } from "@/lib/split";
 import { useHouse } from "@/lib/store";
-import type { Category, Expense, SplitMethod } from "@/lib/types";
+import type { Category, Expense } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const SPLIT_ERRORS: Record<SplitError, string> = {
-  INVALID_AMOUNT: "金額を入れてください",
-  NO_PARTICIPANTS: "対象者を1人以上選んでください",
-  DUPLICATE_PARTICIPANT: "対象者が重なっています",
-  INVALID_SPLIT: "割り方の入力を確かめてください",
-  SPLIT_SUM_MISMATCH: "金額指定の合計が支出額と合っていません",
-};
+type Mode = "expense" | "transfer";
 
-export function ExpenseFormPage({ expenseId }: { expenseId?: string }) {
-  const { data, me, person, call, offline } = useHouse();
-  const toast = useToast();
+export function ExpenseFormPage({ expenseId, query }: { expenseId?: string; query?: URLSearchParams }) {
+  const { data } = useHouse();
   const existing = expenseId ? data.expenses.find((e) => e.id === expenseId) : undefined;
-  const memberIds = data.members.map((m) => m.user_id);
+  const [mode, setMode] = useState<Mode>(query?.get("mode") === "transfer" ? "transfer" : "expense");
 
   if (expenseId && !existing) {
     return (
@@ -39,92 +33,52 @@ export function ExpenseFormPage({ expenseId }: { expenseId?: string }) {
       </>
     );
   }
+  if (existing?.kind === "transfer") return <TransferView e={existing} />;
   if (existing?.closing_id) return <ClosedExpense e={existing} />;
+  if (existing) return <ExpenseForm key={existing.id} existing={existing} />;
 
-  return <Form key={existing?.id ?? "new"} houseId={data.house.id} existing={existing} memberIds={memberIds} me={me} person={person} call={call} offline={offline} toast={toast} expenses={data.expenses} />;
+  return (
+    <div className="space-y-4">
+      <PageHeader title={mode === "expense" ? "立て替えを記録" : "返金を記録"} back="/" />
+      <Segmented
+        value={mode}
+        onChange={setMode}
+        options={[
+          { value: "expense", label: "立て替え" },
+          { value: "transfer", label: "返金（直接払った）" },
+        ]}
+      />
+      {mode === "expense" ? (
+        <ExpenseForm key={`new-${query?.get("rec") ?? ""}-${query?.get("m") ?? ""}`} recurringId={query?.get("rec") ?? undefined} recurringMonth={query?.get("m") ?? undefined} />
+      ) : (
+        <TransferForm presetFrom={query?.get("from") ?? undefined} presetTo={query?.get("to") ?? undefined} presetAmount={query?.get("amount") ?? undefined} />
+      )}
+    </div>
+  );
 }
 
-function Form({
-  houseId,
-  existing,
-  memberIds,
-  me,
-  person,
-  call,
-  offline,
-  toast,
-  expenses,
-}: {
-  houseId: string;
-  existing?: Expense;
-  memberIds: string[];
-  me: string;
-  person: ReturnType<typeof useHouse>["person"];
-  call: ReturnType<typeof useHouse>["call"];
-  offline: boolean;
-  toast: ReturnType<typeof useToast>;
-  expenses: Expense[];
-}) {
-  const inputOf = (uid: string) => existing?.expense_shares.find((s) => s.user_id === uid)?.input;
-  const [amountText, setAmountText] = useState(existing ? String(existing.amount) : "");
-  const [category, setCategory] = useState<Category>(existing?.category ?? "food");
-  const [spentOn, setSpentOn] = useState(existing?.spent_on ?? todayJST());
-  const [memo, setMemo] = useState(existing?.memo ?? "");
-  const [paidBy, setPaidBy] = useState(existing?.paid_by ?? (memberIds.includes(me) ? me : memberIds[0]));
-  const [method, setMethod] = useState<SplitMethod>(existing?.split_method ?? "equal");
-  const [targets, setTargets] = useState<Set<string>>(
-    () => new Set(existing ? existing.expense_shares.map((s) => s.user_id) : memberIds),
-  );
-  const [exact, setExact] = useState<Record<string, string>>(() =>
-    existing?.split_method === "exact" ? Object.fromEntries(memberIds.map((u) => [u, String(inputOf(u) ?? "")])) : {},
-  );
-  const [ratio, setRatio] = useState<Record<string, string>>(() =>
-    existing?.split_method === "ratio" ? Object.fromEntries(memberIds.map((u) => [u, String(inputOf(u) ?? "")])) : {},
-  );
+function ExpenseForm({ existing, recurringId, recurringMonth }: { existing?: Expense; recurringId?: string; recurringMonth?: string }) {
+  const { data, me, person, call, offline } = useHouse();
+  const toast = useToast();
+  const memberIds = data.members.map((m) => m.user_id);
+  const rec = recurringId ? data.recurrings.find((r) => r.id === recurringId) : undefined;
+  const recMonth = rec && recurringMonth && /^\d{4}-\d{2}-01$/.test(recurringMonth) ? recurringMonth : undefined;
+
+  const [amountText, setAmountText] = useState(existing ? String(existing.amount) : rec?.amount ? String(rec.amount) : "");
+  const [category, setCategory] = useState<Category>(existing?.category ?? rec?.category ?? "food");
+  const [spentOn, setSpentOn] = useState(existing?.spent_on ?? (rec && recMonth ? dueDate(recMonth, rec.day_of_month) : todayJST()));
+  const [memo, setMemo] = useState(existing?.memo ?? (rec && recMonth ? `${rec.title}（${Number(recMonth.slice(5, 7))}月分）` : ""));
+  const split = useSplit(memberIds, {
+    paidBy: existing?.paid_by ?? (rec && memberIds.includes(rec.paid_by) ? rec.paid_by : memberIds.includes(me) ? me : memberIds[0]),
+    method: existing?.split_method ?? rec?.split_method ?? "equal",
+    users: existing ? existing.expense_shares.map((s) => s.user_id) : rec ? rec.users.filter((u) => memberIds.includes(u)) : memberIds,
+    inputs: existing ? existing.expense_shares.map((s) => s.input) : rec?.inputs ?? null,
+  });
+  const amount = parseYen(amountText);
+  const result = useSplitResult(amount, split);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
-
-  const amount = parseYen(amountText);
-  const users = memberIds.filter((u) => targets.has(u));
-  const inputs =
-    method === "exact"
-      ? users.map((u) => parseYen(exact[u] ?? ""))
-      : method === "ratio"
-        ? users.map((u) => {
-            const s = (ratio[u] ?? "").trim();
-            return /^\d{1,6}$/.test(s) ? Number(s) : null;
-          })
-        : null;
-  const result = useMemo(
-    () => (amount ? computeShares(amount, method, users, inputs, paidBy) : null),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [amount, method, users.join(), JSON.stringify(inputs), paidBy],
-  );
-  const shareOf = (u: string) => (result?.ok ? result.shares.find((s) => s.userId === u)?.share : undefined);
-  const exactSum = method === "exact" ? users.reduce((s, u) => s + (parseYen(exact[u] ?? "") ?? 0), 0) : 0;
-
-  function chooseMethod(m: SplitMethod) {
-    setMethod(m);
-    if (m === "ratio" && users.every((u) => !ratio[u])) {
-      // 前回の比率（同じカテゴリ）を引き継ぐ。家賃の部屋割りなどを毎回入れなくて済むように
-      const last = expenses.find((e) => e.split_method === "ratio" && e.category === category);
-      setRatio(Object.fromEntries(memberIds.map((u) => [u, String(last?.expense_shares.find((s) => s.user_id === u)?.input ?? 1)])));
-    }
-    if (m === "exact" && amount && users.every((u) => !exact[u])) {
-      const r = computeShares(amount, "equal", users, null, paidBy);
-      if (r.ok) setExact(Object.fromEntries(r.shares.map((s) => [s.userId, String(s.share)])));
-    }
-  }
-
-  function toggleTarget(u: string) {
-    setTargets((t) => {
-      const n = new Set(t);
-      if (n.has(u)) n.delete(u);
-      else n.add(u);
-      return n;
-    });
-  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -135,21 +89,23 @@ function Form({
     try {
       await call("save_expense", {
         p_expense_id: existing?.id ?? null,
-        p_house: houseId,
+        p_house: data.house.id,
         p_spent_on: spentOn,
         p_category: category,
         p_amount: amount,
         p_memo: memo.trim(),
-        p_paid_by: paidBy,
-        p_method: method,
-        p_users: users,
-        p_inputs: inputs,
+        p_paid_by: split.paidBy,
+        p_method: split.method,
+        p_users: split.users,
+        p_inputs: split.inputs,
         p_version: existing?.version ?? null,
+        p_recurring_id: !existing && rec && recMonth ? rec.id : null,
+        p_recurring_month: !existing && rec && recMonth ? recMonth : null,
       });
       toast.success(existing ? "支出を更新しました" : `${formatYen(amount)} を記録しました`);
-      navigate(existing ? "/expenses" : "/", { replace: true });
+      navigate(existing ? `/expenses` : "/", { replace: true });
     } catch (err) {
-      setError(toMessage(err));
+      setError(/duplicate key/i.test(String((err as Error)?.message)) ? "この月の分はすでに記録されています。" : toMessage(err));
     } finally {
       setBusy(false);
     }
@@ -160,7 +116,7 @@ function Form({
     setBusy(true);
     try {
       await call("delete_expense", { p_expense_id: existing.id });
-      toast.success("支出を削除しました");
+      toast.success(existing.recurring_id ? "削除しました（この月の固定費は「なし」になります）" : "支出を削除しました");
       navigate("/expenses", { replace: true });
     } catch (err) {
       setError(toMessage(err));
@@ -170,49 +126,37 @@ function Form({
     }
   }
 
-  const single = users.length === 1;
   return (
     <form onSubmit={submit} className="space-y-4">
-      <PageHeader
-        title={existing ? "支出を編集" : "支出を追加"}
-        back="/"
-        action={
-          existing && (
+      {existing && (
+        <PageHeader
+          title="支出を編集"
+          back="/expenses"
+          action={
             <Button variant="danger-ghost" size="sm" onClick={() => setConfirmDelete(true)}>
               <Trash2 /> 削除
             </Button>
-          )
-        }
-      />
+          }
+        />
+      )}
       {error && <Alert tone="danger">{error}</Alert>}
       {offline && <Alert tone="warn">オフラインのため保存できません。電波が戻ってから保存してください。</Alert>}
+      {(rec || existing?.recurring_id) && (
+        <button
+          type="button"
+          onClick={() => navigate(`/recurring/${rec?.id ?? existing?.recurring_id}`)}
+          className="flex w-full items-center gap-2 rounded-xl bg-brand-50 px-3.5 py-2.5 text-left text-[13px] font-semibold text-brand-800"
+        >
+          <Repeat className="size-4" /> 毎月の固定費「{(rec ?? data.recurrings.find((r) => r.id === existing?.recurring_id))?.title ?? "固定費"}」の記録です
+          <ArrowRight className="ml-auto size-4" />
+        </button>
+      )}
 
       <Card className="space-y-4 p-5">
         <Field label="金額" htmlFor="amount">
           <YenInput id="amount" large value={amountText} onChange={setAmountText} invalid={!!amountText && !amount} />
         </Field>
-
-        <div>
-          <p className="mb-1.5 text-[13px] font-semibold text-ink-soft">カテゴリ</p>
-          <div className="grid grid-cols-3 gap-2">
-            {CATEGORY_KEYS.map((k) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => setCategory(k)}
-                aria-pressed={category === k}
-                className={cn(
-                  "flex h-11 items-center gap-2 rounded-xl border px-2.5 text-[13px] font-semibold transition",
-                  category === k ? "border-brand-500 bg-brand-50 text-brand-800 ring-2 ring-brand-500/15" : "border-line bg-white text-ink-soft",
-                )}
-              >
-                <CategoryBadge category={k} size={24} />
-                {CATEGORIES[k].label}
-              </button>
-            ))}
-          </div>
-        </div>
-
+        <CategoryPicker value={category} onChange={setCategory} />
         <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0">
           <Field label="日付" htmlFor="date">
             <Input id="date" type="date" value={spentOn} onChange={(e) => setSpentOn(e.target.value)} required />
@@ -223,95 +167,7 @@ function Form({
         </div>
       </Card>
 
-      <Card className="p-5">
-        <p className="mb-2 text-[13px] font-semibold text-ink-soft">立て替えた人</p>
-        <div className="grid grid-cols-3 gap-2">
-          {memberIds.map((u) => {
-            const p = person(u);
-            const on = paidBy === u;
-            return (
-              <button
-                key={u}
-                type="button"
-                onClick={() => setPaidBy(u)}
-                aria-pressed={on}
-                className={cn(
-                  "flex flex-col items-center gap-1.5 rounded-2xl border px-2 py-3 transition",
-                  on ? "border-brand-500 bg-brand-50 ring-2 ring-brand-500/15" : "border-line bg-white",
-                )}
-              >
-                <PersonAvatar p={p} size={36} />
-                <span className={cn("max-w-full truncate text-[13px] font-semibold", on ? "text-brand-800" : "text-ink-soft")}>
-                  {p.display_name}
-                  {u === me && <span className="text-[11px] font-normal text-muted">（自分）</span>}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </Card>
-
-      <Card className="p-5">
-        <div className="mb-2 flex items-center justify-between">
-          <p className="text-[13px] font-semibold text-ink-soft">割り勘の対象</p>
-          <button type="button" className="text-[12px] font-semibold text-brand-700" onClick={() => setTargets(new Set(memberIds))}>
-            全員にする
-          </button>
-        </div>
-        <div className="space-y-2">
-          {memberIds.map((u) => {
-            const p = person(u);
-            const on = targets.has(u);
-            const share = on ? shareOf(u) : undefined;
-            return (
-              <div key={u} className={cn("flex items-center gap-3 rounded-xl border px-3 py-2.5", on ? "border-brand-200 bg-white" : "border-line bg-canvas/60")}>
-                <button type="button" onClick={() => toggleTarget(u)} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-pressed={on}>
-                  <span className={cn("flex size-6 shrink-0 items-center justify-center rounded-md border-2", on ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white")}>
-                    {on && <Check className="size-4" strokeWidth={3} />}
-                  </span>
-                  <PersonAvatar p={p} size={28} />
-                  <span className={cn("truncate text-[14px] font-semibold", on ? "text-ink" : "text-muted")}>{p.display_name}</span>
-                </button>
-                {on && method === "exact" && (
-                  <div className="w-32">
-                    <YenInput value={exact[u] ?? ""} onChange={(v) => setExact((x) => ({ ...x, [u]: v }))} ariaLabel={`${p.display_name}の金額`} />
-                  </div>
-                )}
-                {on && method === "ratio" && (
-                  <input
-                    inputMode="numeric"
-                    value={ratio[u] ?? ""}
-                    onChange={(e) => setRatio((x) => ({ ...x, [u]: e.target.value.replace(/\D/g, "").slice(0, 6) }))}
-                    aria-label={`${p.display_name}の比率`}
-                    className="h-11 w-16 rounded-xl border border-line bg-white text-center text-[15px] font-semibold num focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/10"
-                  />
-                )}
-                {on && <Money value={share ?? 0} className={cn("w-20 text-right text-[14px] font-bold", share === undefined && "text-muted")} />}
-              </div>
-            );
-          })}
-        </div>
-        {single && (
-          <p className="mt-2 text-[12px] text-muted">
-            対象が1人なので「{person(users[0]).display_name}の個人立替」として記録します（共同予算には数えません）。
-          </p>
-        )}
-
-        <Segmented
-          className="mt-4"
-          value={method}
-          onChange={chooseMethod}
-          options={(Object.keys(SPLIT_METHODS) as SplitMethod[]).map((m) => ({ value: m, label: SPLIT_METHODS[m].label }))}
-        />
-        <p className="mt-2 text-[12px] text-muted">{SPLIT_METHODS[method].hint}</p>
-        {method === "exact" && amount && (
-          <p className={cn("mt-1 text-[12px] font-semibold num", exactSum === amount ? "text-plus" : "text-minus")}>
-            合計 {formatYen(exactSum)} / {formatYen(amount)}
-            {exactSum !== amount && `（あと ${formatYen(amount - exactSum)}）`}
-          </p>
-        )}
-        {result && !result.ok && <p className="mt-1 text-[12px] font-semibold text-minus">{SPLIT_ERRORS[result.error]}</p>}
-      </Card>
+      <SplitEditor split={split} amount={amount} result={result} memberIds={memberIds} me={me} person={person} expenses={data.expenses} category={category} />
 
       <Button type="submit" size="lg" className="w-full" loading={busy} disabled={offline}>
         {existing ? "更新する" : "記録する"}
@@ -321,7 +177,11 @@ function Form({
         open={confirmDelete}
         onClose={() => setConfirmDelete(false)}
         title="この支出を削除しますか？"
-        description="削除すると、未精算の残高からも外れます。元には戻せません。"
+        description={
+          existing?.recurring_id
+            ? "削除すると未精算の残高から外れ、この月の固定費は「なし」になります（自動で作り直されません）。元には戻せません。"
+            : "削除すると、未精算の残高からも外れます。元には戻せません。"
+        }
         footer={
           <>
             <Button variant="outline" onClick={() => setConfirmDelete(false)}>
@@ -337,29 +197,251 @@ function Form({
   );
 }
 
+export function CategoryPicker({ value, onChange }: { value: Category; onChange: (c: Category) => void }) {
+  return (
+    <div>
+      <p className="mb-1.5 text-[13px] font-semibold text-ink-soft">カテゴリ</p>
+      <div className="grid grid-cols-3 gap-2">
+        {CATEGORY_KEYS.map((k) => (
+          <button
+            key={k}
+            type="button"
+            onClick={() => onChange(k)}
+            aria-pressed={value === k}
+            className={cn(
+              "flex h-11 items-center gap-2 rounded-xl border px-2.5 text-[13px] font-semibold transition",
+              value === k ? "border-brand-500 bg-brand-50 text-brand-800 ring-2 ring-brand-500/15" : "border-line bg-white text-ink-soft",
+            )}
+          >
+            <CategoryBadge category={k} size={24} />
+            {CATEGORIES[k].label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** 返金：from が to に直接払った（現金・送金アプリなど） */
+function TransferForm({ presetFrom, presetTo, presetAmount }: { presetFrom?: string; presetTo?: string; presetAmount?: string }) {
+  const { data, me, person, call, offline } = useHouse();
+  const toast = useToast();
+  const memberIds = data.members.map((m) => m.user_id);
+  const [from, setFrom] = useState(presetFrom && memberIds.includes(presetFrom) ? presetFrom : memberIds.includes(me) ? me : memberIds[0]);
+  const [to, setTo] = useState(presetTo && memberIds.includes(presetTo) ? presetTo : (memberIds.find((u) => u !== from) ?? ""));
+  const [amountText, setAmountText] = useState(presetAmount && /^\d+$/.test(presetAmount) ? presetAmount : "");
+  const [date, setDate] = useState(todayJST());
+  const [memo, setMemo] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const amount = parseYen(amountText);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (!amount) return setError("金額を入れてください（1円〜1億円）");
+    if (!to || from === to) return setError("払った人と受け取った人を別にしてください");
+    setBusy(true);
+    try {
+      await call("record_transfer", { p_house: data.house.id, p_from: from, p_to: to, p_amount: amount, p_date: date, p_memo: memo.trim() });
+      toast.success(`${person(from).display_name} → ${person(to).display_name} ${formatYen(amount)} を記録しました`);
+      navigate("/", { replace: true });
+    } catch (err) {
+      setError(toMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const Picker = ({ value, onChange, label, exclude }: { value: string; onChange: (u: string) => void; label: string; exclude?: string }) => (
+    <div>
+      <p className="mb-2 text-[13px] font-semibold text-ink-soft">{label}</p>
+      <div className="grid grid-cols-4 gap-2">
+        {memberIds.map((u) => {
+          const on = value === u;
+          const disabled = u === exclude;
+          return (
+            <button
+              key={u}
+              type="button"
+              disabled={disabled}
+              onClick={() => onChange(u)}
+              aria-pressed={on}
+              className={cn(
+                "flex flex-col items-center gap-1 rounded-2xl border px-1 py-2.5 transition disabled:opacity-30",
+                on ? "border-brand-500 bg-brand-50 ring-2 ring-brand-500/15" : "border-line bg-white",
+              )}
+            >
+              <PersonAvatar p={person(u)} size={30} />
+              <span className={cn("max-w-full truncate text-[11.5px] font-semibold", on ? "text-brand-800" : "text-ink-soft")}>
+                {u === me ? "自分" : person(u).display_name}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      {error && <Alert tone="danger">{error}</Alert>}
+      {offline && <Alert tone="warn">オフラインのため保存できません。</Alert>}
+      <Card className="space-y-5 p-5">
+        <Picker
+          label="払った人"
+          value={from}
+          onChange={(u) => {
+            setFrom(u);
+            if (u === to) setTo(memberIds.find((x) => x !== u) ?? "");
+          }}
+        />
+        <Picker label="受け取った人" value={to} onChange={setTo} exclude={from} />
+        <Field label="金額" htmlFor="tamount">
+          <YenInput id="tamount" large value={amountText} onChange={setAmountText} invalid={!!amountText && !amount} />
+        </Field>
+        <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0">
+          <Field label="日付" htmlFor="tdate">
+            <Input id="tdate" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+          </Field>
+          <Field label="メモ" htmlFor="tmemo" optional>
+            <Input id="tmemo" value={memo} onChange={(e) => setMemo(e.target.value)} maxLength={200} placeholder="先月の家賃の立替分など" />
+          </Field>
+        </div>
+      </Card>
+      <p className="px-1 text-[12px] leading-relaxed text-muted">
+        立て替えてもらった分を、締めを待たずに直接返したときに記録します。未精算の残高からすぐ差し引かれます。
+      </p>
+      <Button type="submit" size="lg" className="w-full" loading={busy} disabled={offline}>
+        返金を記録する
+      </Button>
+    </form>
+  );
+}
+
+function TransferView({ e }: { e: Expense }) {
+  const { data, person, call, offline } = useHouse();
+  const toast = useToast();
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const to = e.expense_shares[0]?.user_id ?? "";
+  const closing = e.closing_id ? data.closings.find((c) => c.id === e.closing_id) : undefined;
+  async function remove() {
+    setBusy(true);
+    try {
+      await call("delete_expense", { p_expense_id: e.id });
+      toast.success("返金の記録を削除しました");
+      navigate("/expenses", { replace: true });
+    } catch (err) {
+      toast.error(toMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <PageHeader
+        title="返金"
+        back="/expenses"
+        action={
+          !e.closing_id && (
+            <Button variant="danger-ghost" size="sm" onClick={() => setConfirm(true)} disabled={offline}>
+              <Trash2 /> 削除
+            </Button>
+          )
+        }
+      />
+      {closing && <ClosingNote seq={closing.seq} id={closing.id} />}
+      <Card className="p-5">
+        <div className="flex items-center justify-center gap-3 py-2">
+          <PersonLink id={e.paid_by} size={44} />
+          <ArrowRight className="size-5 text-muted" />
+          <PersonLink id={to} size={44} />
+        </div>
+        <p className="mt-2 text-center text-[14px] font-semibold text-ink">
+          {person(e.paid_by).display_name} が {person(to).display_name} に払いました
+        </p>
+        <Money value={e.amount} className="mt-1 block text-center text-[28px] font-extrabold text-ink" />
+        <p className="mt-1 text-center text-[12px] text-muted">
+          {formatDateLong(e.spent_on)}
+          {e.memo && `・${e.memo}`}
+        </p>
+      </Card>
+      <Dialog
+        open={confirm}
+        onClose={() => setConfirm(false)}
+        title="この返金の記録を削除しますか？"
+        description="未精算の残高が、返金する前の状態に戻ります。"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setConfirm(false)}>
+              やめる
+            </Button>
+            <Button variant="danger" onClick={remove} loading={busy}>
+              削除する
+            </Button>
+          </>
+        }
+      />
+    </>
+  );
+}
+
+/** アバター（＋名前）をタップすると、その人の支出一覧へ */
+function PersonLink({ id, size = 26, withName }: { id: string; size?: number; withName?: boolean }) {
+  const { person } = useHouse();
+  return (
+    <button type="button" onClick={() => navigate(`/expenses?who=${id}`)} className="flex min-w-0 items-center gap-3 text-left" aria-label={`${person(id).display_name}の支出`}>
+      <PersonAvatar p={person(id)} size={size} />
+      {withName && <span className="truncate text-[14px] text-ink">{person(id).display_name}</span>}
+    </button>
+  );
+}
+
+function ClosingNote({ seq, id }: { seq: number; id: string }) {
+  return (
+    <button onClick={() => navigate(`/closing/${id}`)} className="mb-4 flex w-full items-center gap-2 rounded-xl border border-[#D6E3F3] bg-[#EEF4FB] px-4 py-3 text-left text-[13px] text-[#244E7E]">
+      <Lock className="size-4 shrink-0" />
+      <span className="flex-1">
+        <b>精算済み</b>：第{seq}回の精算に含まれているため、変更できません。
+      </span>
+      <span className="shrink-0 font-semibold">第{seq}回を見る</span>
+      <ArrowRight className="size-4 shrink-0" />
+    </button>
+  );
+}
+
 function ClosedExpense({ e }: { e: Expense }) {
   const { person, data } = useHouse();
   const closing = data.closings.find((c) => c.id === e.closing_id);
   return (
     <>
       <PageHeader title="支出" back="/expenses" />
-      <Alert tone="info" className="mb-4" title="精算済み">
-        第{closing?.seq ?? "?"}回の精算に含まれているため、変更できません。
-      </Alert>
+      {closing && <ClosingNote seq={closing.seq} id={closing.id} />}
       <Card className="p-5">
         <div className="flex items-center gap-3">
-          <CategoryBadge category={e.category} size={44} />
+          <button onClick={() => navigate(`/expenses?cat=${e.category}`)} aria-label={`${CATEGORIES[e.category].label}の支出`}>
+            <CategoryBadge category={e.category} size={44} />
+          </button>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[15px] font-bold text-ink">{e.memo || CATEGORIES[e.category].label}</p>
-            <p className="text-[12px] text-muted">{formatDateLong(e.spent_on)}・{person(e.paid_by).display_name}が立替</p>
+            <p className="text-[12px] text-muted">
+              {formatDateLong(e.spent_on)}・{person(e.paid_by).display_name}が立替
+            </p>
           </div>
           <Money value={e.amount} className="text-[18px] font-extrabold" />
         </div>
+        {e.recurring_id && (
+          <Badge className="mt-3" tone="brand">
+            <Repeat className="size-3" /> 毎月の固定費
+          </Badge>
+        )}
         <div className="mt-4 divide-y divide-line border-t border-line">
           {e.expense_shares.map((s) => (
             <div key={s.user_id} className="flex items-center gap-3 py-2.5">
-              <PersonAvatar p={person(s.user_id)} size={26} />
-              <span className="flex-1 text-[14px] text-ink">{person(s.user_id).display_name}</span>
+              <div className="flex-1">
+                <PersonLink id={s.user_id} withName />
+              </div>
               <Money value={s.share} className="text-[14px] font-semibold" />
             </div>
           ))}

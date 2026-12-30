@@ -23,4 +23,4 @@ export const SPLIT_METHODS: Record<SplitMethod, { label: string; hint: string }>
 };
 
 export const AVATAR_COLORS = ["#1F7A55", "#2563EB", "#D97706", "#DB2777", "#7C3AED", "#0D9488", "#DC2626", "#475569"];
-export const MAX_MEMBERS = 3;
+export const MAX_MEMBERS = 20;

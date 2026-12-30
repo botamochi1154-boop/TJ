@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Check, Copy, KeyRound, LogOut, MessageCircle, RefreshCw, UserMinus } from "lucide-react";
+import { Check, Copy, House, KeyRound, LogOut, MessageCircle, Plus, RefreshCw, UserMinus } from "lucide-react";
 import { PageHeader, PersonAvatar, SectionTitle } from "@/components/bits";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -10,12 +10,13 @@ import { useToast } from "@/components/ui/toast";
 import { APP_URL } from "@/lib/config";
 import { AVATAR_COLORS, MAX_MEMBERS } from "@/lib/constants";
 import { toMessage } from "@/lib/errors";
+import { navigate } from "@/lib/router";
 import { supabase } from "@/lib/supabase";
 import { useHouse } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 export function SettingsPage() {
-  const { data, me, profile, person, call, refresh, offline } = useHouse();
+  const { data, me, profile, person, call, refresh, offline, switchHouse } = useHouse();
   const toast = useToast();
   const [name, setName] = useState(profile?.display_name ?? "");
   const [color, setColor] = useState(profile?.avatar_color ?? AVATAR_COLORS[0]);
@@ -84,9 +85,37 @@ export function SettingsPage() {
     <div>
       <PageHeader title="設定" back="/" />
 
+      <SectionTitle>グループ</SectionTitle>
+      <Card className="divide-y divide-line overflow-hidden">
+        {data.houses.map((h) => (
+          <button
+            key={h.id}
+            onClick={() => {
+              if (h.id !== data.house.id) {
+                switchHouse(h.id);
+                navigate("/", { replace: true });
+              }
+            }}
+            className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-canvas/60"
+          >
+            <span className="inline-flex size-9 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+              <House className="size-[18px]" />
+            </span>
+            <span className="flex-1 truncate text-[14px] font-semibold text-ink">{h.name}</span>
+            {h.id === data.house.id ? <Badge tone="brand">表示中</Badge> : <span className="text-[12px] font-semibold text-brand-700">切り替える</span>}
+          </button>
+        ))}
+        <button onClick={() => navigate("/groups/new")} className="flex w-full items-center gap-3 px-4 py-3 text-left text-[14px] font-semibold text-brand-700 hover:bg-canvas/60">
+          <span className="inline-flex size-9 items-center justify-center rounded-xl border border-dashed border-brand-300">
+            <Plus className="size-[18px]" />
+          </span>
+          グループを作る・招待コードで入る
+        </button>
+      </Card>
+
       <SectionTitle>招待</SectionTitle>
       <Card className="p-5">
-        <p className="text-[12px] text-muted">{full ? "3人そろっています。" : `あと${MAX_MEMBERS - data.members.length}人入れます。このコードかリンクを送ってください。`}</p>
+        <p className="text-[12px] text-muted">{full ? `満員です（${MAX_MEMBERS}人まで）。` : `いま${data.members.length}人（${MAX_MEMBERS}人まで）。このコードかリンクを送ってください。`}</p>
         <p className="my-3 text-center text-[28px] font-extrabold tracking-[0.25em] text-ink num">{data.house.invite_code}</p>
         <div className="grid grid-cols-2 gap-2">
           <Button variant="outline" onClick={copyLink}>
@@ -94,7 +123,7 @@ export function SettingsPage() {
           </Button>
           <a
             className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#06C755] text-sm font-semibold text-white"
-            href={`https://line.me/R/msg/text/?${encodeURIComponent(`シェアハウス精算の「${data.house.name}」に招待します。\n${link}`)}`}
+            href={`https://line.me/R/msg/text/?${encodeURIComponent(`「${data.house.name}」の立て替え・精算のグループに招待します。\n${link}`)}`}
             target="_blank"
             rel="noreferrer"
           >
@@ -119,14 +148,20 @@ export function SettingsPage() {
           const canRemove = m.user_id === me || isOwner;
           return (
             <div key={m.user_id} className="flex items-center gap-3 px-4 py-3">
-              <PersonAvatar p={p} size={36} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[14px] font-semibold text-ink">
-                  {p.display_name}
-                  {m.user_id === me && <span className="ml-1 text-[11px] font-normal text-muted">（自分）</span>}
-                </p>
-                {m.role === "owner" && <Badge tone="brand">作成者</Badge>}
-              </div>
+              <button
+                onClick={() => (m.user_id === me ? document.getElementById("profile")?.scrollIntoView({ behavior: "smooth" }) : navigate(`/expenses?who=${m.user_id}`))}
+                className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                aria-label={m.user_id === me ? "自分のプロフィールへ" : `${p.display_name}の記録を見る`}
+              >
+                <PersonAvatar p={p} size={36} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[14px] font-semibold text-ink">
+                    {p.display_name}
+                    {m.user_id === me && <span className="ml-1 text-[11px] font-normal text-muted">（自分）</span>}
+                  </p>
+                  {m.role === "owner" && <Badge tone="brand">作成者</Badge>}
+                </div>
+              </button>
               <div className="flex shrink-0 flex-col items-end gap-0.5">
                 {m.user_id !== me && (
                   <Button size="sm" variant="ghost" onClick={() => issueCode(m.user_id)} loading={busy === `code-${m.user_id}`} disabled={offline}>
@@ -135,7 +170,7 @@ export function SettingsPage() {
                 )}
                 {canRemove && (
                   <Button size="sm" variant="danger-ghost" onClick={() => setRemoving(m.user_id)} disabled={offline}>
-                    <UserMinus /> {m.user_id === me ? "退去" : "外す"}
+                    <UserMinus /> {m.user_id === me ? "抜ける" : "外す"}
                   </Button>
                 )}
               </div>
@@ -144,22 +179,23 @@ export function SettingsPage() {
         })}
       </Card>
 
-      <SectionTitle>家の名前</SectionTitle>
+      <SectionTitle>グループの名前</SectionTitle>
       <Card className="p-5">
         <form
           className="flex gap-2"
           onSubmit={(e) => {
             e.preventDefault();
-            run("house", () => call("update_house", { p_house: data.house.id, p_name: houseName }), "家の名前を変えました");
+            run("house", () => call("update_house", { p_house: data.house.id, p_name: houseName }), "グループの名前を変えました");
           }}
         >
-          <Input value={houseName} onChange={(e) => setHouseName(e.target.value)} maxLength={40} aria-label="家の名前" />
+          <Input value={houseName} onChange={(e) => setHouseName(e.target.value)} maxLength={40} aria-label="グループの名前" />
           <Button type="submit" variant="secondary" loading={busy === "house"} disabled={offline}>
             保存
           </Button>
         </form>
       </Card>
 
+      <div id="profile" className="scroll-mt-20" />
       <SectionTitle>プロフィール</SectionTitle>
       <Card className="p-5">
         <form onSubmit={saveProfile} className="space-y-4">
@@ -221,7 +257,7 @@ export function SettingsPage() {
           </Button>
         </form>
         <p className="mt-2 text-[11px] leading-relaxed text-muted">
-          忘れたときは、家のほかのメンバーに「再設定コード」を出してもらい、ログイン画面の「パスワードを忘れたとき」から決め直せます。
+          忘れたときは、グループのほかのメンバーに「再設定コード」を出してもらい、ログイン画面の「パスワードを忘れたとき」から決め直せます。
         </p>
       </Card>
 
@@ -230,7 +266,7 @@ export function SettingsPage() {
           <LogOut /> ログアウト
         </Button>
         <p className="text-center text-[11px] leading-relaxed text-muted">
-          データは家のメンバー3人だけが見られます（データベースの行単位のアクセス制御で保護）。
+          データは同じグループのメンバーだけが見られます（データベースの行単位のアクセス制御で保護）。
         </p>
       </div>
 
@@ -247,7 +283,7 @@ export function SettingsPage() {
       <Dialog
         open={!!removing}
         onClose={() => setRemoving(null)}
-        title={removing === me ? "この家から退去しますか？" : `${target?.display_name}を家から外しますか？`}
+        title={removing === me ? "このグループから抜けますか？" : `${target?.display_name}をグループから外しますか？`}
         description="未精算の支出や、受け取り確認が済んでいない送金が残っていると外せません。過去の精算の記録は残ります。"
         footer={
           <>
@@ -258,12 +294,12 @@ export function SettingsPage() {
               variant="danger"
               loading={busy === "remove"}
               onClick={() =>
-                run("remove", () => call("remove_member", { p_house: data.house.id, p_user: removing }), removing === me ? "退去しました" : "外しました").then(() =>
+                run("remove", () => call("remove_member", { p_house: data.house.id, p_user: removing }), removing === me ? "グループから抜けました" : "外しました").then(() =>
                   setRemoving(null),
                 )
               }
             >
-              {removing === me ? "退去する" : "外す"}
+              {removing === me ? "抜ける" : "外す"}
             </Button>
           </>
         }

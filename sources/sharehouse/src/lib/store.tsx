@@ -2,12 +2,17 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import { STORAGE_PREFIX } from "./config";
-import type { Budget, Closing, Expense, House, Member, Profile, Transfer } from "./types";
+import type { Budget, Closing, Expense, House, Member, Profile, Recurring, RecurringSkip, Transfer } from "./types";
 import { todayJST } from "./dates";
 import { shiftMonth, monthKey } from "./budget";
+import { avatarLabels } from "./utils";
 
 export interface HouseData {
   house: House;
+  /** 自分が入っているグループ（切り替え用） */
+  houses: House[];
+  recurrings: Recurring[];
+  skips: RecurringSkip[];
   members: Member[];
   people: Record<string, Profile>;
   expenses: Expense[];
@@ -28,12 +33,29 @@ interface Store {
   recovery: boolean;
   clearRecovery: () => void;
   refresh: () => Promise<void>;
+  /** 表示するグループを切り替える */
+  switchHouse: (id: string) => void;
   /** RPC を呼び、成功したら最新を読み直す */
   call: <T = unknown>(fn: string, args: Record<string, unknown>) => Promise<T>;
 }
 
 const Ctx = createContext<Store | null>(null);
-const cacheKey = (uid: string) => `${STORAGE_PREFIX}cache-v1-${uid}`;
+const cacheKey = (uid: string) => `${STORAGE_PREFIX}cache-v2-${uid}`;
+const currentKey = (uid: string) => `${STORAGE_PREFIX}current-house-${uid}`;
+function readCurrent(uid: string): string | null {
+  try {
+    return localStorage.getItem(currentKey(uid));
+  } catch {
+    return null;
+  }
+}
+function writeCurrent(uid: string, id: string) {
+  try {
+    localStorage.setItem(currentKey(uid), id);
+  } catch {
+    /* 保存できなくても続ける */
+  }
+}
 
 function readCache(uid: string): { profile: Profile; data: HouseData | null } | null {
   try {
@@ -59,13 +81,16 @@ async function must<T>(p: PromiseLike<{ data: T | null; error: { message: string
 
 async function loadAll(uid: string): Promise<{ profile: Profile; data: HouseData | null }> {
   const profile = await must<Profile>(supabase.from("profiles").select("id, display_name, avatar_color").eq("id", uid).single());
-  const mine = await must<Member[]>(supabase.from("house_members").select("*").eq("user_id", uid));
+  const mine = await must<Member[]>(supabase.from("house_members").select("*").eq("user_id", uid).order("joined_at"));
   if (!mine.length) return { profile, data: null };
-  const hid = mine[0].house_id;
+  const wanted = readCurrent(uid);
+  const hid = mine.some((m) => m.house_id === wanted) ? wanted! : mine[0].house_id;
+  // 支払日を過ぎた固定費を先に記録しておく（何度呼んでも二重にはならない）
+  await supabase.rpc("run_recurring", { p_house: hid });
   // 画面に使うのは「未精算すべて」と「直近13か月」。それより前の精算済みは精算回の画面で読む
   const since = shiftMonth(monthKey(todayJST()), -12);
-  const [house, members, people, expenses, budgets, closings, transfers] = await Promise.all([
-    must<House>(supabase.from("houses").select("id, name, invite_code, created_by").eq("id", hid).single()),
+  const [houses, members, people, expenses, budgets, closings, transfers, recurrings, skips] = await Promise.all([
+    must<House[]>(supabase.from("houses").select("id, name, invite_code, created_by").in("id", mine.map((m) => m.house_id))),
     must<Member[]>(supabase.from("house_members").select("*").eq("house_id", hid).order("joined_at").order("user_id")),
     must<Profile[]>(supabase.from("profiles").select("id, display_name, avatar_color")),
     must<Expense[]>(
@@ -76,15 +101,36 @@ async function loadAll(uid: string): Promise<{ profile: Profile; data: HouseData
         .or(`closing_id.is.null,spent_on.gte.${since}`)
         .order("spent_on", { ascending: false })
         .order("created_at", { ascending: false })
-        .limit(1000),
+        .limit(2000),
     ),
     must<Budget[]>(supabase.from("budgets").select("house_id, month, scope, amount").eq("house_id", hid)),
     must<Closing[]>(supabase.from("closings").select("*").eq("house_id", hid).order("seq", { ascending: false })),
     must<Transfer[]>(supabase.from("closing_transfers").select("*").eq("house_id", hid)),
+    must<Recurring[]>(supabase.from("recurring_expenses").select("*").eq("house_id", hid).order("created_at")),
+    must<RecurringSkip[]>(supabase.from("recurring_skips").select("recurring_id, month")),
   ]);
+  const order = new Map(mine.map((m, i) => [m.house_id, i]));
+  houses.sort((x, y) => (order.get(x.id) ?? 0) - (order.get(y.id) ?? 0));
+  const house = houses.find((h) => h.id === hid)!;
+  // 同じグループで頭文字が重なる人は2文字にする
+  const inHouse = new Set(members.map((m) => m.user_id));
+  const labels = avatarLabels(people.filter((p) => inHouse.has(p.id)));
+  for (const p of people) p.avatar_label = labels[p.id];
+  profile.avatar_label = labels[profile.id];
   return {
     profile,
-    data: { house, members, people: Object.fromEntries(people.map((p) => [p.id, p])), expenses, budgets, closings, transfers },
+    data: {
+      house,
+      houses,
+      members,
+      people: Object.fromEntries(people.map((p) => [p.id, p])),
+      expenses,
+      budgets,
+      closings,
+      transfers,
+      recurrings,
+      skips: skips.filter((k) => recurrings.some((r) => r.id === k.recurring_id)),
+    },
   };
 }
 
@@ -136,7 +182,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     refresh().catch(() => {});
   }, [uid, refresh]);
 
-  // 他の人の入力をすぐ反映（同じ家の行だけ）
+  // 他の人の入力をすぐ反映（同じグループの行だけ）
   const hid = loaded?.data?.house.id;
   useEffect(() => {
     if (!hid) return;
@@ -146,7 +192,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       timer = setTimeout(() => refresh().catch(() => {}), 300);
     };
     const ch = supabase.channel(`house-${hid}`);
-    for (const table of ["expenses", "budgets", "closings", "closing_transfers", "house_members"]) {
+    for (const table of ["expenses", "budgets", "closings", "closing_transfers", "house_members", "recurring_expenses"]) {
       ch.on("postgres_changes", { event: "*", schema: "public", table, filter: `house_id=eq.${hid}` }, kick);
     }
     ch.on("postgres_changes", { event: "*", schema: "public", table: "houses", filter: `id=eq.${hid}` }, kick);
@@ -176,8 +222,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     async <T,>(fn: string, args: Record<string, unknown>): Promise<T> => {
       const { data, error } = await supabase.rpc(fn, args);
       if (error) throw error;
+      if ((fn === "create_house" || fn === "join_house") && typeof data === "string" && uidRef.current) writeCurrent(uidRef.current, data);
       await refresh().catch(() => {});
       return data as T;
+    },
+    [refresh],
+  );
+
+  const switchHouse = useCallback(
+    (id: string) => {
+      const u = uidRef.current;
+      if (!u) return;
+      writeCurrent(u, id);
+      refresh().catch(() => {});
     },
     [refresh],
   );
@@ -196,9 +253,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       recovery,
       clearRecovery: () => setRecovery(false),
       refresh,
+      switchHouse,
       call,
     }),
-    [status, session, uid, current, offline, recovery, refresh, call],
+    [status, session, uid, current, offline, recovery, refresh, switchHouse, call],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -209,10 +267,10 @@ export function useStore(): Store {
   return s;
 }
 
-/** 家のデータが必ずある画面用 */
+/** グループのデータが必ずある画面用 */
 export function useHouse() {
   const s = useStore();
-  if (!s.data || !s.userId) throw new Error("家のデータがありません");
+  if (!s.data || !s.userId) throw new Error("グループのデータがありません");
   const { data } = s;
   const person = (id: string): Profile => data.people[id] ?? { id, display_name: "退去した人", avatar_color: "#9aa5a0" };
   return { ...s, data, me: s.userId, person };

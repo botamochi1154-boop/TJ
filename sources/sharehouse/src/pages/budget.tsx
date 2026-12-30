@@ -11,6 +11,7 @@ import { effectiveBudget, monthKey, shiftMonth, spentInMonth } from "@/lib/budge
 import { todayJST } from "@/lib/dates";
 import { toMessage } from "@/lib/errors";
 import { parseYen } from "@/lib/money";
+import { navigate } from "@/lib/router";
 import { useHouse } from "@/lib/store";
 import type { BudgetScope } from "@/lib/types";
 
@@ -85,6 +86,11 @@ export function BudgetPage() {
                   <Pencil className="size-3.5" /> {eff ? "変更" : "設定"}
                 </button>
               </div>
+              <button
+                className="block w-full text-left"
+                onClick={() => navigate(`/expenses?month=${month.slice(0, 7)}${scope === "total" ? "" : `&cat=${scope}`}`)}
+                aria-label={`${scopeLabel(scope)}の記録を見る`}
+              >
               <div className="mt-2 flex items-baseline justify-between">
                 <Money value={used} className={big ? "text-[22px] font-extrabold text-ink" : "text-[16px] font-bold text-ink"} />
                 <span className="text-[12px] text-muted num">{eff ? `/ ${eff.amount.toLocaleString("ja-JP")}円` : "予算なし"}</span>
@@ -98,12 +104,13 @@ export function BudgetPage() {
                   </p>
                 </>
               )}
+              </button>
             </Card>
           );
         })}
       </div>
       <p className="mt-4 px-1 text-[11px] leading-relaxed text-muted">
-        使用額は立て替えた日の月で数えます（精算済みも含む）。1人だけが負担する個人立替は共同費ではないので数えません。設定がない月は、前の月の予算を引き継ぎます。
+        使用額は立て替えた日の月で数えます（精算済みも含む）。1人だけが負担する個人立替と、返金は数えません。金額をタップすると、その月の記録が見られます。設定がない月は、前の月の予算を引き継ぎます。
       </p>
 
       <Dialog

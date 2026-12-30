@@ -28,5 +28,8 @@ export function usePath(): string {
   return path;
 }
 
-/** "/edit/abc" を ["edit", "abc"] に */
-export const segments = (path: string) => path.split("/").filter(Boolean);
+/** "/edit/abc?x=1" を ["edit", "abc"] に */
+export const segments = (path: string) => path.split("?")[0].split("/").filter(Boolean);
+
+/** "#/expenses?who=abc" の ?以降 */
+export const queryOf = (path: string) => new URLSearchParams(path.split("?")[1] ?? "");

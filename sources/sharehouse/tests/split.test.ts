@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { computeShares } from "../src/lib/split.ts";
 import { openBalances, planTransfers } from "../src/lib/balance.ts";
 import { effectiveBudget, isPersonal, shiftMonth, spentInMonth } from "../src/lib/budget.ts";
+import { dueDate, nextDue, pendingInputs } from "../src/lib/recurring.ts";
+import type { Recurring } from "../src/lib/types.ts";
 import type { Budget, Expense, Member } from "../src/lib/types.ts";
 
 const A = "a", B = "b", C = "c";
@@ -58,7 +60,7 @@ function exp(paid: string, amount: number, shares: Record<string, number>, extra
   const id = `e${++n}`;
   return {
     id, house_id: "h", spent_on: "2026-12-10", category: "food", amount, memo: "", paid_by: paid, split_method: "exact",
-    closing_id: null, created_by: paid, created_at: "", updated_at: "", version: 1,
+    closing_id: null, created_by: paid, created_at: "", updated_at: "", version: 1, kind: "expense", recurring_id: null, recurring_month: null,
     expense_shares: Object.entries(shares).map(([user_id, share]) => ({ expense_id: id, user_id, input: share, share })),
     ...extra,
   };
@@ -111,4 +113,45 @@ test("予算：前の月を引き継ぐ・0は予算なし・個人立替は数�
   assert.equal(spentInMonth([shared, personal, rent, other], "2026-12-01", "food"), 3000);
   assert.equal(shiftMonth("2026-12-01", 1), "2027-01-01");
   assert.equal(shiftMonth("2026-01-01", -1), "2025-12-01");
+});
+
+test("返金：立替・負担とは分けて数え、差額に反映（DB と同じ）", () => {
+  // 家賃 100000（A立替、4:3:3）＋電気代 9000（B立替、均等）＋返金 C→A 20000
+  const list = [
+    exp(A, 100000, { a: 40000, b: 30000, c: 30000 }),
+    exp(B, 9000, { a: 3000, b: 3000, c: 3000 }),
+    exp(C, 20000, { a: 20000 }, { kind: "transfer" }),
+  ];
+  const rows = openBalances(list, members);
+  assert.deepEqual(rows.map((r) => [r.paid, r.owed, r.transfer, r.net]), [
+    [100000, 43000, -20000, 37000],
+    [9000, 33000, 0, -24000],
+    [0, 33000, 20000, -13000],
+  ]);
+  // 返金は予算に数えない
+  assert.equal(spentInMonth(list, "2026-12-01", "total"), 109000);
+});
+
+test("人数が多くても最小回数（6人：2組に分かれる場合は 6−2=4 回）", () => {
+  const six: Member[] = ["p", "q", "r", "s", "t", "u"].map((u, i) => ({ house_id: "h", user_id: u, role: "member", joined_at: `2026-12-0${i + 1}T00:00:00Z` }));
+  // p+5000 q-5000 は2人で完結、r+3000 s+1000 t-2500 u-1500 は4人で完結
+  const list = [exp("p", 5000, { q: 5000 }), exp("r", 3000, { t: 2500, u: 500 }), exp("s", 1000, { u: 1000 })];
+  const plan = planTransfers(openBalances(list, six));
+  assert.equal(plan.length, 4);
+  const net = new Map<string, number>();
+  for (const t of plan) { net.set(t.from, (net.get(t.from) ?? 0) + t.amount); net.set(t.to, (net.get(t.to) ?? 0) - t.amount); }
+  assert.deepEqual(Object.fromEntries(net), { q: 5000, p: -5000, t: 2500, r: -3000, u: 1500, s: -1000 });
+});
+
+test("固定費：支払日（月末は丸める）と入力待ち", () => {
+  assert.equal(dueDate("2026-02-01", 31), "2026-02-28");
+  assert.equal(dueDate("2028-02-01", 30), "2028-02-29");
+  assert.equal(dueDate("2026-12-01", 25), "2026-12-25");
+  const r: Recurring = { id: "r1", house_id: "h", title: "電気代", category: "utilities", amount: null, paid_by: A, split_method: "equal", users: [A, B, C], inputs: null, day_of_month: 20, start_month: "2026-10-01", active: true };
+  assert.equal(nextDue(r, "2026-12-21"), "2027-01-20");
+  assert.equal(nextDue(r, "2026-12-20"), "2026-12-20");
+  const done = exp(A, 9000, { a: 3000, b: 3000, c: 3000 }, { recurring_id: "r1", recurring_month: "2026-11-01" });
+  const pend = pendingInputs([r], [done], [{ recurring_id: "r1", month: "2026-10-01" }], "2026-12-25");
+  assert.deepEqual(pend.map((p) => p.month), ["2026-12-01"]);
+  assert.deepEqual(pendingInputs([{ ...r, amount: 5000 }], [], [], "2026-12-25"), []); // 金額が決まっているものは自動で記録される
 });

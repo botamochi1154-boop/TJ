@@ -24,7 +24,7 @@ export function SettlePage() {
   const open = data.expenses.filter((e) => !e.closing_id);
   const rows = openBalances(data.expenses, data.members);
   const plan = planTransfers(rows);
-  const total = open.reduce((s, e) => s + e.amount, 0);
+  const total = open.filter((e) => e.kind !== "transfer").reduce((s, e) => s + e.amount, 0);
   const dates = open.map((e) => e.spent_on).sort();
   const pending = data.transfers.filter((t) => !t.received_at);
 
@@ -32,7 +32,11 @@ export function SettlePage() {
     setBusy(true);
     setError(null);
     try {
-      const id = await call<string>("close_period", { p_house: data.house.id, p_expected_count: open.length });
+      const id = await call<string>("close_period", {
+        p_house: data.house.id,
+        p_expected_count: open.length,
+        p_transfers: plan.map((t) => ({ from: t.from, to: t.to, amount: t.amount })),
+      });
       toast.success("締めました。送金をしたら「送金した」を押してください");
       setConfirm(false);
       navigate(`/closing/${id}`);
@@ -60,7 +64,7 @@ export function SettlePage() {
       <SectionTitle>精算シミュレーション（未精算 {open.length}件）</SectionTitle>
       <Card className="px-5 pb-5 pt-3">
         {open.length === 0 ? (
-          <EmptyState icon={<CircleCheck />} title="未精算の支出はありません" description="立て替えを記録すると、ここに誰が誰にいくら払えばよいかが出ます。" />
+          <EmptyState icon={<CircleCheck />} title="未精算の記録はありません" description="立て替えを記録すると、ここに誰が誰にいくら払えばよいかが出ます。" />
         ) : (
           <>
             <BalanceTable rows={rows} />
@@ -69,15 +73,21 @@ export function SettlePage() {
                 {plan.length === 0 ? "送金は不要です（全員の差額が0円）" : `必要な送金は${plan.length}回だけ`}
               </p>
               {plan.map((t) => (
-                <div key={`${t.from}-${t.to}`} className="flex items-center gap-2 py-1.5">
+                <button
+                  key={`${t.from}-${t.to}`}
+                  onClick={() => navigate(`/new?mode=transfer&from=${t.from}&to=${t.to}&amount=${t.amount}`)}
+                  className="flex w-full items-center gap-2 py-1.5 text-left"
+                  aria-label={`${person(t.from).display_name}から${person(t.to).display_name}への返金を記録`}
+                >
                   <PersonAvatar p={person(t.from)} size={26} />
                   <span className="text-[14px] font-semibold text-ink">{person(t.from).display_name}</span>
                   <ArrowRight className="size-4 text-muted" />
                   <PersonAvatar p={person(t.to)} size={26} />
-                  <span className="flex-1 text-[14px] font-semibold text-ink">{person(t.to).display_name}へ</span>
+                  <span className="flex-1 truncate text-[14px] font-semibold text-ink">{person(t.to).display_name}へ</span>
                   <Money value={t.amount} className="text-[16px] font-extrabold text-ink" />
-                </div>
+                </button>
               ))}
+              {plan.length > 0 && <p className="mt-1 text-[11px] text-muted">締めずに先に払ったときは、行をタップすると返金として記録できます。</p>}
             </div>
             <Button size="lg" className="mt-4 w-full" onClick={() => setConfirm(true)} disabled={offline}>
               <Lock /> ここまでで締める
@@ -124,7 +134,7 @@ export function SettlePage() {
         open={confirm}
         onClose={() => setConfirm(false)}
         title="ここまでで締めますか？"
-        description={`${dates.length ? `${formatDate(dates[0])}〜${formatDate(dates[dates.length - 1])}の` : ""}${open.length}件（合計 ${total.toLocaleString("ja-JP")}円）を精算済みにします。締めた支出は変更できなくなり、履歴に残ります。`}
+        description={`${dates.length ? `${formatDate(dates[0])}〜${formatDate(dates[dates.length - 1])}の` : ""}${open.length}件（立て替え合計 ${total.toLocaleString("ja-JP")}円）を精算済みにします。締めた記録は変更できなくなり、履歴に残ります。送金は${plan.length}回です。`}
         footer={
           <>
             <Button variant="outline" onClick={() => setConfirm(false)}>
@@ -169,7 +179,7 @@ export function ClosingPage({ id }: { id: string }) {
     );
   }
   const ts = data.transfers.filter((t) => t.closing_id === id);
-  const rows = closing.summary.map((s) => ({ userId: s.user_id, paid: s.paid, owed: s.owed, net: s.net }));
+  const rows = closing.summary.map((s) => ({ userId: s.user_id, paid: s.paid, owed: s.owed, transfer: s.transfer ?? 0, net: s.net }));
   return (
     <div>
       <PageHeader title={`第${closing.seq}回の精算`} back="/settle" />
@@ -184,7 +194,7 @@ export function ClosingPage({ id }: { id: string }) {
           <Money value={closing.total} className="text-[20px] font-extrabold text-ink" />
         </div>
         <div className="mt-2 border-t border-line">
-          <BalanceTable rows={rows} />
+          <BalanceTable rows={rows} linkable={false} />
         </div>
       </Card>
 
@@ -194,12 +204,12 @@ export function ClosingPage({ id }: { id: string }) {
       ) : (
         <div className="space-y-2">
           {ts.map((t) => (
-            <TransferRow key={t.id} t={t} />
+            <TransferRow key={t.id} t={t} linkToClosing={false} />
           ))}
         </div>
       )}
 
-      <SectionTitle>含まれる支出</SectionTitle>
+      <SectionTitle>含まれる記録</SectionTitle>
       <Card className="divide-y divide-line overflow-hidden">
         {items === null ? (
           <p className="px-4 py-6 text-center text-[13px] text-muted">読み込み中…</p>

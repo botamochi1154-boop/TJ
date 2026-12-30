@@ -1,25 +1,62 @@
-import { useState } from "react";
-import { ReceiptText } from "lucide-react";
-import { Money, PageHeader, Segmented } from "@/components/bits";
+import { useState, type ReactNode } from "react";
+import { ReceiptText, X } from "lucide-react";
+import { Money, PageHeader, PersonAvatar, Segmented } from "@/components/bits";
 import { ExpenseRow } from "@/components/rows";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/misc";
+import { CATEGORIES } from "@/lib/constants";
 import { formatDateLong, todayJST } from "@/lib/dates";
+import { navigate } from "@/lib/router";
 import { useHouse } from "@/lib/store";
+import type { Category, Expense } from "@/lib/types";
 import { groupBy } from "@/lib/utils";
 
 type Filter = "open" | "month" | "all";
 
-export function ExpensesPage() {
-  const { data } = useHouse();
-  const [filter, setFilter] = useState<Filter>("open");
+/** 支出一覧。?who=人 / ?cat=カテゴリ / ?month=YYYY-MM / ?f=all で絞り込める（ホームや予算からタップで来る） */
+export function ExpensesPage({ query }: { query: URLSearchParams }) {
+  const { data, person } = useHouse();
+  const who = query.get("who");
+  const cat = query.get("cat") as Category | null;
+  const month = query.get("month");
+  const hasScope = !!(who || cat || month);
+  const [filter, setFilter] = useState<Filter>(query.get("f") === "all" || hasScope ? "all" : "open");
   const ym = todayJST().slice(0, 7);
-  const list = data.expenses.filter((e) => (filter === "open" ? !e.closing_id : filter === "month" ? e.spent_on.startsWith(ym) : true));
+  const involves = (e: Expense, id: string) => e.paid_by === id || e.expense_shares.some((s) => s.user_id === id);
+  const list = data.expenses.filter(
+    (e) =>
+      (filter === "open" ? !e.closing_id : filter === "month" ? e.spent_on.startsWith(ym) : true) &&
+      (!who || involves(e, who)) &&
+      (!cat || (e.category === cat && e.kind !== "transfer")) &&
+      (!month || e.spent_on.startsWith(month)),
+  );
   const days = groupBy(list, (e) => e.spent_on);
-  const total = list.reduce((s, e) => s + e.amount, 0);
+  const total = list.filter((e) => e.kind !== "transfer").reduce((s, e) => s + e.amount, 0);
+  const clear = (key: string) => {
+    const q = new URLSearchParams(query);
+    q.delete(key);
+    const s = q.toString();
+    navigate(`/expenses${s ? `?${s}` : ""}`, { replace: true });
+  };
+
   return (
     <div>
-      <PageHeader title="支出" />
+      <PageHeader title="記録" back={hasScope ? "/" : undefined} />
+      {hasScope && (
+        <div className="mb-3 flex flex-wrap gap-2">
+          {who && (
+            <Chip onClear={() => clear("who")}>
+              <PersonAvatar p={person(who)} size={18} /> {person(who).display_name}が関わる記録
+            </Chip>
+          )}
+          {cat && CATEGORIES[cat] && <Chip onClear={() => clear("cat")}>{CATEGORIES[cat].label}</Chip>}
+          {month && (
+            <Chip onClear={() => clear("month")}>
+              {Number(month.slice(0, 4))}年{Number(month.slice(5, 7))}月
+            </Chip>
+          )}
+        </div>
+      )}
       <Segmented
         value={filter}
         onChange={setFilter}
@@ -30,11 +67,11 @@ export function ExpensesPage() {
         ]}
       />
       <p className="mt-3 px-1 text-right text-[12px] text-muted">
-        {list.length}件・合計 <Money value={total} className="font-bold text-ink" />
+        {list.length}件・立て替え合計 <Money value={total} className="font-bold text-ink" />
       </p>
       {list.length === 0 ? (
         <Card className="mt-2">
-          <EmptyState icon={<ReceiptText />} title={filter === "open" ? "未精算の支出はありません" : "支出はありません"} />
+          <EmptyState icon={<ReceiptText />} title={filter === "open" && !hasScope ? "未精算の記録はありません" : "記録はありません"} />
         </Card>
       ) : (
         Object.keys(days)
@@ -51,5 +88,16 @@ export function ExpensesPage() {
           ))
       )}
     </div>
+  );
+}
+
+function Chip({ children, onClear }: { children: ReactNode; onClear: () => void }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 py-1 pl-2.5 pr-1 text-[12px] font-semibold text-brand-800">
+      {children}
+      <button onClick={onClear} className="rounded-full p-0.5 hover:bg-brand-100" aria-label="絞り込みを外す">
+        <X className="size-3.5" />
+      </button>
+    </span>
   );
 }

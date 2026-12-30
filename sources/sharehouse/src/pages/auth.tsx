@@ -17,7 +17,7 @@ function AuthFrame({ children, sub }: { children: React.ReactNode; sub?: string 
     <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-5 py-10">
       <div className="mb-6 flex flex-col items-center text-center">
         <Logo />
-        <p className="mt-3 text-[13px] leading-relaxed text-muted">{sub ?? "3人のシェアハウスの立て替えと精算を、まとめて記録。"}</p>
+        <p className="mt-3 text-[13px] leading-relaxed text-muted">{sub ?? "シェアハウスや、いっしょに暮らすグループの立て替え・固定費・精算を、まとめて記録。"}</p>
       </div>
       <Card className="p-5">{children}</Card>
     </div>
@@ -60,17 +60,17 @@ export function AuthPage({ inviteCode }: { inviteCode?: string }) {
 
   const title = mode === "login" ? "ログイン" : mode === "signup" ? "新しく登録" : "パスワードを決め直す";
   return (
-    <AuthFrame sub={inviteCode ? "招待されています。登録（またはログイン）すると、そのまま家に入れます。" : undefined}>
+    <AuthFrame sub={inviteCode ? "招待されています。登録（またはログイン）すると、そのままグループに入れます。" : undefined}>
       <h1 className="mb-4 text-[17px] font-bold text-ink">{title}</h1>
       <form onSubmit={submit} className="space-y-4">
         {error && <Alert tone="danger">{error}</Alert>}
         {mode === "forgot" && (
           <Alert tone="info">
-            家のほかのメンバーに、アプリの「設定 → メンバー」から6桁の再設定コードを出してもらってください（30分有効）。
+            グループのほかのメンバーに、アプリの「設定 → メンバー」から6桁の再設定コードを出してもらってください（30分有効）。
           </Alert>
         )}
         {mode === "signup" && (
-          <Field label="表示名" htmlFor="name" hint="家のメンバーに表示されます（例：Aさん）">
+          <Field label="表示名" htmlFor="name" hint="グループのメンバーに表示されます">
             <Input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} autoComplete="nickname" required />
           </Field>
         )}

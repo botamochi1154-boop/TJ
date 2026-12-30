@@ -44,7 +44,7 @@ export function Money({ value, sign, tone, className }: { value: number; sign?: 
 }
 
 export function PersonAvatar({ p, size = 32 }: { p: Profile; size?: number }) {
-  return <Avatar name={p.display_name} color={p.avatar_color} size={size} />;
+  return <Avatar name={p.display_name} color={p.avatar_color} label={p.avatar_label} size={size} />;
 }
 
 export function PageHeader({ title, back, action }: { title: ReactNode; back?: string; action?: ReactNode }) {

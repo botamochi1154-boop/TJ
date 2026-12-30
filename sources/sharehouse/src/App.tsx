@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { LoaderCircle } from "lucide-react";
 import { Shell } from "@/components/shell";
 import { ToastProvider } from "@/components/ui/toast";
-import { segments, usePath, navigate } from "@/lib/router";
+import { queryOf, segments, usePath, navigate } from "@/lib/router";
 import { STORAGE_PREFIX } from "@/lib/config";
 import { StoreProvider, useStore } from "@/lib/store";
 import { AuthPage, ResetPasswordPage } from "@/pages/auth";
@@ -11,6 +11,7 @@ import { ExpenseFormPage } from "@/pages/expense-form";
 import { ExpensesPage } from "@/pages/expenses";
 import { HomePage } from "@/pages/home";
 import { OnboardingPage } from "@/pages/onboarding";
+import { RecurringFormPage, RecurringListPage } from "@/pages/recurring";
 import { ClosingPage, SettlePage } from "@/pages/settle";
 import { SettingsPage } from "@/pages/settings";
 import { toMessage } from "@/lib/errors";
@@ -39,7 +40,7 @@ function Gate() {
   const path = usePath();
   const invite = readInvite(path);
 
-  // ログイン済みで家がなく、招待リンクから来ていれば自動で入る
+  // ログイン済みでグループがなく、招待リンクから来ていれば自動で入る
   useEffect(() => {
     if (status !== "no-house" || !invite) return;
     call("join_house", { p_code: invite })
@@ -52,16 +53,25 @@ function Gate() {
         console.warn(toMessage(e));
       });
   }, [status, invite, call]);
+  // すでにグループに入っている人が招待リンクを開いたら、そのグループにも入って切り替える
   useEffect(() => {
-    if (status === "ready") {
-      try {
-        localStorage.removeItem(INVITE_KEY);
-      } catch {
-        /* noop */
-      }
-      if (segments(path)[0] === "join") navigate("/", { replace: true });
+    if (status !== "ready") return;
+    const [a, code] = segments(path);
+    try {
+      localStorage.removeItem(INVITE_KEY);
+    } catch {
+      /* noop */
     }
-  }, [status, path]);
+    if (a !== "join") return;
+    if (code && /^[A-Za-z0-9]{8}$/.test(code)) {
+      call("join_house", { p_code: code.toUpperCase() })
+        .then(() => navigate("/", { replace: true }))
+        .catch((e) => {
+          console.warn(toMessage(e));
+          navigate("/", { replace: true });
+        });
+    } else navigate("/", { replace: true });
+  }, [status, path, call]);
 
   if (recovery) return <ResetPasswordPage />;
   if (status === "loading")
@@ -74,10 +84,15 @@ function Gate() {
   if (status === "no-house" || !data) return <OnboardingPage inviteCode={invite} />;
 
   const [a, b] = segments(path);
+  const query = queryOf(path);
+  if (a === "groups" && b === "new") return <OnboardingPage adding />;
   let page;
   if (!a) page = <HomePage />;
-  else if (a === "expenses") page = <ExpensesPage />;
-  else if (a === "new") page = <ExpenseFormPage />;
+  else if (a === "expenses") page = <ExpensesPage key={query.toString()} query={query} />;
+  else if (a === "new") page = <ExpenseFormPage key={query.toString()} query={query} />;
+  else if (a === "recurring" && b === "new") page = <RecurringFormPage />;
+  else if (a === "recurring" && b) page = <RecurringFormPage key={b} id={b} />;
+  else if (a === "recurring") page = <RecurringListPage />;
   else if (a === "edit" && b) page = <ExpenseFormPage expenseId={b} />;
   else if (a === "budget") page = <BudgetPage />;
   else if (a === "settle") page = <SettlePage />;
