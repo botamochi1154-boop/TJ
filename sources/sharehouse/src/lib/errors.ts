@@ -11,7 +11,7 @@ const messages = (): Record<string, string> => ({
   "INVALID_CODE": t("招待コードが見つかりません。もう一度確かめてください。"),
   "HOUSE_FULL": t("このグループは満員です（20人まで）。"),
   "HAS_OPEN_ITEMS": t("未精算の支出か、受け取り確認が済んでいない送金があります。精算を終えてからにしてください。"),
-  "INVALID_AMOUNT": t("金額は{min}〜{max}で入力してください。", { min: formatMoney(1), max: formatMoney(MAX_AMOUNT) }),
+  "INVALID_AMOUNT": t("金額は{min}〜{max}で入力してください。", { min: formatMoney(1, { exact: true }), max: formatMoney(MAX_AMOUNT, { exact: true }) }),
   "INVALID_DATE": t("日付を確かめてください。"),
   "MEMO_TOO_LONG": t("メモは200文字までです。"),
   "PAYER_NOT_MEMBER": t("立て替えた人を選び直してください。"),

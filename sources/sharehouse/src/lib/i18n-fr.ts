@@ -380,8 +380,6 @@ export const fr: Record<string, string> = {
   "外す": "Retirer",
   "グループの名前を変えました": "Nom du groupe modifié",
   "言語と通貨": "Langue et devise",
-  "言語": "Langue",
-  "この端末だけに反映されます": "S'applique à cet appareil uniquement",
   "通貨をユーロにしました": "Devise : euro",
   "通貨を円にしました": "Devise : yen",
   "プロフィール": "Profil",
@@ -493,4 +491,11 @@ export const fr: Record<string, string> = {
   "すべて見る（{n}件）": "Tout voir ({n})",
   "コードが違うか、使えなくなっています。再設定コード（6桁）は30分で切れ、復旧コード（12桁）は1回使うと無効になります。":
     "Code incorrect ou plus valable. Un code de réinitialisation (6 chiffres) expire après 30 min ; un code de secours (12 chiffres) ne sert qu'une fois.",
+  // ── 表示だけの換算 ──
+  "≈ は {rate} で換算した目安（{date}・表示のみ）": "≈ : estimation au taux {rate} ({date}, affichage seulement)",
+  "レートを取得できないため、記録の通貨のまま表示しています": "Taux indisponible : montants affichés dans leur devise d'origine",
+  "表示（この端末だけ）": "Affichage (cet appareil uniquement)",
+  "ユーロにすると、円の記録はその日のレートで換算して ≈ 付きで表示します。記録そのものとほかの人の画面は変わりません。上のボタンでも切り替えられます。":
+    "En euros, les montants en yens sont convertis au taux du jour et marqués ≈. Les données et l'écran des autres membres ne changent pas. Le bouton en haut de l'écran fait la même chose.",
+  "記録の通貨（グループの全員）": "Devise des dépenses (tout le groupe)",
 };

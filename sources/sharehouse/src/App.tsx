@@ -15,6 +15,7 @@ import { RecurringFormPage, RecurringListPage } from "@/pages/recurring";
 import { ClosingPage, SettlePage } from "@/pages/settle";
 import { SettingsPage } from "@/pages/settings";
 import { toMessage } from "@/lib/errors";
+import { ensureRate, useRate } from "@/lib/fx";
 import { setCurrency, useLang } from "@/lib/i18n";
 import { RecoveryCodeDialog } from "@/components/recovery-dialog";
 
@@ -112,6 +113,11 @@ function Gate() {
 function LangRoot() {
   const lang = useLang();
   const { refresh } = useStore();
+  // 表示だけの換算に使うレート（端末に保存。古ければ取り直す）。取れたら描き直す
+  useRate();
+  useEffect(() => {
+    void ensureRate();
+  }, []);
   return (
     <>
       <Gate key={lang} />

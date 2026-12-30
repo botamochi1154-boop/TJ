@@ -1,7 +1,8 @@
 /**
  * 金額ユーティリティ。金額は常に「通貨の最小単位の整数」（円＝1円、ユーロ＝1セント）で扱い、浮動小数点の演算はしない。
  */
-import { getCurrency, getLang, locale, type Currency } from "./i18n";
+import { convertMinor } from "./fx";
+import { getCurrency, getDisplayCurrency, getLang, locale, type Currency } from "./i18n";
 
 /** 1件の上限（最小単位）。円なら1億円、ユーロなら100万ユーロ */
 export const MAX_AMOUNT = 100_000_000;
@@ -9,16 +10,31 @@ export const MAX_AMOUNT = 100_000_000;
 export const minorDigits = (c: Currency = getCurrency()) => (c === "EUR" ? 2 : 0);
 export const currencySymbol = (c: Currency = getCurrency()) => (c === "EUR" ? "€" : "¥");
 
-/** 12000 → "¥12,000"（ユーロなら 1250 → "12,50 €" / "€12.50"）。sign=true で ＋／− を付ける */
-export function formatMoney(value: number, opts: { sign?: boolean; currency?: Currency } = {}): string {
-  const c = opts.currency ?? getCurrency();
+/**
+ * 12000 → "¥12,000"（ユーロなら 1250 → "12,50 €" / "€12.50"）。sign=true で ＋／− を付ける。
+ * currency は記録の通貨（省略時はいま開いているグループの通貨）。
+ * 画面の通貨（言語と一緒に切り替える）と違えば、その日のレートで換算して「≈」を付ける（表示だけ）。
+ * exact=true なら換算しない（入力の上限など、記録の通貨そのものを見せたいとき）。
+ */
+export function formatMoney(value: number, opts: { sign?: boolean; currency?: Currency; exact?: boolean } = {}): string {
+  const from = opts.currency ?? getCurrency();
+  const to = opts.exact ? from : getDisplayCurrency();
+  if (to !== from) {
+    const converted = convertMinor(value, from, to);
+    if (converted !== null) return `≈${formatExact(converted, to, opts.sign)}`;
+  }
+  return formatExact(value, from, opts.sign);
+}
+
+/** 換算なしで、その通貨のまま書く */
+function formatExact(value: number, c: Currency, sign?: boolean): string {
   const d = minorDigits(c);
   const abs = Math.abs(value);
   const body =
     c === "JPY" && getLang() === "ja"
       ? `¥${new Intl.NumberFormat("ja-JP").format(abs)}`
-      : new Intl.NumberFormat(locale(), { style: "currency", currency: c, minimumFractionDigits: d, maximumFractionDigits: d }).format(abs / 10 ** d);
-  if (opts.sign && value > 0) return `+${body}`;
+      : new Intl.NumberFormat(locale(), { style: "currency", currency: c, currencyDisplay: "narrowSymbol", minimumFractionDigits: d, maximumFractionDigits: d }).format(abs / 10 ** d);
+  if (sign && value > 0) return `+${body}`;
   if (value < 0) return `−${body}`;
   return body;
 }
@@ -72,15 +88,35 @@ export function moneyInputValue(value: number | null | undefined, c: Currency = 
   return getLang() === "fr" ? s.replace(".", ",") : s;
 }
 
-/** 通貨ごとの合計を「¥12,000 + 45,00 €」のように並べる。first の通貨を先に。何もなければ 0 */
+/**
+ * 通貨ごとの合計を「¥12,000 + 45,00 €」のように並べる。first の通貨を先に。何もなければ 0。
+ * 画面の通貨に換算できるときは、換算して1つの合計にする（≈ 付き）。
+ */
 export function formatTotals(totals: Partial<Record<Currency, number>>, first: Currency = getCurrency()): string {
+  const to = getDisplayCurrency();
+  const entries = (Object.entries(totals) as [Currency, number][]).filter(([, v]) => v);
+  if (entries.some(([c]) => c !== to)) {
+    let sum = 0;
+    for (const [c, v] of entries) {
+      const x = convertMinor(v, c, to);
+      if (x === null) {
+        sum = NaN;
+        break;
+      }
+      sum += x;
+    }
+    if (!Number.isNaN(sum)) return `≈${formatExact(sum, to)}`;
+  }
   const order: Currency[] = first === "EUR" ? ["EUR", "JPY"] : ["JPY", "EUR"];
-  const parts = order.filter((c) => totals[c]).map((c) => formatMoney(totals[c]!, { currency: c }));
+  const parts = order.filter((c) => totals[c]).map((c) => formatExact(totals[c]!, c));
   return parts.length ? parts.join(" + ") : formatMoney(0, { currency: first });
 }
 
 /** 記録の金額を通貨ごとに足す */
-export function sumByCurrency(items: { amount: number; currency?: Currency }[], fallback: Currency = getCurrency()): Partial<Record<Currency, number>> {
+export function sumByCurrency(
+  items: { amount: number; currency?: Currency }[],
+  fallback: Currency = getCurrency(),
+): Partial<Record<Currency, number>> {
   const out: Partial<Record<Currency, number>> = {};
   for (const it of items) {
     const c = it.currency ?? fallback;

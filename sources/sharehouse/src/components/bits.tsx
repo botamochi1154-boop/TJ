@@ -2,7 +2,8 @@ import { useState, type ReactNode } from "react";
 import { ChevronLeft } from "lucide-react";
 import { APP_NAME, CATEGORIES } from "@/lib/constants";
 import { currencySymbol, formatMoney, formatPlain, parseMoney } from "@/lib/money";
-import { getCurrency, setLang, useLang } from "@/lib/i18n";
+import { ensureRate } from "@/lib/fx";
+import { getCurrency, getDisplayCurrency, setLang, useLang } from "@/lib/i18n";
 import { navigate } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import type { Category, Currency, Profile } from "@/lib/types";
@@ -20,30 +21,37 @@ export function LogoMark({ className }: { className?: string }) {
   );
 }
 
-/** 日本語⇔フランス語の切り替え（どの画面でも同じ見た目） */
-export function LangSwitch({ className }: { className?: string }) {
+/**
+ * 「日本語・¥」⇔「Français・€」をまとめて切り替えるボタン（この端末だけ）。
+ * ユーロにすると、円の記録はその日のレートで換算して「≈」付きで表示する（記録そのものは変わらない）。
+ * compact はヘッダー用の短い表示。
+ */
+export function ModeSwitch({ className, compact }: { className?: string; compact?: boolean }) {
   const lang = useLang();
+  const options = [
+    { v: "ja" as const, label: compact ? "JP ¥" : "日本語・¥", aria: "日本語・円" },
+    { v: "fr" as const, label: compact ? "FR €" : "Français · €", aria: "Français · euro" },
+  ];
   return (
     <div
-      className={cn("inline-flex rounded-full bg-[#e9eeeb] p-0.5 text-[12px] font-semibold", className)}
+      className={cn("inline-flex shrink-0 rounded-full bg-[#e9eeeb] p-0.5 font-semibold", compact ? "text-[11.5px]" : "text-[12px]", className)}
       role="group"
-      aria-label={lang === "fr" ? "Langue" : "言語"}
+      aria-label={lang === "fr" ? "Langue et devise" : "言語と通貨"}
     >
-      {(
-        [
-          ["ja", "日本語"],
-          ["fr", "Français"],
-        ] as const
-      ).map(([v, label]) => (
+      {options.map((o) => (
         <button
-          key={v}
+          key={o.v}
           type="button"
-          lang={v}
-          onClick={() => setLang(v)}
-          aria-pressed={lang === v}
-          className={cn("h-7 rounded-full px-3 transition", lang === v ? "bg-white text-ink shadow-sm" : "text-ink-soft")}
+          lang={o.v}
+          onClick={() => {
+            setLang(o.v);
+            void ensureRate();
+          }}
+          aria-pressed={lang === o.v}
+          aria-label={o.aria}
+          className={cn("rounded-full transition", compact ? "h-7 px-2" : "h-7 px-3", lang === o.v ? "bg-white text-ink shadow-sm" : "text-ink-soft")}
         >
-          {label}
+          {o.label}
         </button>
       ))}
     </div>
@@ -196,31 +204,38 @@ export function YenInput({
   const n = parseMoney(value);
   const shown = !focus && n !== null && value.trim() !== "" ? formatPlain(n) : value;
   const euro = getCurrency() === "EUR";
+  // 入力は記録の通貨（グループの通貨）。画面の通貨と違えば、換算した目安を出す
+  const hint = n !== null && n > 0 && getDisplayCurrency() !== getCurrency() ? formatMoney(n) : null;
   return (
-    <div className="relative">
-      <span className={cn("pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-muted", large ? "text-xl" : "text-[15px]")}>
-        {currencySymbol()}
-      </span>
-      <input
-        id={id}
-        inputMode={euro ? "decimal" : "numeric"}
-        autoComplete="off"
-        aria-label={ariaLabel}
-        aria-invalid={invalid || undefined}
-        placeholder={placeholder}
-        value={shown}
-        onFocus={() => {
-          setFocus(true);
-          // 編集中は桁区切りを外した素の数字にする（ユーロは小数点を残す）
-          if (n !== null && value.trim() !== "") onChange(euro ? (n / 100).toFixed(2).replace(/\.00$/, "") : String(n));
-        }}
-        onBlur={() => setFocus(false)}
-        onChange={(e) => onChange(euro ? e.target.value : e.target.value.replace(/[,，]/g, ""))}
-        className={cn(
-          "w-full rounded-xl border border-line bg-white pl-8 pr-3.5 text-ink placeholder:text-muted/60 num focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/10 aria-[invalid=true]:border-minus",
-          large ? "h-16 text-[28px] font-extrabold" : "h-11 text-[15px] font-semibold",
-        )}
-      />
+    <div>
+      <div className="relative">
+        <span
+          className={cn("pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-muted", large ? "text-xl" : "text-[15px]")}
+        >
+          {currencySymbol()}
+        </span>
+        <input
+          id={id}
+          inputMode={euro ? "decimal" : "numeric"}
+          autoComplete="off"
+          aria-label={ariaLabel}
+          aria-invalid={invalid || undefined}
+          placeholder={placeholder}
+          value={shown}
+          onFocus={() => {
+            setFocus(true);
+            // 編集中は桁区切りを外した素の数字にする（ユーロは小数点を残す）
+            if (n !== null && value.trim() !== "") onChange(euro ? (n / 100).toFixed(2).replace(/\.00$/, "") : String(n));
+          }}
+          onBlur={() => setFocus(false)}
+          onChange={(e) => onChange(euro ? e.target.value : e.target.value.replace(/[,，]/g, ""))}
+          className={cn(
+            "w-full rounded-xl border border-line bg-white pl-8 pr-3.5 text-ink placeholder:text-muted/60 num focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/10 aria-[invalid=true]:border-minus",
+            large ? "h-16 text-[28px] font-extrabold" : "h-11 text-[15px] font-semibold",
+          )}
+        />
+      </div>
+      {hint && <p className={cn("mt-1 text-right text-muted num", large ? "text-[13px]" : "text-[11.5px]")}>{hint}</p>}
     </div>
   );
 }

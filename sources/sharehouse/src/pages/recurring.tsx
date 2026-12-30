@@ -226,7 +226,7 @@ function RecurringForm({
       {stale && (
         <Alert tone="warn" title={t("金額を入れ直してください")}>
           {t("前の金額は {amount} でした。通貨を変えたので、新しい通貨で入れ直してください（換算はしていません）。", {
-            amount: existing?.amount != null ? formatMoney(existing.amount, { currency: existing.currency }) : "—",
+            amount: existing?.amount != null ? formatMoney(existing.amount, { currency: existing.currency, exact: true }) : "—",
           })}
         </Alert>
       )}

@@ -81,3 +81,33 @@ test("通貨を変えたあと：前の通貨の予算は入れ直し（stale）
   assert.equal(formatTotals(sumByCurrency(list), "EUR").replace(/\s/g, " "), "€55.50 + ¥3,000");
   setCurrency("JPY");
 });
+
+test("表示だけの換算：フランス語・€ にすると円の記録を ≈ 付きで換算（記録の通貨そのものは exact で出せる）", async () => {
+  const { setRateForTest, convertMinor } = await import("../src/lib/fx");
+  const { formatTotals } = await import("../src/lib/money");
+  const r = { jpyPerEur: 173.24, date: "2026-12-30", fetchedAt: Date.now() };
+  // 円 ↔ ユーロ（セント）。セントに丸めるので、往復すると1円ほどずれることがある（表示の目安なので問題ない）
+  assert.equal(convertMinor(75000, "JPY", "EUR", r), 43293); // 75,000円 ≒ 432,93 €
+  assert.ok(Math.abs(convertMinor(43293, "EUR", "JPY", r)! - 75000) <= 1);
+  assert.equal(convertMinor(500, "JPY", "JPY", r), 500);
+  assert.equal(convertMinor(500, "JPY", "EUR", null), null);
+
+  setCurrency("JPY"); // グループ（記録）の通貨は円
+  setRateForTest(r);
+  setLang("fr"); // 画面はユーロ
+  assert.equal(formatMoney(75000).replace(/\s/g, " "), "≈432,93 €");
+  assert.equal(formatMoney(-1500, { sign: true }).replace(/\s/g, " "), "≈−8,66 €");
+  assert.equal(formatMoney(75000, { exact: true }).replace(/\s/g, " "), "75 000 ¥");
+  // 円とユーロが混ざった合計は、画面の通貨に換算して1つに
+  assert.equal(formatTotals({ JPY: 75000, EUR: 1000 }).replace(/\s/g, " "), "≈442,93 €");
+  // 日本語・¥ に戻すと換算しない
+  setLang("ja");
+  assert.equal(formatMoney(75000), "¥75,000");
+  // ユーロの記録は日本語のとき円に換算
+  assert.equal(formatMoney(1000, { currency: "EUR" }), "≈¥1,732");
+  // レートが取れていなければ換算せず、記録の通貨で出す
+  setRateForTest(null);
+  setLang("fr");
+  assert.equal(formatMoney(75000).replace(/\s/g, " "), "75 000 ¥");
+  setLang("ja");
+});

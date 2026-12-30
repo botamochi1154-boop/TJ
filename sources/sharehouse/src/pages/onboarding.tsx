@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ChevronLeft, DoorOpen, House, LogOut } from "lucide-react";
-import { LangSwitch, Logo, Segmented } from "@/components/bits";
+import { ModeSwitch, Logo, Segmented } from "@/components/bits";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/form";
@@ -143,7 +143,7 @@ export function OnboardingPage({ inviteCode, adding, mode }: { inviteCode?: stri
             <ChevronLeft className="size-5" /> {t("戻る")}
           </button>
         )}
-        <LangSwitch className="ml-auto" />
+        <ModeSwitch className="ml-auto" />
       </div>
       <div className="mb-6 flex flex-col items-center text-center">
         <Logo />

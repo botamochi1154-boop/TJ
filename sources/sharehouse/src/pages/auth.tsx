@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { KeyRound } from "lucide-react";
-import { LangSwitch, Logo } from "@/components/bits";
+import { ModeSwitch, Logo } from "@/components/bits";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/form";
@@ -21,7 +21,7 @@ type Mode = "login" | "signup" | "forgot";
 function AuthFrame({ children, sub }: { children: React.ReactNode; sub?: string }) {
   return (
     <div className="relative mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-5 py-10">
-      <LangSwitch className="absolute right-5 top-[max(1rem,env(safe-area-inset-top))]" />
+      <ModeSwitch className="absolute right-5 top-[max(1rem,env(safe-area-inset-top))]" />
       <div className="mb-6 flex flex-col items-center text-center">
         <Logo />
         <p className="mt-3 text-[13px] leading-relaxed text-muted">

@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { Check, Copy, DoorOpen, House, KeyRound, LogOut, MessageCircle, Plus, RefreshCw, Share2, ShieldCheck, UserMinus } from "lucide-react";
-import { PageHeader, PersonAvatar, SectionTitle, Segmented } from "@/components/bits";
+import { ModeSwitch, PageHeader, PersonAvatar, SectionTitle, Segmented } from "@/components/bits";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
@@ -15,7 +15,7 @@ import { supabase } from "@/lib/supabase";
 import { useHouse } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
-import { getLang, setLang, t, type Currency, type Lang } from "@/lib/i18n";
+import { getLang, t, type Currency } from "@/lib/i18n";
 import { formatDateLong } from "@/lib/dates";
 import { tt } from "@/lib/phrase";
 import { createRecoveryCode } from "@/lib/recovery";
@@ -247,18 +247,16 @@ export function SettingsPage() {
       </Card>
       <SectionTitle>{t("言語と通貨")}</SectionTitle>
       <Card className="space-y-4 p-5">
-        <Field label={t("言語")} hint={t("この端末だけに反映されます")}>
-          <Segmented<Lang>
-            value={getLang()}
-            onChange={setLang}
-            options={[
-              { value: "ja", label: <span lang="ja">日本語</span> },
-              { value: "fr", label: <span lang="fr">Français</span> },
-            ]}
-          />
+        <Field
+          label={t("表示（この端末だけ）")}
+          hint={t(
+            "ユーロにすると、円の記録はその日のレートで換算して ≈ 付きで表示します。記録そのものとほかの人の画面は変わりません。上のボタンでも切り替えられます。",
+          )}
+        >
+          <ModeSwitch className="w-full [&>button]:flex-1" />
         </Field>
         <Field
-          label={t("通貨")}
+          label={t("記録の通貨（グループの全員）")}
           hint={
             currencyBlocked
               ? t("未精算の記録（{open}件）や受け取り待ちの送金（{pending}件）があるあいだは変えられません。精算を済ませてから変えてください。", {
@@ -312,7 +310,9 @@ export function SettingsPage() {
           <p className="font-bold text-minus">{tt("金額は換算しません。数字はそのまま、通貨だけが変わります。")}</p>
           <ul className="list-disc space-y-1.5 pl-5">
             <li>{tt("これまでの記録と精算は、記録したときの通貨のまま残ります。")}</li>
-            {fixedRecurring > 0 && <li>{tt("金額が決まっている固定費（{n}件）は、金額を入れ直すまで自動で記録されません。", { n: fixedRecurring })}</li>}
+            {fixedRecurring > 0 && (
+              <li>{tt("金額が決まっている固定費（{n}件）は、金額を入れ直すまで自動で記録されません。", { n: fixedRecurring })}</li>
+            )}
             <li>{tt("今月からの予算は入れ直してください。")}</li>
             <li>{tt("グループの全員に反映されます。")}</li>
           </ul>

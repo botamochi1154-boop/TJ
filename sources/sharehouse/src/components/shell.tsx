@@ -1,13 +1,15 @@
 import { useState, type ReactNode } from "react";
 import { ArrowLeftRight, Check, ChevronDown, DoorOpen, House, PiggyBank, Plus, ReceiptText, Users, WifiOff } from "lucide-react";
-import { Logo, PersonAvatar } from "@/components/bits";
+import { Logo, ModeSwitch, PersonAvatar } from "@/components/bits";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { navigate, usePath } from "@/lib/router";
 import { useHouse } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
-import { t, tk } from "@/lib/i18n";
+import { formatDate } from "@/lib/dates";
+import { useRate } from "@/lib/fx";
+import { getDisplayCurrency, locale, t, tk } from "@/lib/i18n";
 import { tt } from "@/lib/phrase";
 // label は訳す前の日本語（言語を切り替えたら描くときに訳す）
 const TABS = [
@@ -22,6 +24,28 @@ const isActive = (path: string, href: string) => {
   return href === "/" ? p === "/" : p === href || p.startsWith(`${href}/`);
 };
 
+/** 換算して表示しているときの一行（レートと日付。記録は変わらないことを伝える） */
+function FxNotice() {
+  const { data } = useHouse();
+  const r = useRate();
+  const to = getDisplayCurrency();
+  // 画面の通貨と違う通貨の記録があるときだけ出す
+  const needs = data.house.currency !== to || data.expenses.some((e) => e.currency !== to) || data.closings.some((c) => c.currency !== to);
+  if (!needs) return null;
+  return (
+    <div className="flex items-center justify-center gap-1.5 bg-brand-50 px-4 py-1 text-center text-[11.5px] font-medium text-brand-800 num">
+      {r
+        ? t("≈ は {rate} で換算した目安（{date}・表示のみ）", {
+            rate: to === "EUR" ? `1 € = ${formatPlainRate(r.jpyPerEur)} ¥` : `1 € = ¥${formatPlainRate(r.jpyPerEur)}`,
+            date: r.date ? formatDate(r.date) : "",
+          })
+        : t("レートを取得できないため、記録の通貨のまま表示しています")}
+    </div>
+  );
+}
+
+const formatPlainRate = (v: number) => new Intl.NumberFormat(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
+
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePath();
   const { data, profile, offline, switchHouse } = useHouse();
@@ -29,7 +53,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-30 border-b border-line/70 bg-white/85 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-xl items-center justify-between gap-3 px-4">
+        <div className="mx-auto flex h-14 max-w-xl items-center justify-between gap-2 px-4">
           <div className="flex min-w-0 items-center gap-2">
             <button onClick={() => navigate("/")} aria-label={t("ホーム")}>
               <Logo compact />
@@ -40,15 +64,20 @@ export function Shell({ children }: { children: ReactNode }) {
               className="flex min-w-0 items-center gap-1.5 rounded-full border border-line bg-white py-1.5 pl-2.5 pr-2 shadow-[0_1px_2px_rgb(16_40_30/0.05)] active:bg-canvas"
               aria-label={t("グループを切り替える・作る")}
             >
-              <Users className="size-4 shrink-0 text-brand-600" />
+              <Users className="hidden size-4 shrink-0 text-brand-600 min-[360px]:block" />
               <span className="truncate text-[14px] font-bold text-ink">{data.house.name}</span>
               <ChevronDown className="size-4 shrink-0 text-muted" />
             </button>
           </div>
-          <button onClick={() => navigate("/settings")} className="rounded-full" aria-label={t("設定・プロフィール")}>
-            {profile && <PersonAvatar p={profile} size={32} />}
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            {/* 日本語・円 ⇔ フランス語・ユーロ（この端末だけ。ユーロは表示だけ換算） */}
+            <ModeSwitch compact />
+            <button onClick={() => navigate("/settings")} className="rounded-full" aria-label={t("設定・プロフィール")}>
+              {profile && <PersonAvatar p={profile} size={32} />}
+            </button>
+          </div>
         </div>
+        <FxNotice />
         {offline && (
           <div className="flex items-center justify-center gap-1.5 bg-warn-soft py-1.5 text-[12px] font-semibold text-warn">
             <WifiOff className="size-3.5" /> {tt("オフライン：前回の内容を表示中（入力はつながってから）")}

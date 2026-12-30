@@ -66,6 +66,12 @@ export const dot = () => (lang === "fr" ? " · " : "・");
 
 /** 表示中のグループの通貨（読み込み時に store が設定する） */
 export const getCurrency = () => currency;
+
+/**
+ * 画面に出す通貨（この端末だけ）。言語と一緒に切り替える：日本語＝円、フランス語＝ユーロ。
+ * 記録の通貨と違うときは、money.ts の formatMoney がその日のレートで換算して「≈」付きで出す。
+ */
+export const getDisplayCurrency = (): Currency => (lang === "fr" ? "EUR" : "JPY");
 export function setCurrency(c: Currency) {
   currency = c;
 }
