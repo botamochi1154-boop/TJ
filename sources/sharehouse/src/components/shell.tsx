@@ -14,7 +14,7 @@ import { tt } from "@/lib/phrase";
 // label は訳す前の日本語（言語を切り替えたら描くときに訳す）
 const TABS = [
   { href: "/", label: tk("ホーム"), icon: House },
-  { href: "/expenses", label: tk("記録"), icon: ReceiptText },
+  { href: "/expenses", label: tk("履歴"), icon: ReceiptText },
   { href: "/budget", label: tk("予算"), icon: PiggyBank },
   { href: "/settle", label: tk("精算"), icon: ArrowLeftRight },
 ];
@@ -91,15 +91,17 @@ export function Shell({ children }: { children: ReactNode }) {
           {TABS.slice(0, 2).map((tr) => (
             <Tab key={tr.href} {...tr} active={isActive(path, tr.href)} />
           ))}
-          <div className="flex justify-center">
-            <button
-              onClick={() => navigate("/new")}
-              aria-label={t("立て替え・直接返したお金を記録")}
-              className="-mt-6 flex size-14 items-center justify-center rounded-2xl bg-brand-600 text-white shadow-[0_8px_20px_-6px_rgb(31_122_85/0.6)] transition active:scale-95"
-            >
+          {/* いちばん使うボタン。アイコンだけだと何が起きるか分からないので、名前を下に出す */}
+          <button
+            onClick={() => navigate("/new")}
+            aria-label={t("立て替え・直接返したお金を記録")}
+            className="group flex h-full flex-col items-center justify-end gap-1 pb-[7px] text-[11.5px] font-bold text-brand-700"
+          >
+            <span className="-mt-7 flex size-[52px] items-center justify-center rounded-2xl bg-brand-600 text-white shadow-[0_8px_20px_-6px_rgb(31_122_85/0.6)] transition group-active:scale-95">
               <Plus className="size-7" strokeWidth={2.4} />
-            </button>
-          </div>
+            </span>
+            {t("記録する")}
+          </button>
           {TABS.slice(2).map((tr) => (
             <Tab key={tr.href} {...tr} active={isActive(path, tr.href)} />
           ))}

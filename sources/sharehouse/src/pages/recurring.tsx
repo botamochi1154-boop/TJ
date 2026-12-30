@@ -333,7 +333,7 @@ function RecurringForm({
         expenses={data.expenses}
         category={category}
         allowExact={!variable}
-        previewNote={variable ? t("右の金額は、仮に{amount}だったときの負担額です", { amount: formatMoney(10000) }) : undefined}
+        previewNote={variable ? t("右の金額は、仮に{amount}だったときの一人ずつの分です", { amount: formatMoney(10000) }) : undefined}
       />
       <div className="flex items-start gap-2 rounded-xl bg-canvas px-3.5 py-3 text-[12.5px] leading-[1.7] text-ink-soft">
         <CalendarClock className="mt-0.5 size-4 shrink-0 text-brand-600" />

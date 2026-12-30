@@ -214,8 +214,8 @@ function ExpenseForm({ existing, recurringId, recurringMonth }: { existing?: Exp
         title={t("この支出を削除しますか？")}
         description={
           existing?.recurring_id
-            ? t("削除すると未精算の残高から外れ、この月の固定費は「なし」になります（自動で作り直されません）。元には戻せません。")
-            : t("削除すると、未精算の残高からも外れます。元には戻せません。")
+            ? t("削除すると貸し借りから外れ、この月の固定費は「なし」になります（自動で作り直されません）。元には戻せません。")
+            : t("削除すると、貸し借りからも外れます。元には戻せません。")
         }
         footer={
           <>
@@ -351,7 +351,7 @@ function TransferForm({ presetFrom, presetTo, presetAmount }: { presetFrom?: str
           <YenInput id="tamount" large value={amountText} onChange={setAmountText} invalid={!!amountText && !amount} />
           {/* 全額を最初から入れているので、一部だけ返した人が直し忘れないように */}
           {prefilled && amountText === prefilled && (
-            <p className="mt-1.5 text-[12px] leading-[1.6] text-muted">{t("未精算の全額を入れてあります。一部だけ返したときは、金額を直してください。")}</p>
+            <p className="mt-1.5 text-[12px] leading-[1.6] text-muted">{t("いまの貸し借りの全額を入れてあります。一部だけ返したときは、金額を直してください。")}</p>
           )}
         </Field>
         {/* 記録したあとの2人の残高（向きの間違い・返しすぎに気づけるように） */}
@@ -389,7 +389,7 @@ function TransferForm({ presetFrom, presetTo, presetAmount }: { presetFrom?: str
         </div>
       </Card>
       <p className="px-1 text-[12px] leading-relaxed text-muted">
-        {tt("立て替えてもらった分を、締めを待たずに現金や送金アプリで直接返したときに記録します。未精算の残高からすぐ差し引かれます。")}
+        {tt("立て替えてもらった分を、精算を待たずに現金や送金アプリで返したときに記録します。いまの貸し借りからすぐ差し引かれます。")}
       </p>
       <Button type="submit" size="lg" className="w-full" loading={busy} disabled={offline}>
         {t("返したお金を記録する")}
@@ -450,7 +450,7 @@ function TransferView({ e }: { e: Expense }) {
         open={confirm}
         onClose={() => setConfirm(false)}
         title={t("この「直接返した」記録を削除しますか？")}
-        description={t("未精算の残高が、返す前の状態に戻ります。")}
+        description={t("貸し借りが、返す前の状態に戻ります。")}
         footer={
           <>
             <Button variant="outline" onClick={() => setConfirm(false)}>

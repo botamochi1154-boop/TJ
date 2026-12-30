@@ -47,7 +47,7 @@ export function ExpensesPage({ query }: { query: URLSearchParams }) {
 
   return (
     <div>
-      <PageHeader title={t("記録")} back={hasScope ? "/" : undefined} />
+      <PageHeader title={t("履歴")} back={hasScope ? "/" : undefined} />
       {hasScope && (
         <div className="mb-3 flex flex-wrap gap-2">
           {who && (
@@ -64,7 +64,7 @@ export function ExpensesPage({ query }: { query: URLSearchParams }) {
         value={filter}
         onChange={setFilter}
         options={[
-          { value: "open", label: t("未精算") },
+          { value: "open", label: t("精算前") },
           { value: "month", label: t("今月") },
           { value: "all", label: t("すべて（1年分）") },
         ]}
@@ -95,7 +95,7 @@ export function ExpensesPage({ query }: { query: URLSearchParams }) {
       </p>
       {list.length === 0 ? (
         <Card className="mt-2">
-          <EmptyState icon={<ReceiptText />} title={filter === "open" && !hasScope ? t("未精算の記録はありません") : t("記録はありません")} />
+          <EmptyState icon={<ReceiptText />} title={filter === "open" && !hasScope ? t("まだ精算していない記録はありません") : t("記録はありません")} />
         </Card>
       ) : (
         Object.keys(days)

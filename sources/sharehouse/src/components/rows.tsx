@@ -149,22 +149,22 @@ export function TransferRow({ t: tr, linkToClosing = true }: { t: Transfer; link
           </Badge>
         ) : status === "sent" ? (
           <Badge tone="info">
-            <Clock className="size-3" /> {t("送金済み・受け取り待ち")}
+            <Clock className="size-3" /> {t("払った・受け取り待ち")}
           </Badge>
         ) : (
           <Badge tone="warn">
-            {t("未送金")}
+            {t("まだ払っていない")}
             {linkToClosing && seq ? `${dot()}${t("第{n}回", { n: seq })}` : ""}
           </Badge>
         )}
         <div className="flex gap-1.5">
           {me === tr.from_user && status === "todo" && (
-            <Button size="sm" onClick={() => act("sent", t("送金済みにしました"))} loading={busy} disabled={offline}>
-              {t("送金した")}
+            <Button size="sm" onClick={() => act("sent", t("「払った」にしました。相手が「受け取った」を押すと完了です"))} loading={busy} disabled={offline}>
+              {t("払った")}
             </Button>
           )}
           {me === tr.from_user && status === "sent" && (
-            <Button size="sm" variant="ghost" onClick={() => act("unsent", t("送金済みを取り消しました"))} loading={busy} disabled={offline}>
+            <Button size="sm" variant="ghost" onClick={() => act("unsent", t("「払った」を取り消しました"))} loading={busy} disabled={offline}>
               {t("取り消す")}
             </Button>
           )}
@@ -209,8 +209,8 @@ export function BalanceTable({
               </p>
               {/* 「立替 ¥75,000」などはひとかたまりで折り返す（金額だけ次の行に落ちないように） */}
               <p className="mt-0.5 flex flex-wrap gap-x-2.5 text-[12.5px] leading-[1.6] text-muted num">
-                <span className="whitespace-nowrap">{t("立替 {amount}", { amount: formatMoney(r.paid, { currency }) })}</span>
-                <span className="whitespace-nowrap">{t("負担 {amount}", { amount: formatMoney(r.owed, { currency }) })}</span>
+                <span className="whitespace-nowrap">{t("立て替えた {amount}", { amount: formatMoney(r.paid, { currency }) })}</span>
+                <span className="whitespace-nowrap">{t("自分の分 {amount}", { amount: formatMoney(r.owed, { currency }) })}</span>
                 {r.transfer ? (
                   // 1行に収まらないほど長いとき（仏語など）だけ中で折り返し、右の列に重ならないようにする
                   <span className="min-w-0">

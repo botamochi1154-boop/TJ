@@ -39,12 +39,12 @@ test("表示：言語と通貨に合わせる", () => {
 
 test("翻訳：差し込みと単数・複数", () => {
   setLang("fr");
-  assert.equal(t("必要な送金は{n}回だけ", { n: 1 }), "1 seul paiement nécessaire");
-  assert.equal(t("必要な送金は{n}回だけ", { n: 3 }), "Seulement 3 paiements nécessaires");
+  assert.equal(t("支払いは{n}回だけ", { n: 1 }), "1 seul paiement nécessaire");
+  assert.equal(t("支払いは{n}回だけ", { n: 3 }), "Seulement 3 paiements nécessaires");
   assert.equal(t("{name}が立替", { name: "Léa" }), "Avancé par Léa");
   assert.equal(t("訳のない文"), "訳のない文");
   setLang("ja");
-  assert.equal(t("必要な送金は{n}回だけ", { n: 3 }), "必要な送金は3回だけ");
+  assert.equal(t("支払いは{n}回だけ", { n: 3 }), "支払いは3回だけ");
 });
 
 test("通貨を変えたあと：前の通貨の予算は入れ直し（stale）・使用額は同じ通貨だけ・合計は通貨ごと", async () => {

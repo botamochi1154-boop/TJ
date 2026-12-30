@@ -7,7 +7,7 @@ export const fr: Record<string, string> = {
   // ── 共通・ナビ ──
   "戻る": "Retour",
   "ホーム": "Accueil",
-  "記録": "Dépenses",
+  "履歴": "Dépenses",
   "予算": "Budget",
   "精算": "Comptes",
   "設定": "Réglages",
@@ -72,8 +72,7 @@ export const fr: Record<string, string> = {
   "{name}が立替・{who}": "Avancé par {name} · {who}",
   "{name}が立替": "Avancé par {name}",
   "自分の分 {amount}": "Ma part {amount}",
-  "立替 {amount}": "Avancé {amount}",
-  "負担 {amount}": "Part {amount}",
+  "立て替えた {amount}": "Avancé {amount}",
   "{0}の支出を見る": "Voir les dépenses de {0}",
   "受け取る": "À recevoir",
   "支払う": "À payer",
@@ -87,19 +86,19 @@ export const fr: Record<string, string> = {
   "第{n}回を見る": "Voir la clôture n°{n}",
   "第{0}回の精算": "Clôture n°{0}",
   "完了": "Terminé",
-  "送金済み・受け取り待ち": "Payé · en attente de réception",
-  "未送金": "Non payé",
-  "送金済みにしました": "Marqué comme payé",
-  "送金した": "J'ai payé",
-  "送金済みを取り消しました": "Paiement annulé",
+  "払った・受け取り待ち": "Payé · en attente de réception",
+  "まだ払っていない": "Non payé",
+  "「払った」にしました。相手が「受け取った」を押すと完了です": "Marqué comme payé",
+  "払った": "J'ai payé",
+  "「払った」を取り消しました": "Paiement annulé",
   "取り消す": "Annuler",
   "受け取りを記録しました": "Réception enregistrée",
   "受け取った": "J'ai reçu",
   "受け取りを取り消しました": "Réception annulée",
-  "送金": "Paiements",
-  "送金待ち": "Paiements en attente",
-  "送金待ち {n}": "{n} en attente",
-  "送金は不要でした。": "Aucun paiement n'était nécessaire.",
+  "支払い": "Paiements",
+  "支払い待ち": "Paiements en attente",
+  "支払い待ち {n}": "{n} en attente",
+  "払う人はいませんでした。": "Aucun paiement n'était nécessaire.",
 
   // ── 割り勘の入力 ──
   "金額を入れてください": "Saisissez un montant",
@@ -125,7 +124,7 @@ export const fr: Record<string, string> = {
   "入れるグループは10個までです。": "Vous pouvez rejoindre 10 groupes au maximum.",
   "招待コードが見つかりません。もう一度確かめてください。": "Code d'invitation introuvable. Vérifiez-le.",
   "このグループは満員です（20人まで）。": "Ce groupe est complet (20 personnes max.).",
-  "未精算の支出か、受け取り確認が済んでいない送金があります。精算を終えてからにしてください。":
+  "まだ精算していない支出か、受け取りが済んでいない支払いがあります。精算を終えてからにしてください。":
     "Il reste des dépenses non réglées ou des paiements non confirmés. Terminez d'abord les comptes.",
   "金額は{min}〜{max}で入力してください。": "Le montant doit être compris entre {min} et {max}.",
   "日付を確かめてください。": "Vérifiez la date.",
@@ -140,10 +139,10 @@ export const fr: Record<string, string> = {
   "精算済みの支出は変更できません。": "Une dépense réglée ne peut plus être modifiée.",
   "ほかの人が先に編集しました。最新の内容を開き直してください。": "Quelqu'un l'a modifié entre-temps. Rouvrez la version à jour.",
   "予算の種類が正しくありません。": "Type de budget invalide.",
-  "未精算の支出がありません。": "Aucune dépense non réglée.",
-  "精算の直前に支出が追加・変更されました。内容を確かめてから、もう一度締めてください。":
+  "まだ精算していない支出はありません。": "Aucune dépense non réglée.",
+  "精算の直前に支出が追加・変更されました。内容を確かめてから、もう一度精算してください。":
     "Des dépenses ont changé juste avant la clôture. Vérifiez, puis clôturez à nouveau.",
-  "送金した人だけが記録できます。": "Seule la personne qui paie peut l'indiquer.",
+  "払う人だけが押せます。": "Seule la personne qui paie peut l'indiquer.",
   "受け取った人だけが記録できます。": "Seule la personne qui reçoit peut l'indiquer.",
   "受け取り済みなので取り消せません。": "Déjà reçu : impossible d'annuler.",
   "このメールアドレスはすでに登録されています。ログインしてください。": "Cette adresse e-mail est déjà inscrite. Connectez-vous.",
@@ -159,7 +158,7 @@ export const fr: Record<string, string> = {
     "Un remboursement ne se modifie pas. Supprimez-le puis saisissez-le à nouveau.",
   "払った人と受け取った人を別にしてください。": "Le payeur et le bénéficiaire doivent être différents.",
   "払った人と受け取った人を別にしてください": "Le payeur et le bénéficiaire doivent être différents",
-  "送金の計算が合いませんでした。開き直してから、もう一度締めてください。":
+  "支払いの計算が合いませんでした。開き直してから、もう一度精算してください。":
     "Le calcul des paiements ne tombe pas juste. Rouvrez la page, puis clôturez à nouveau.",
   "うまくいきませんでした。少し時間をおいてからお試しください。": "Une erreur s'est produite. Réessayez dans un instant.",
   "メールアドレスかパスワードが違います。": "Adresse e-mail ou mot de passe incorrect.",
@@ -246,9 +245,9 @@ export const fr: Record<string, string> = {
   "更新する": "Mettre à jour",
   "記録する": "Enregistrer",
   "この支出を削除しますか？": "Supprimer cette dépense ?",
-  "削除すると未精算の残高から外れ、この月の固定費は「なし」になります（自動で作り直されません）。元には戻せません。":
+  "削除すると貸し借りから外れ、この月の固定費は「なし」になります（自動で作り直されません）。元には戻せません。":
     "Elle sortira des soldes non réglés et ce mois sera marqué « sans » pour la charge fixe (pas recréée automatiquement). Action définitive.",
-  "削除すると、未精算の残高からも外れます。元には戻せません。": "Elle sortira aussi des soldes non réglés. Action définitive.",
+  "削除すると、貸し借りからも外れます。元には戻せません。": "Elle sortira aussi des soldes non réglés. Action définitive.",
   "{0} → {1} {2} を記録しました": "{0} → {1} {2} enregistré",
   "払った人": "Payé par",
   "受け取った人": "Reçu par",
@@ -257,38 +256,27 @@ export const fr: Record<string, string> = {
   "直接返したお金": "Remboursement",
   "{from} が {to} に払いました": "{from} a payé {to}",
   "この「直接返した」記録を削除しますか？": "Supprimer ce remboursement ?",
-  "未精算の残高が、返す前の状態に戻ります。": "Les soldes reviennent à leur état d'avant le remboursement.",
+  "貸し借りが、返す前の状態に戻ります。": "Les soldes reviennent à leur état d'avant le remboursement.",
   "{0}の支出": "Dépense : {0}",
   "精算済み：第{n}回の精算に含まれているため、変更できません。": "Réglé : fait partie de la clôture n°{n}, modification impossible.",
   "毎月の固定費": "Charges fixes",
 
   // ── 記録の一覧 ──
   "{name}が関わる記録": "Dépenses de {name}",
-  "未精算": "Non réglé",
+  "精算前": "Non réglé",
   "今月": "Ce mois-ci",
   "立て替え合計": "Total avancé",
-  "未精算の記録はありません": "Aucune dépense non réglée",
+  "まだ精算していない記録はありません": "Aucune dépense non réglée",
   "記録はありません": "Aucune dépense",
   "絞り込みを外す": "Retirer le filtre",
 
   // ── ホーム ──
-  "メンバーを招待しましょう": "Invitez les autres",
   "招待": "Invitation",
-  "招待コードやLINEで、いっしょに暮らす人に入ってもらいます。": "Envoyez le code ou le lien à celles et ceux qui vivent avec vous.",
-  "精算・締め": "Clôture",
   "固定費へ": "Charges fixes",
-  "入力待ちの固定費": "Charges fixes à compléter",
-  "{month}からの立て替えが残っています。月が変わったので、締めて精算しませんか？":
+  "{month}からの立て替えがたまっています。月が変わったので、精算しませんか？":
     "Des avances depuis {month} sont en attente. Le mois a changé : on fait les comptes ?",
-  "精算へ": "Faire les comptes",
-  "未精算の残高": "Soldes non réglés",
-  "{n}件の記録": "{n} dépense|{n} dépenses",
-  "いま締めると、送金はこの{n}回": "En clôturant maintenant, {n} paiement suffit|En clôturant maintenant, {n} paiements suffisent",
+  "いまの貸し借り": "Soldes non réglés",
   "最近の記録": "Dernières dépenses",
-  "最初の立て替えを記録しましょう": "Ajoutez votre première avance",
-  "買い物や光熱費を立て替えたら、下の＋から記録します。家賃などは「固定費」に登録すると毎月自動で記録されます。":
-    "Quand vous avancez des courses ou une facture, ajoutez-la avec le + en bas. Le loyer et autres peuvent être ajoutés en « charges fixes » pour être saisis automatiquement chaque mois.",
-  "固定費を登録": "Ajouter une charge fixe",
 
   // ── グループ作成・参加 ──
   "新しいグループを作るか、招待コードで入ります。": "Créez un groupe ou rejoignez-en un avec un code.",
@@ -341,7 +329,7 @@ export const fr: Record<string, string> = {
   "いつの分から": "À partir de",
   "{month}分から": "À partir de {month}",
   "いったん止める（自動で記録しない）": "Mettre en pause (pas de saisie automatique)",
-  "右の金額は、仮に{amount}だったときの負担額です": "Les parts à droite sont calculées pour un exemple de {amount}",
+  "右の金額は、仮に{amount}だったときの一人ずつの分です": "Les parts à droite sont calculées pour un exemple de {amount}",
   "{day}に、{name}の立て替えとして入力待ちになります。": "{day} : à compléter, comme avance de {name}.",
   "{day}に、{name}の立て替えとして自動で記録します。": "{day} : enregistré automatiquement comme avance de {name}.",
   "登録する": "Ajouter",
@@ -379,26 +367,25 @@ export const fr: Record<string, string> = {
   "{0}の再設定コード": "Code de réinitialisation de {0}",
   "このグループから抜けますか？": "Quitter ce groupe ?",
   "{0}をグループから外しますか？": "Retirer {0} du groupe ?",
-  "未精算の支出や、受け取り確認が済んでいない送金が残っていると外せません。過去の精算の記録は残ります。":
+  "まだ精算していない支出や、受け取りが済んでいない支払いが残っていると外せません。過去の精算の記録は残ります。":
     "Impossible tant qu'il reste des dépenses non réglées ou des paiements non confirmés. L'historique des clôtures est conservé.",
   "グループから抜けました": "Vous avez quitté le groupe",
   "外しました": "Retiré du groupe",
 
   // ── 精算 ──
-  "精算シミュレーション（未精算 {n}件）": "Simulation ({n} dépense non réglée)|Simulation ({n} dépenses non réglées)",
+  "いま精算すると（まだ精算していない{n}件）": "Simulation ({n} dépense non réglée)|Simulation ({n} dépenses non réglées)",
   "立て替えを記録すると、ここに誰が誰にいくら払えばよいかが出ます。": "Ajoutez des avances : vous verrez ici qui doit combien à qui.",
-  "送金は不要です（全員の差額が0）": "Aucun paiement nécessaire (tous les soldes sont à 0)",
-  "必要な送金は{n}回だけ": "{n} seul paiement nécessaire|Seulement {n} paiements nécessaires",
-  "{0}から{1}へ直接返したお金を記録": "Enregistrer un remboursement de {0} à {1}",
-  "ここまでで締める": "Clôturer maintenant",
+  "払う人はいません（全員の差額が0）": "Aucun paiement nécessaire (tous les soldes sont à 0)",
+  "支払いは{n}回だけ": "{n} seul paiement nécessaire|Seulement {n} paiements nécessaires",
+  "この内容で精算する": "Clôturer maintenant",
   "精算の履歴": "Historique des clôtures",
   "まだ精算していません。": "Aucune clôture pour l'instant.",
-  "ここまでで締めますか？": "Clôturer maintenant ?",
-  "{from}〜{to}の{n}件（{sum}）を精算済みにします。締めた記録は変更できなくなり、履歴に残ります。送金は{count}回です。":
+  "この内容で精算しますか？": "Clôturer maintenant ?",
+  "{from}〜{to}の{n}件（{sum}）を精算済みにします。精算した記録は変更できなくなり、履歴に残ります。支払いは{count}回です。":
     "Les dépenses du {from} au {to} ({n}, {sum}) seront marquées réglées. Elles ne pourront plus être modifiées et restent dans l'historique. Paiements nécessaires : {count}.",
-  "締める": "Clôturer",
+  "精算する": "Clôturer",
   "この精算は見つかりませんでした。": "Clôture introuvable.",
-  "{time}に{name}が締めました": "Clôturé par {name} le {time}",
+  "{time}に{name}が精算しました": "Clôturé par {name} le {time}",
   "含まれる記録": "Dépenses incluses",
   // ── 通貨の変更・復旧コード・削除の記録 ──
   "復旧コード": "Code de secours",
@@ -413,10 +400,9 @@ export const fr: Record<string, string> = {
     "Quiconque connaît ce code peut changer votre mot de passe. Ne le montrez à personne.",
   "1回使うと無効になります。設定からいつでも作り直せます。":
     "Il ne sert qu'une fois. Vous pouvez en créer un nouveau à tout moment dans les réglages.",
-  "未精算の記録があるので、通貨を変えられません。先に締めて精算してください。":
+  "まだ精算していない記録があるので、通貨を変えられません。先に精算してください。":
     "Il reste des dépenses non réglées : impossible de changer la devise. Clôturez et réglez d'abord.",
-  "受け取り確認が済んでいない送金があるので、通貨を変えられません。":
-    "Des paiements n'ont pas encore été confirmés : impossible de changer la devise.",
+  "受け取りが済んでいない支払いがあるので、通貨を変えられません。": "Des paiements n'ont pas encore été confirmés : impossible de changer la devise.",
   "通貨を変えたので、金額を新しい通貨で入れ直してください。": "La devise a changé : saisissez à nouveau le montant dans la nouvelle devise.",
   "6桁の再設定コードか、12桁の復旧コードを入れてください。":
     "Saisissez un code de réinitialisation à 6 chiffres ou un code de secours à 12 chiffres.",
@@ -429,7 +415,6 @@ export const fr: Record<string, string> = {
     "La devise a changé : les budgets dans l'ancienne devise ne s'appliquent plus. Rien n'a été converti.",
   "入れ直してください": "À ressaisir",
   "要再入力": "À ressaisir",
-  "復旧コードを作っておきましょう": "Créez un code de secours",
   "作る": "Créer",
   "1人のときにパスワードを忘れると、ほかに戻す方法がありません。":
     "Seul·e dans le groupe, si vous oubliez votre mot de passe, il n'y a pas d'autre moyen de le récupérer.",
@@ -444,7 +429,7 @@ export const fr: Record<string, string> = {
   "前の金額は {amount} でした。通貨を変えたので、新しい通貨で入れ直してください（換算はしていません）。":
     "L'ancien montant était de {amount}. La devise a changé : saisissez-le à nouveau dans la nouvelle devise (rien n'a été converti).",
   "共有する": "Partager",
-  "未精算の記録（{open}件）や受け取り待ちの送金（{pending}件）があるあいだは変えられません。精算を済ませてから変えてください。":
+  "まだ精算していない記録（{open}件）や受け取り待ちの支払い（{pending}件）があるあいだは変えられません。精算を済ませてから変えてください。":
     "Impossible tant qu'il reste des dépenses non réglées ({open}) ou des paiements en attente ({pending}). Faites d'abord les comptes.",
   "グループの全員に反映されます。金額は換算しません。": "S'applique à tout le groupe. Les montants ne sont pas convertis.",
   "通貨をユーロにしますか？": "Passer à l'euro ?",
@@ -507,16 +492,13 @@ export const fr: Record<string, string> = {
   "支払う {amount}": "Doit {amount}",
   "記録すると": "Après l'enregistrement",
   "返しすぎです。向きと金額を確かめてください。": "Vous remboursez trop. Vérifiez le sens et le montant.",
-  "立て替えてもらった分を、締めを待たずに現金や送金アプリで直接返したときに記録します。未精算の残高からすぐ差し引かれます。":
+  "立て替えてもらった分を、精算を待たずに現金や送金アプリで返したときに記録します。いまの貸し借りからすぐ差し引かれます。":
     "À utiliser quand vous remboursez directement quelqu'un (espèces, appli de paiement) sans attendre la clôture. C'est déduit tout de suite des soldes.",
   "返したお金を記録する": "Enregistrer le remboursement",
   "すべて（1年分）": "Tout (1 an)",
   "人で絞り込む": "Filtrer par personne",
   "カテゴリで絞り込む": "Filtrer par catégorie",
   "すべてのカテゴリ": "Toutes les catégories",
-  "あなた": "Vous",
-  "受け取る予定": "À recevoir",
-  "支払う予定": "À payer",
   "「{name}」を作りました。次はメンバーを招待しましょう": "« {name} » est créé. Invitez maintenant les autres membres",
   "{date}分はすぐ入力待ちになります": "La charge du {date} sera tout de suite à compléter",
   "{date}分はすぐ記録されます": "La charge du {date} sera enregistrée tout de suite",
@@ -527,30 +509,27 @@ export const fr: Record<string, string> = {
     "Seul l'affichage change. Les montants enregistrés et l'écran des autres membres restent identiques.",
   "本人に伝えてください。ログイン画面の「パスワードを忘れたとき」で、このコードと新しいパスワードを入れます。30分有効で、1回使うと無効になります。あなたが出したことは本人のホームにも表示されます。":
     "Transmettez-le à la personne : sur l'écran de connexion, « Mot de passe oublié », elle saisit ce code et un nouveau mot de passe. Valable 30 min, utilisable une fois. La personne verra aussi sur son accueil que vous l'avez créé.",
-  "締めました。送金したら「送金した」を押してください": "Clôturé. Une fois payé, touchez « J'ai payé »",
-  "締めました。お金を受け取ったら「受け取った」を押してください": "Clôturé. Quand vous avez reçu l'argent, touchez « J'ai reçu »",
-  "締めました": "Clôturé",
-  "ここまでの記録で確定": "On fige les dépenses",
-  "送金する": "Payer",
-  "払う人が「送金した」": "Le payeur touche « J'ai payé »",
-  "もらう人が「受け取った」": "Le bénéficiaire touche « J'ai reçu »",
-  "締めずに先に払ったときは、行をタップすると「直接返した」として記録できます。":
-    "Déjà payé sans clôturer ? Touchez la ligne pour l'enregistrer comme remboursement.",
-  "締めると、この内容で確定して残高は0から再スタートします。送金が始まる前なら取り消せます。":
+  "精算しました。払ったら「払った」を押してください": "Clôturé. Une fois payé, touchez « J'ai payé »",
+  "精算しました。お金を受け取ったら「受け取った」を押してください": "Clôturé. Quand vous avez reçu l'argent, touchez « J'ai reçu »",
+  "精算しました": "Clôturé",
+  "誰が誰にいくら払うか決まる": "On fige les dépenses",
+  "払う": "Payer",
+  "払う人が「払った」を押す": "Le payeur touche « J'ai payé »",
+  "もらう人が「受け取った」を押す": "Le bénéficiaire touche « J'ai reçu »",
+  "精算すると、ここまでの記録が確定し、貸し借りは0から再スタートします。だれも払っていなければ取り消せます。":
     "La clôture fige ces comptes et remet les soldes à 0. Elle peut être annulée tant qu'aucun paiement n'a commencé.",
-  "この締めを取り消す": "Annuler cette clôture",
-  "この締めを取り消しますか？": "Annuler cette clôture ?",
-  "含まれる記録は未精算に戻り、送金の予定も消えます。記録そのものは消えません。":
+  "この精算を取り消す": "Annuler cette clôture",
+  "この精算を取り消しますか？": "Annuler cette clôture ?",
+  "含まれる記録は精算前に戻り、支払いの予定も消えます。記録そのものは消えません。":
     "Les dépenses redeviennent non réglées et les paiements prévus disparaissent. Les dépenses elles-mêmes ne sont pas supprimées.",
-  "締めを取り消しました。記録は未精算に戻りました": "Clôture annulée. Les dépenses sont de nouveau non réglées",
-  "取り消せるのは、いちばん新しい締めだけです。": "Seule la dernière clôture peut être annulée.",
-  "送金が始まっているので取り消せません。「送金した」を取り消してからにしてください。":
-    "Un paiement a déjà commencé : annulez d'abord « J'ai payé ».",
-  "締めたあとに通貨を変えたので、この締めは取り消せません。": "La devise a changé depuis cette clôture : elle ne peut plus être annulée.",
-  "締めたあとに記録した未精算の分があるので、取り消せません。": "Des dépenses non réglées ont été ajoutées depuis : impossible d'annuler.",
-  "第{n}回の締めを取り消し": "Clôture n°{n} annulée",
+  "精算を取り消しました。記録は精算前に戻りました": "Clôture annulée. Les dépenses sont de nouveau non réglées",
+  "取り消せるのは、いちばん新しい精算だけです。": "Seule la dernière clôture peut être annulée.",
+  "もう払った人がいるので取り消せません。「払った」を取り消してからにしてください。": "Un paiement a déjà commencé : annulez d'abord « J'ai payé ».",
+  "精算したあとに通貨を変えたので、この精算は取り消せません。": "La devise a changé depuis cette clôture : elle ne peut plus être annulée.",
+  "精算したあとに記録した分があるので、取り消せません。": "Des dépenses non réglées ont été ajoutées depuis : impossible d'annuler.",
+  "第{n}回の精算を取り消し": "Clôture n°{n} annulée",
   "{name}が{time}に取り消し": "Annulée par {name} le {time}",
-  "{n}件は未精算に戻りました": "{n} dépense revenue en non réglé|{n} dépenses revenues en non réglé",
+  "{n}件は精算前に戻りました": "{n} dépense revenue en non réglé|{n} dépenses revenues en non réglé",
   "コードを止めました。念のため、パスワードも変えておくと安心です。": "Code désactivé. Par précaution, changez aussi votre mot de passe.",
   "頼んでいない（コードを止める）": "Ce n'est pas moi (désactiver)",
   "確認した": "Vu",
@@ -559,7 +538,45 @@ export const fr: Record<string, string> = {
   "{name}さんが{time}にあなたの再設定コードを出しました。コードはもう使えません。":
     "{name} a créé un code de réinitialisation pour vous le {time}. Ce code n'est plus valable.",
   "立て替え合計 {total}": "total avancé {total}",
-  "固定費（{n}件）": "Charges fixes ({n})",
-  "未精算の全額を入れてあります。一部だけ返したときは、金額を直してください。":
+  "いまの貸し借りの全額を入れてあります。一部だけ返したときは、金額を直してください。":
     "Le montant total dû est prérempli. Si vous n'avez remboursé qu'une partie, corrigez-le.",
+  "やること（{n}）": "À faire ({n})",
+  "精算しませんか？": "Faire les comptes ?",
+  "精算を見る": "Voir les comptes",
+  "できること": "Ce que vous pouvez faire",
+  "買い物・外食・日用品など": "Courses, restos, produits du quotidien…",
+  "現金や送金アプリで返したとき": "Remboursé en espèces ou par appli",
+  "家賃・光熱費を毎月自動で": "Loyer et factures, chaque mois",
+  "誰が誰にいくら払うか決める": "Qui doit combien à qui",
+  "いっしょに暮らす人を招待する": "Inviter vos colocataires",
+  "招待コードやLINEで送ります。相手は登録してコードを入れるだけです。":
+    "Envoyez le code d'invitation. Il leur suffit de créer un compte et de le saisir.",
+  "立て替えを記録する": "Noter une avance",
+  "誰かが払ったら、金額と払った人を入れます。割り方は自動で均等です。":
+    "Quand quelqu'un paie, indiquez le montant et qui a payé. Le partage est égal par défaut.",
+  "たまったら精算する": "Faire les comptes de temps en temps",
+  "月末などに。誰が誰にいくら払えばよいかを、いちばん少ない回数で出します。":
+    "En fin de mois par exemple. L'appli calcule qui paie qui, en un minimum de virements.",
+  "はじめに": "Pour commencer",
+  "いっしょに暮らす人の立て替えを記録して、あとでまとめて精算するアプリです。":
+    "Notez les avances entre colocataires, puis faites les comptes en une fois.",
+  "{name}さんに払う": "Payer {name}",
+  "{name}さんから受け取る": "Recevoir de {name}",
+  "第{n}回の精算で決まった分です。払ったら押してください。": "Montant fixé à la clôture n°{n}. Appuyez une fois payé.",
+  "{name}さんが「払った」を押しました。届いたら押してください。": "{name} indique avoir payé. Appuyez une fois l'argent reçu.",
+  "第{n}回の精算で決まった分です。届いたら押してください。": "Montant fixé à la clôture n°{n}. Appuyez une fois reçu.",
+  "内訳": "Détail",
+  "精算前の記録はありません": "Aucune dépense à régler",
+  "あなたの貸し借りはありません": "Vous ne devez rien, et on ne vous doit rien",
+  "いま精算すると、あなたが払うのは": "Si l'on faisait les comptes maintenant, vous paieriez",
+  "いま精算すると、あなたが受け取るのは": "Si l'on faisait les comptes maintenant, vous recevriez",
+  "{name}さんへ": "à {name}",
+  "{name}さんから": "de {name}",
+  "まだ払わなくて大丈夫です。精算すると、誰が誰に払うかが決まります。":
+    "Rien à payer pour l'instant : les paiements sont fixés au moment des comptes.",
+  "全員の内訳を見る・精算する": "Voir le détail et faire les comptes",
+  "精算する前に払った分を記録する": "Noter un remboursement déjà fait",
+  "くわしく：一人ずつの内訳": "Détail par personne",
+  "立て替えた額から自分の分を引いた差が、受け取る（＋）か払う（−）額です。名前を押すとその人の記録が見られます。":
+    "Avancé moins sa part = ce que chacun reçoit (+) ou paie (−). Touchez un nom pour voir ses dépenses.",
 };

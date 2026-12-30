@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CircleCheck, History, Lock, Trash2, Undo2 } from "lucide-react";
+import { ChevronDown, ChevronRight, CircleCheck, History, Lock, Trash2, Undo2 } from "lucide-react";
 import { Money, PageHeader, SectionTitle } from "@/components/bits";
 import { BalanceTable, ExpenseRow, PairLine, TransferRow } from "@/components/rows";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,7 @@ import type { Expense } from "@/lib/types";
 import { dot, t } from "@/lib/i18n";
 import { tt } from "@/lib/phrase";
 export function SettlePage() {
-  const { data, me, person, call, offline } = useHouse();
+  const { data, me, call, offline } = useHouse();
   const toast = useToast();
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -46,10 +46,10 @@ export function SettlePage() {
       const gets = plan.some((tr) => tr.to === me);
       toast.success(
         pays
-          ? t("締めました。送金したら「送金した」を押してください")
+          ? t("精算しました。払ったら「払った」を押してください")
           : gets
-            ? t("締めました。お金を受け取ったら「受け取った」を押してください")
-            : t("締めました"),
+            ? t("精算しました。お金を受け取ったら「受け取った」を押してください")
+            : t("精算しました"),
       );
       setConfirm(false);
       navigate(`/closing/${id}`);
@@ -66,9 +66,9 @@ export function SettlePage() {
       {/* 初めての人向け：精算の流れ */}
       <ol className="mb-1 space-y-1.5 rounded-xl bg-white px-3.5 py-3 text-[12.5px] leading-[1.5] text-ink-soft shadow-[0_1px_2px_rgb(16_40_30/0.05)]">
         {[
-          [t("締める"), t("ここまでの記録で確定")],
-          [t("送金する"), t("払う人が「送金した」")],
-          [t("受け取る"), t("もらう人が「受け取った」")],
+          [t("精算する"), t("誰が誰にいくら払うか決まる")],
+          [t("払う"), t("払う人が「払った」を押す")],
+          [t("受け取る"), t("もらう人が「受け取った」を押す")],
         ].map(([head, sub], i) => (
           <li key={head} className="flex items-baseline gap-2">
             <span className="flex size-5 shrink-0 translate-y-[3px] items-center justify-center self-start rounded-full bg-brand-600 text-[12px] font-bold text-white">
@@ -83,7 +83,7 @@ export function SettlePage() {
       </ol>
       {pending.length > 0 && (
         <>
-          <SectionTitle>{t("送金待ち")}</SectionTitle>
+          <SectionTitle>{t("支払い待ち")}</SectionTitle>
           <div className="space-y-2">
             {pending.map((tr) => (
               <TransferRow key={tr.id} t={tr} />
@@ -91,41 +91,52 @@ export function SettlePage() {
           </div>
         </>
       )}
-      <SectionTitle>{tt("精算シミュレーション（未精算 {n}件）", { n: open.length })}</SectionTitle>
+      <SectionTitle>{tt("いま精算すると（まだ精算していない{n}件）", { n: open.length })}</SectionTitle>
       <Card className="px-5 pb-5 pt-3">
         {open.length === 0 ? (
           <EmptyState
             icon={<CircleCheck />}
-            title={t("未精算の記録はありません")}
+            title={t("まだ精算していない記録はありません")}
             description={t("立て替えを記録すると、ここに誰が誰にいくら払えばよいかが出ます。")}
           />
         ) : (
           <>
-            <BalanceTable rows={rows} />
-            <div className="mt-2 rounded-xl bg-canvas p-3.5">
-              <p className="mb-2 text-[12px] font-semibold text-ink-soft">
-                {plan.length === 0 ? tt("送金は不要です（全員の差額が0）") : t("必要な送金は{n}回だけ", { n: plan.length })}
-              </p>
+            {/* 答え（誰が誰にいくら）を先に。一人ずつの内訳は「くわしく」に畳む */}
+            <p className="pt-1 text-[13px] font-semibold text-ink-soft">
+              {plan.length === 0 ? tt("払う人はいません（全員の差額が0）") : t("支払いは{n}回だけ", { n: plan.length })}
+            </p>
+            <div className="mt-1 divide-y divide-line">
               {plan.map((tr) => (
-                <button
-                  key={`${tr.from}-${tr.to}`}
-                  onClick={() => navigate(`/new?mode=transfer&from=${tr.from}&to=${tr.to}&amount=${tr.amount}`)}
-                  className="flex w-full items-center gap-2 py-1.5 text-left"
-                  aria-label={t("{0}から{1}へ直接返したお金を記録", { 0: person(tr.from).display_name, 1: person(tr.to).display_name })}
-                >
+                <div key={`${tr.from}-${tr.to}`} className="flex items-center gap-2 py-2.5">
                   <PairLine from={tr.from} to={tr.to} amount={tr.amount} big />
-                </button>
+                </div>
               ))}
-              {plan.length > 0 && (
-                <p className="mt-1 text-[12px] leading-[1.6] text-muted">{tt("締めずに先に払ったときは、行をタップすると「直接返した」として記録できます。")}</p>
-              )}
             </div>
-            <Button size="lg" className="mt-4 w-full" onClick={() => setConfirm(true)} disabled={offline}>
-              <Lock /> {t("ここまでで締める")}
+            <Button size="lg" className="mt-3 w-full" onClick={() => setConfirm(true)} disabled={offline}>
+              <Lock /> {t("この内容で精算する")}
             </Button>
             <p className="mt-2 text-center text-[12px] leading-[1.6] text-muted">
-              {tt("締めると、この内容で確定して残高は0から再スタートします。送金が始まる前なら取り消せます。")}
+              {tt("精算すると、ここまでの記録が確定し、貸し借りは0から再スタートします。だれも払っていなければ取り消せます。")}
             </p>
+            {plan.length > 0 && (
+              <button
+                onClick={() => navigate("/new?mode=transfer")}
+                className="mx-auto mt-1 flex min-h-11 items-center gap-1 rounded-lg px-3 text-[12.5px] font-semibold text-brand-700"
+              >
+                {t("精算する前に払った分を記録する")}
+                <ChevronRight className="size-4" />
+              </button>
+            )}
+            <details className="group mt-2 rounded-xl bg-canvas">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 px-3.5 text-[13px] font-semibold text-ink-soft [&::-webkit-details-marker]:hidden">
+                {t("くわしく：一人ずつの内訳")}
+                <ChevronDown className="ml-auto size-4 text-muted transition group-open:rotate-180" />
+              </summary>
+              <div className="px-3.5 pb-2">
+                <p className="text-[12px] leading-[1.6] text-muted">{tt("立て替えた額から自分の分を引いた差が、受け取る（＋）か払う（−）額です。名前を押すとその人の記録が見られます。")}</p>
+                <BalanceTable rows={rows} />
+              </div>
+            </details>
           </>
         )}
       </Card>
@@ -162,7 +173,7 @@ export function SettlePage() {
                 </div>
                 <div className="shrink-0 text-right">
                   <Money value={c.total} currency={c.currency} className="block text-[14px] font-bold text-ink" />
-                  {left ? <Badge tone="warn">{t("送金待ち {n}", { n: left })}</Badge> : <Badge tone="brand">{t("完了")}</Badge>}
+                  {left ? <Badge tone="warn">{t("支払い待ち {n}", { n: left })}</Badge> : <Badge tone="brand">{t("完了")}</Badge>}
                 </div>
               </button>
             );
@@ -173,10 +184,10 @@ export function SettlePage() {
       <Dialog
         open={confirm}
         onClose={() => setConfirm(false)}
-        title={t("ここまでで締めますか？")}
+        title={t("この内容で精算しますか？")}
         // 文節で折り返し、差し込んだ日付・金額は途中で切らない
         description={tt(
-          "{from}〜{to}の{n}件（{sum}）を精算済みにします。締めた記録は変更できなくなり、履歴に残ります。送金は{count}回です。",
+          "{from}〜{to}の{n}件（{sum}）を精算済みにします。精算した記録は変更できなくなり、履歴に残ります。支払いは{count}回です。",
           {
             from: dates.length ? formatDate(dates[0]) : "",
             to: dates.length ? formatDate(dates[dates.length - 1]) : "",
@@ -192,7 +203,7 @@ export function SettlePage() {
               {t("やめる")}
             </Button>
             <Button onClick={close} loading={busy}>
-              {t("締める")}
+              {t("精算する")}
             </Button>
           </>
         }
@@ -230,11 +241,11 @@ function DeletionLogList() {
                 <Undo2 className="size-4" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-[13.5px] font-semibold leading-[1.5] text-ink">{t("第{n}回の締めを取り消し", { n: r.seq })}</p>
+                <p className="text-[13.5px] font-semibold leading-[1.5] text-ink">{t("第{n}回の精算を取り消し", { n: r.seq })}</p>
                 <p className="mt-0.5 text-[12px] leading-[1.6] text-muted">
                   {tt("{name}が{time}に取り消し", { name: who(r.reopened_by), time: formatDateTime(r.reopened_at) })}
                   {dot()}
-                  {t("{n}件は未精算に戻りました", { n: r.expense_count })}
+                  {t("{n}件は精算前に戻りました", { n: r.expense_count })}
                 </p>
               </div>
               <Money value={r.total} currency={r.currency} className="shrink-0 text-[14px] font-bold text-muted" />
@@ -317,7 +328,7 @@ export function ClosingPage({ id }: { id: string }) {
       <PageHeader title={t("第{0}回の精算", { 0: closing.seq })} back="/settle" />
       <Card className="p-5">
         <p className="text-[12px] text-muted">
-          {tt("{time}に{name}が締めました", { time: formatDateTime(closing.closed_at), name: person(closing.closed_by).display_name })}
+          {tt("{time}に{name}が精算しました", { time: formatDateTime(closing.closed_at), name: person(closing.closed_by).display_name })}
         </p>
         <div className="mt-1 flex items-baseline justify-between">
           <p className="text-[13px] text-ink-soft">
@@ -331,9 +342,9 @@ export function ClosingPage({ id }: { id: string }) {
           <BalanceTable rows={rows} linkable={false} currency={closing.currency} />
         </div>
       </Card>
-      <SectionTitle>{t("送金")}</SectionTitle>
+      <SectionTitle>{t("支払い")}</SectionTitle>
       {ts.length === 0 ? (
-        <p className="px-1 text-[13px] text-muted">{t("送金は不要でした。")}</p>
+        <p className="px-1 text-[13px] text-muted">{t("払う人はいませんでした。")}</p>
       ) : (
         <div className="space-y-2">
           {ts.map((tr) => (
@@ -343,14 +354,14 @@ export function ClosingPage({ id }: { id: string }) {
       )}
       {canReopen && (
         <Button variant="outline" className="mt-4 w-full" disabled={offline} onClick={() => setConfirmReopen(true)}>
-          <Undo2 /> {t("この締めを取り消す")}
+          <Undo2 /> {t("この精算を取り消す")}
         </Button>
       )}
       <Dialog
         open={confirmReopen}
         onClose={() => setConfirmReopen(false)}
-        title={t("この締めを取り消しますか？")}
-        description={tt("含まれる記録は未精算に戻り、送金の予定も消えます。記録そのものは消えません。")}
+        title={t("この精算を取り消しますか？")}
+        description={tt("含まれる記録は精算前に戻り、支払いの予定も消えます。記録そのものは消えません。")}
         footer={
           <>
             <Button variant="ghost" onClick={() => setConfirmReopen(false)}>
@@ -363,7 +374,7 @@ export function ClosingPage({ id }: { id: string }) {
                 setReopening(true);
                 try {
                   await call("reopen_closing", { p_closing: id });
-                  toast.success(t("締めを取り消しました。記録は未精算に戻りました"));
+                  toast.success(t("精算を取り消しました。記録は精算前に戻りました"));
                   navigate("/settle", { replace: true });
                 } catch (err) {
                   toast.error(toMessage(err));

@@ -258,7 +258,7 @@ export function SettingsPage() {
           label={t("通貨")}
           hint={
             currencyBlocked
-              ? t("未精算の記録（{open}件）や受け取り待ちの送金（{pending}件）があるあいだは変えられません。精算を済ませてから変えてください。", {
+              ? t("まだ精算していない記録（{open}件）や受け取り待ちの支払い（{pending}件）があるあいだは変えられません。精算を済ませてから変えてください。", {
                   open: openCount,
                   pending: pendingCount,
                 })
@@ -460,7 +460,7 @@ export function SettingsPage() {
         open={!!removing}
         onClose={() => setRemoving(null)}
         title={removing === me ? t("このグループから抜けますか？") : t("{0}をグループから外しますか？", { 0: target?.display_name })}
-        description={t("未精算の支出や、受け取り確認が済んでいない送金が残っていると外せません。過去の精算の記録は残ります。")}
+        description={t("まだ精算していない支出や、受け取りが済んでいない支払いが残っていると外せません。過去の精算の記録は残ります。")}
         footer={
           <>
             <Button variant="outline" onClick={() => setRemoving(null)}>
