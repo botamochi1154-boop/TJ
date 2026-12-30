@@ -209,12 +209,12 @@ export function CategoryPicker({ value, onChange }: { value: Category; onChange:
             onClick={() => onChange(k)}
             aria-pressed={value === k}
             className={cn(
-              "flex h-11 items-center gap-2 rounded-xl border px-2.5 text-[13px] font-semibold transition",
+              "flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-[12px] font-semibold transition",
               value === k ? "border-brand-500 bg-brand-50 text-brand-800 ring-2 ring-brand-500/15" : "border-line bg-white text-ink-soft",
             )}
           >
-            <CategoryBadge category={k} size={24} />
-            {CATEGORIES[k].label}
+            <CategoryBadge category={k} size={26} />
+            <span className="whitespace-nowrap">{CATEGORIES[k].label}</span>
           </button>
         ))}
       </div>

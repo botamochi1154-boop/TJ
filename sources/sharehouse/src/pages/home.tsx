@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { ArrowLeftRight, ArrowRight, ChevronRight, Lock, PiggyBank, Plus, ReceiptText, Repeat } from "lucide-react";
-import { Money, PersonAvatar, ProgressBar, SectionTitle } from "@/components/bits";
-import { BalanceTable, ExpenseRow, TransferRow } from "@/components/rows";
+import { ArrowLeftRight, ChevronRight, Lock, PiggyBank, Plus, ReceiptText, Repeat } from "lucide-react";
+import { Money, ProgressBar, SectionTitle } from "@/components/bits";
+import { BalanceTable, ExpenseRow, PairLine, TransferRow } from "@/components/rows";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Alert, EmptyState } from "@/components/ui/misc";
@@ -15,7 +15,7 @@ import { useHouse } from "@/lib/store";
 import { PendingInputCard } from "@/pages/recurring";
 
 export function HomePage() {
-  const { data, person } = useHouse();
+  const { data } = useHouse();
   const open = data.expenses.filter((e) => !e.closing_id);
   const rows = openBalances(data.expenses, data.members);
   const plan = planTransfers(rows);
@@ -105,12 +105,7 @@ export function HomePage() {
             </p>
             {plan.map((t) => (
               <div key={`${t.from}-${t.to}`} className="flex items-center gap-2 py-1 text-[13px]">
-                <PersonAvatar p={person(t.from)} size={22} />
-                <span className="font-semibold text-ink">{person(t.from).display_name}</span>
-                <ArrowRight className="size-3.5 text-muted" />
-                <PersonAvatar p={person(t.to)} size={22} />
-                <span className="flex-1 truncate font-semibold text-ink">{person(t.to).display_name}</span>
-                <Money value={t.amount} className="font-bold text-ink" />
+                <PairLine from={t.from} to={t.to} amount={t.amount} size={22} />
               </div>
             ))}
           </button>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, CircleCheck, History, Lock } from "lucide-react";
-import { Money, PageHeader, PersonAvatar, SectionTitle } from "@/components/bits";
-import { BalanceTable, ExpenseRow, TransferRow } from "@/components/rows";
+import { CircleCheck, History, Lock } from "lucide-react";
+import { Money, PageHeader, SectionTitle } from "@/components/bits";
+import { BalanceTable, ExpenseRow, PairLine, TransferRow } from "@/components/rows";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
@@ -79,12 +79,7 @@ export function SettlePage() {
                   className="flex w-full items-center gap-2 py-1.5 text-left"
                   aria-label={`${person(t.from).display_name}から${person(t.to).display_name}への返金を記録`}
                 >
-                  <PersonAvatar p={person(t.from)} size={26} />
-                  <span className="text-[14px] font-semibold text-ink">{person(t.from).display_name}</span>
-                  <ArrowRight className="size-4 text-muted" />
-                  <PersonAvatar p={person(t.to)} size={26} />
-                  <span className="flex-1 truncate text-[14px] font-semibold text-ink">{person(t.to).display_name}へ</span>
-                  <Money value={t.amount} className="text-[16px] font-extrabold text-ink" />
+                  <PairLine from={t.from} to={t.to} amount={t.amount} big />
                 </button>
               ))}
               {plan.length > 0 && <p className="mt-1 text-[11px] text-muted">締めずに先に払ったときは、行をタップすると返金として記録できます。</p>}

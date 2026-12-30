@@ -134,7 +134,7 @@ export function SplitEditor({
       </Card>
 
       <Card className="p-5">
-        <div className="mb-2 flex items-center justify-between">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <p className="text-[13px] font-semibold text-ink-soft">
             割り勘の対象 <span className="font-normal text-muted">（{users.length}/{memberIds.length}人）</span>
           </p>
@@ -153,20 +153,22 @@ export function SplitEditor({
             const on = targets.has(u);
             const share = on ? shareOf(u) : undefined;
             return (
-              <div key={u} className={cn("flex items-center gap-3 rounded-xl border px-3 py-2.5", on ? "border-brand-200 bg-white" : "border-line bg-canvas/60")}>
-                <button type="button" onClick={() => toggle(u)} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-pressed={on}>
+              <div key={u} className={cn("flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border px-3 py-2.5", on ? "border-brand-200 bg-white" : "border-line bg-canvas/60")}>
+                <button type="button" onClick={() => toggle(u)} className="flex min-w-[9.5rem] flex-1 items-center gap-3 text-left" aria-pressed={on}>
                   <span className={cn("flex size-6 shrink-0 items-center justify-center rounded-md border-2", on ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white")}>
                     {on && <Check className="size-4" strokeWidth={3} />}
                   </span>
                   <PersonAvatar p={p} size={28} />
                   <span className={cn("truncate text-[14px] font-semibold", on ? "text-ink" : "text-muted")}>{p.display_name}</span>
                 </button>
-                {on && method === "exact" && (
+                {on && (
+                <div className="ml-auto flex shrink-0 items-center gap-3">
+                {method === "exact" && (
                   <div className="w-32">
                     <YenInput value={exact[u] ?? ""} onChange={(v) => setExact((x) => ({ ...x, [u]: v }))} ariaLabel={`${p.display_name}の金額`} />
                   </div>
                 )}
-                {on && method === "ratio" && (
+                {method === "ratio" && (
                   <input
                     inputMode="numeric"
                     value={ratio[u] ?? ""}
@@ -175,7 +177,9 @@ export function SplitEditor({
                     className="h-11 w-16 rounded-xl border border-line bg-white text-center text-[15px] font-semibold num focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/10"
                   />
                 )}
-                {on && <Money value={share ?? 0} className={cn("w-20 text-right text-[14px] font-bold", share === undefined && "text-muted")} />}
+                <Money value={share ?? 0} className={cn("w-20 text-right text-[14px] font-bold", share === undefined && "text-muted")} />
+                </div>
+                )}
               </div>
             );
           })}

@@ -117,7 +117,7 @@ export function SettingsPage() {
       <Card className="p-5">
         <p className="text-[12px] text-muted">{full ? `満員です（${MAX_MEMBERS}人まで）。` : `いま${data.members.length}人（${MAX_MEMBERS}人まで）。このコードかリンクを送ってください。`}</p>
         <p className="my-3 text-center text-[28px] font-extrabold tracking-[0.25em] text-ink num">{data.house.invite_code}</p>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
           <Button variant="outline" onClick={copyLink}>
             {copied ? <Check /> : <Copy />} {copied ? "コピーしました" : "リンクをコピー"}
           </Button>

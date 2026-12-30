@@ -235,7 +235,7 @@ function RecurringForm({
             <YenInput large value={amountText} onChange={setAmountText} invalid={!!amountText && !amount} ariaLabel="毎月の金額" />
           )}
         </div>
-        <div className="grid grid-cols-2 gap-3 [&>*]:min-w-0">
+        <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 [&>*]:min-w-0">
           <Field label="支払日" htmlFor="rday">
             <Select id="rday" value={day} onChange={(e) => setDay(Number(e.target.value))}>
               {Array.from({ length: 30 }, (_, i) => i + 1).map((d) => (

@@ -62,9 +62,29 @@ export function ExpenseRow({ e, showDate }: { e: Expense; showDate?: boolean }) 
   );
 }
 
+/** 「Aさん → Bさん  ¥1,000」。アイコンを並べ、名前はその下に1行で出す（狭い画面でも名前が潰れない） */
+export function PairLine({ from, to, amount, size = 26, big }: { from: string; to: string; amount: number; size?: number; big?: boolean }) {
+  const { person } = useHouse();
+  return (
+    <>
+      <span className="flex min-w-0 flex-1 flex-col gap-1 text-left">
+        <span className="flex items-center gap-1.5">
+          <PersonAvatar p={person(from)} size={size} />
+          <ArrowRight className="size-3.5 shrink-0 text-muted" />
+          <PersonAvatar p={person(to)} size={size} />
+        </span>
+        <span className={cn("truncate font-semibold text-ink-soft", big ? "text-[13px]" : "text-[12px]")}>
+          {person(from).display_name} → {person(to).display_name}
+        </span>
+      </span>
+      <Money value={amount} className={cn("shrink-0 font-extrabold text-ink", big ? "text-[17px]" : "text-[15px]")} />
+    </>
+  );
+}
+
 /** 送金1件。上の行をタップするとその精算回へ。払う人は「送金した」、受け取る人は「受け取った」を押す */
 export function TransferRow({ t, linkToClosing = true }: { t: Transfer; linkToClosing?: boolean }) {
-  const { person, me, call, offline, data } = useHouse();
+  const { me, call, offline, data } = useHouse();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const act = async (action: string, msg: string) => {
@@ -80,16 +100,7 @@ export function TransferRow({ t, linkToClosing = true }: { t: Transfer; linkToCl
   };
   const status = t.received_at ? "done" : t.sent_at ? "sent" : "todo";
   const seq = data.closings.find((c) => c.id === t.closing_id)?.seq;
-  const head = (
-    <>
-      <PersonAvatar p={person(t.from_user)} size={30} />
-      <span className="max-w-[5.5rem] truncate text-[13px] font-semibold text-ink">{person(t.from_user).display_name}</span>
-      <ArrowRight className="size-4 shrink-0 text-muted" />
-      <PersonAvatar p={person(t.to_user)} size={30} />
-      <span className="min-w-0 flex-1 truncate text-left text-[13px] font-semibold text-ink">{person(t.to_user).display_name}</span>
-      <Money value={t.amount} className="text-[17px] font-extrabold text-ink" />
-    </>
-  );
+  const head = <PairLine from={t.from_user} to={t.to_user} amount={t.amount} size={30} big />;
   return (
     <div className={cn("rounded-2xl border p-3.5", status === "done" ? "border-line bg-canvas/50" : "border-line bg-white")}>
       {linkToClosing ? (
