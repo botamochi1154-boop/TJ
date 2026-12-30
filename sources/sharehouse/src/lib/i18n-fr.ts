@@ -156,8 +156,6 @@ export const fr: Record<string, string> = {
   "表示名は1〜30文字で入力してください。": "Le nom affiché doit faire entre 1 et 30 caractères.",
   "表示名は1〜30文字で入力してください": "Le nom affiché doit faire entre 1 et 30 caractères",
   "登録が混み合っています。少し時間をおいてからお試しください。": "Trop d'inscriptions en ce moment. Réessayez dans un instant.",
-  "再設定コードが違うか、期限（30分）が切れています。グループのメンバーに出し直してもらってください。":
-    "Code incorrect ou expiré (30 min). Demandez un nouveau code à un membre du groupe.",
   "自分のコードは出せません。グループのほかのメンバーに出してもらってください。":
     "Vous ne pouvez pas créer votre propre code. Demandez-le à un autre membre.",
   "返金の記録は編集できません。消してから記録し直してください。": "Un remboursement ne se modifie pas. Supprimez-le puis saisissez-le à nouveau.",
@@ -493,4 +491,6 @@ export const fr: Record<string, string> = {
   "{date}・{name}が立替": "{date} · avancé par {name}",
   "たたむ": "Réduire",
   "すべて見る（{n}件）": "Tout voir ({n})",
+  "コードが違うか、使えなくなっています。再設定コード（6桁）は30分で切れ、復旧コード（12桁）は1回使うと無効になります。":
+    "Code incorrect ou plus valable. Un code de réinitialisation (6 chiffres) expire après 30 min ; un code de secours (12 chiffres) ne sert qu'une fois.",
 };
