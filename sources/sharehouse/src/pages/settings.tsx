@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Check, Copy, LogOut, MessageCircle, RefreshCw, UserMinus } from "lucide-react";
+import { Check, Copy, KeyRound, LogOut, MessageCircle, RefreshCw, UserMinus } from "lucide-react";
 import { PageHeader, PersonAvatar, SectionTitle } from "@/components/bits";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -23,6 +23,21 @@ export function SettingsPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [resetFor, setResetFor] = useState<{ name: string; code: string } | null>(null);
+  const [newPassword, setNewPassword] = useState("");
+
+  async function issueCode(userId: string) {
+    setBusy(`code-${userId}`);
+    try {
+      const { data: code, error } = await supabase.rpc("issue_reset_code", { p_user: userId });
+      if (error) throw error;
+      setResetFor({ name: person(userId).display_name, code: String(code) });
+    } catch (err) {
+      toast.error(toMessage(err));
+    } finally {
+      setBusy(null);
+    }
+  }
   const isOwner = data.members.some((m) => m.user_id === me && m.role === "owner");
   const link = `${APP_URL}#/join/${data.house.invite_code}`;
   const full = data.members.length >= MAX_MEMBERS;
@@ -112,11 +127,18 @@ export function SettingsPage() {
                 </p>
                 {m.role === "owner" && <Badge tone="brand">作成者</Badge>}
               </div>
-              {canRemove && (
-                <Button size="sm" variant="danger-ghost" onClick={() => setRemoving(m.user_id)} disabled={offline}>
-                  <UserMinus /> {m.user_id === me ? "退去" : "外す"}
-                </Button>
-              )}
+              <div className="flex shrink-0 flex-col items-end gap-0.5">
+                {m.user_id !== me && (
+                  <Button size="sm" variant="ghost" onClick={() => issueCode(m.user_id)} loading={busy === `code-${m.user_id}`} disabled={offline}>
+                    <KeyRound /> 再設定コード
+                  </Button>
+                )}
+                {canRemove && (
+                  <Button size="sm" variant="danger-ghost" onClick={() => setRemoving(m.user_id)} disabled={offline}>
+                    <UserMinus /> {m.user_id === me ? "退去" : "外す"}
+                  </Button>
+                )}
+              </div>
             </div>
           );
         })}
@@ -168,6 +190,41 @@ export function SettingsPage() {
         </form>
       </Card>
 
+      <SectionTitle>パスワード</SectionTitle>
+      <Card className="p-5">
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (newPassword.length < 8) return toast.error("パスワードは8文字以上にしてください");
+            run(
+              "password",
+              async () => {
+                const { error } = await supabase.auth.updateUser({ password: newPassword });
+                if (error) throw error;
+                setNewPassword("");
+              },
+              "パスワードを変えました",
+            );
+          }}
+        >
+          <Input
+            type="password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            autoComplete="new-password"
+            placeholder="新しいパスワード（8文字以上）"
+            aria-label="新しいパスワード"
+          />
+          <Button type="submit" variant="secondary" loading={busy === "password"} disabled={offline}>
+            変更
+          </Button>
+        </form>
+        <p className="mt-2 text-[11px] leading-relaxed text-muted">
+          忘れたときは、家のほかのメンバーに「再設定コード」を出してもらい、ログイン画面の「パスワードを忘れたとき」から決め直せます。
+        </p>
+      </Card>
+
       <div className="mt-6 flex flex-col items-center gap-2">
         <Button variant="danger-ghost" onClick={() => supabase.auth.signOut()}>
           <LogOut /> ログアウト
@@ -176,6 +233,16 @@ export function SettingsPage() {
           データは家のメンバー3人だけが見られます（データベースの行単位のアクセス制御で保護）。
         </p>
       </div>
+
+      <Dialog
+        open={!!resetFor}
+        onClose={() => setResetFor(null)}
+        title={`${resetFor?.name}の再設定コード`}
+        description="本人に伝えてください。ログイン画面の「パスワードを忘れたとき」で、このコードと新しいパスワードを入れます。30分有効で、1回使うと無効になります。"
+        footer={<Button onClick={() => setResetFor(null)}>閉じる</Button>}
+      >
+        <p className="rounded-2xl bg-canvas py-4 text-center text-[34px] font-extrabold tracking-[0.3em] text-ink num">{resetFor?.code}</p>
+      </Dialog>
 
       <Dialog
         open={!!removing}

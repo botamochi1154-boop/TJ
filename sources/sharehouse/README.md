@@ -25,12 +25,14 @@ npm run build     # 型チェック → public/sharehouse に出力
 cd ../.. && node build.mjs
 ```
 
-## 最初の1回だけ（Supabase の画面）
+## アカウント（メールは使わない）
 
-プロジェクト sharehouse の Authentication で：
-- Sign In / Providers → Email → **Confirm email をオフ**（登録してすぐ使えるように）
-- URL Configuration → Site URL を `https://tj.botamochi-1154.workers.dev/sharehouse/`、
-  Redirect URLs に `https://tj.botamochi-1154.workers.dev/sharehouse/**` を追加（パスワード再設定のメール用）
+Supabase の標準メールはプロジェクトのチームメンバーにしか届かないので、確認メールや再設定メールには頼らない。
+管理画面での設定は不要。
+
+- 登録：Edge Function `account`（`supabase/functions/account/index.ts`、適用済み）が、公式の管理APIで確認済みのアカウントを作り、そのままログインする
+- パスワードを忘れたとき：家のほかのメンバーが「設定 → メンバー → 再設定コード」で6桁のコード（30分・1回限り・5回間違えると無効）を出し、本人がログイン画面の「パスワードを忘れたとき」で決め直す
+- 登録の連打よけ：1時間に20人まで
 
 ## 元に戻す
 

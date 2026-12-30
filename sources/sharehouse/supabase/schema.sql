@@ -490,3 +490,70 @@ grant execute on function private.my_house() to authenticated;
 -- ---------- リアルタイム（他の人の入力をすぐ反映） ----------
 alter publication supabase_realtime add table public.expenses, public.budgets, public.closings,
   public.closing_transfers, public.house_members, public.houses;
+
+-- =====================================================================
+-- 追加（2026-12-30）：メールを使わないアカウント運用
+-- Supabase の標準メールはプロジェクトのチームメンバーにしか届かないため、確認メール・再設定メールに頼らない。
+-- 登録は Edge Function「account」（supabase/functions/account）が公式の管理APIで確認済みとして作る。
+-- パスワードを忘れたら、同じ家のメンバーが6桁のコードを発行し、本人がそれで決め直す。
+-- =====================================================================
+create table private.reset_codes (
+  user_id    uuid primary key references auth.users (id) on delete cascade,
+  code_hash  text not null,
+  issued_by  uuid not null references public.profiles (id) on delete cascade,
+  expires_at timestamptz not null,
+  attempts   int not null default 0
+);
+
+create function public.issue_reset_code(p_user uuid) returns text
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_uid uuid := (select auth.uid());
+  v_house uuid;
+  b bytea := extensions.gen_random_bytes(4);
+  v_code text;
+begin
+  if v_uid is null then perform private.err('NOT_AUTHENTICATED'); end if;
+  if p_user = v_uid then perform private.err('SELF_RESET'); end if;
+  select house_id into v_house from public.house_members where user_id = v_uid;
+  if v_house is null or not exists (select 1 from public.house_members where house_id = v_house and user_id = p_user) then
+    perform private.err('NOT_MEMBER');
+  end if;
+  v_code := lpad(((((get_byte(b, 0)::bigint << 24) | (get_byte(b, 1) << 16) | (get_byte(b, 2) << 8) | get_byte(b, 3)) % 1000000))::text, 6, '0');
+  insert into private.reset_codes (user_id, code_hash, issued_by, expires_at, attempts)
+  values (p_user, extensions.crypt(v_code, extensions.gen_salt('bf', 8)), v_uid, now() + interval '30 minutes', 0)
+  on conflict (user_id) do update set code_hash = excluded.code_hash, issued_by = excluded.issued_by,
+    expires_at = excluded.expires_at, attempts = 0;
+  return v_code;
+end $$;
+
+create function public.consume_reset_code(p_email text, p_code text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare v_user uuid; r private.reset_codes;
+begin
+  select id into v_user from auth.users where lower(email) = lower(btrim(coalesce(p_email, ''))) limit 1;
+  if v_user is null then return null; end if;
+  select * into r from private.reset_codes where user_id = v_user for update;
+  if r.user_id is null then return null; end if;
+  if r.expires_at < now() or r.attempts >= 5 then
+    delete from private.reset_codes where user_id = v_user;
+    return null;
+  end if;
+  if extensions.crypt(coalesce(p_code, ''), r.code_hash) <> r.code_hash then
+    update private.reset_codes set attempts = attempts + 1 where user_id = v_user;
+    return null;
+  end if;
+  delete from private.reset_codes where user_id = v_user;
+  return v_user;
+end $$;
+
+create function public.signup_allowed() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select count(*) < 20 from auth.users where created_at > now() - interval '1 hour'
+$$;
+
+revoke all on function public.issue_reset_code(uuid), public.consume_reset_code(text, text), public.signup_allowed()
+  from public, anon, authenticated;
+grant execute on function public.issue_reset_code(uuid) to authenticated;
+grant execute on function public.consume_reset_code(text, text), public.signup_allowed() to service_role;
+revoke all on table private.reset_codes from public, anon, authenticated;
