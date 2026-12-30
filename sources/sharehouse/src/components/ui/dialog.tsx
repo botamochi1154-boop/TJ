@@ -1,10 +1,13 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
-import { cn } from "@/lib/utils";
-
 import { t } from "@/lib/i18n";
 import { ph } from "@/lib/phrase";
-/** 下からせり上がるボトムシート（スマホ）／中央モーダル（PC） */
+import { cn } from "@/lib/utils";
+
+/**
+ * 下からせり上がるボトムシート（スマホ）／中央モーダル（PC）。
+ * dismissible=false なら、背景のタップ・Esc・× では閉じない（二度と見られない内容を見せるとき用）。
+ */
 export function Dialog({
   open,
   onClose,
@@ -13,6 +16,7 @@ export function Dialog({
   children,
   footer,
   className,
+  dismissible = true,
 }: {
   open: boolean;
   onClose: () => void;
@@ -21,12 +25,13 @@ export function Dialog({
   children?: ReactNode;
   footer?: ReactNode;
   className?: string;
+  dismissible?: boolean;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && dismissible && onClose();
     document.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -35,12 +40,17 @@ export function Dialog({
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
     };
-  }, [open, onClose]);
+  }, [open, onClose, dismissible]);
 
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="presentation">
-      <button aria-label={t("閉じる")} className="absolute inset-0 bg-[#0d1a14]/40 backdrop-blur-[2px] animate-in-fade" onClick={onClose} />
+      <button
+        aria-label={t("閉じる")}
+        tabIndex={dismissible ? 0 : -1}
+        className="absolute inset-0 bg-[#0d1a14]/40 backdrop-blur-[2px] animate-in-fade"
+        onClick={() => dismissible && onClose()}
+      />
       <div
         ref={panelRef}
         tabIndex={-1}
@@ -57,9 +67,11 @@ export function Dialog({
             <h2 className="text-[17px] font-bold text-ink">{title}</h2>
             {description && <p className="mt-1.5 text-[13.5px] leading-[1.75] text-muted">{ph(description)}</p>}
           </div>
-          <button onClick={onClose} className="-m-1 rounded-lg p-1 text-muted hover:bg-canvas" aria-label={t("閉じる")}>
-            <X className="size-5" />
-          </button>
+          {dismissible && (
+            <button onClick={onClose} className="-m-2 rounded-lg p-2 text-muted hover:bg-canvas" aria-label={t("閉じる")}>
+              <X className="size-5" />
+            </button>
+          )}
         </div>
         {children && <div className="mt-4">{children}</div>}
         {footer && <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">{footer}</div>}

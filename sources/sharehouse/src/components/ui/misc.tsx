@@ -16,7 +16,7 @@ export function Badge({
     info: "bg-[#EAF1FB] text-[#2563AB]",
   };
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold", tones[tone], className)} {...props} />
+    <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-semibold", tones[tone], className)} {...props} />
   );
 }
 
@@ -69,7 +69,7 @@ export function AvatarStack({ people, max = 5, size = 28 }: { people: { name: st
       ))}
       {rest > 0 && (
         <span
-          className="inline-flex items-center justify-center rounded-full bg-canvas text-[11px] font-bold text-ink-soft ring-2 ring-white"
+          className="inline-flex items-center justify-center rounded-full bg-canvas text-[12px] font-bold text-ink-soft ring-2 ring-white"
           style={{ width: size, height: size }}
         >
           +{rest}

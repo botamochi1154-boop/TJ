@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { ChevronLeft, DoorOpen, House, LogOut } from "lucide-react";
 import { ModeSwitch, Logo, Segmented } from "@/components/bits";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/form";
 import { Alert } from "@/components/ui/misc";
@@ -10,7 +11,7 @@ import { navigate } from "@/lib/router";
 import { supabase } from "@/lib/supabase";
 import { useStore } from "@/lib/store";
 
-import { getLang, t, type Currency } from "@/lib/i18n";
+import { t, useLang, type Currency } from "@/lib/i18n";
 import { tt } from "@/lib/phrase";
 /**
  * グループを作る・招待コードで参加する画面。
@@ -18,8 +19,12 @@ import { tt } from "@/lib/phrase";
  */
 export function OnboardingPage({ inviteCode, adding, mode }: { inviteCode?: string; adding?: boolean; mode?: "create" | "join" }) {
   const { call, profile } = useStore();
+  const toast = useToast();
   const [houseName, setHouseName] = useState("");
-  const [currency, setCurrencyChoice] = useState<Currency>(getLang() === "fr" ? "EUR" : "JPY");
+  const lang = useLang();
+  const [picked, setCurrencyChoice] = useState<Currency | null>(null);
+  // 自分で選ぶまでは、表示の言語に合わせる（フランス語に切り替えたらユーロ）
+  const currency: Currency = picked ?? (lang === "fr" ? "EUR" : "JPY");
   const [code, setCode] = useState(inviteCode ?? "");
   const [preview, setPreview] = useState<{ house_name: string; member_count: number; is_full: boolean } | null>(null);
   const [busy, setBusy] = useState<"create" | "join" | null>(null);
@@ -44,7 +49,9 @@ export function OnboardingPage({ inviteCode, adding, mode }: { inviteCode?: stri
     setBusy("create");
     try {
       await call("create_house", { p_name: houseName, p_currency: currency });
-      navigate("/settings", { replace: true });
+      // ホームへ（いちばん上に「メンバーを招待しましょう」が出る）
+      toast.success(t("「{name}」を作りました。次はメンバーを招待しましょう", { name: houseName.trim() }));
+      navigate("/", { replace: true });
     } catch (err) {
       setError(toMessage(err));
     } finally {
@@ -128,7 +135,7 @@ export function OnboardingPage({ inviteCode, adding, mode }: { inviteCode?: stri
             ]}
           />
         </Field>
-        <Button type="submit" variant="secondary" className="w-full" loading={busy === "create"}>
+        <Button type="submit" className="w-full" loading={busy === "create"} disabled={!houseName.trim()}>
           {t("グループを作る")}
         </Button>
       </form>

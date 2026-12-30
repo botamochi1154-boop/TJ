@@ -11,7 +11,10 @@ const messages = (): Record<string, string> => ({
   "INVALID_CODE": t("招待コードが見つかりません。もう一度確かめてください。"),
   "HOUSE_FULL": t("このグループは満員です（20人まで）。"),
   "HAS_OPEN_ITEMS": t("未精算の支出か、受け取り確認が済んでいない送金があります。精算を終えてからにしてください。"),
-  "INVALID_AMOUNT": t("金額は{min}〜{max}で入力してください。", { min: formatMoney(1, { exact: true }), max: formatMoney(MAX_AMOUNT, { exact: true }) }),
+  "INVALID_AMOUNT": t("金額は{min}〜{max}で入力してください。", {
+    min: formatMoney(1, { exact: true }),
+    max: formatMoney(MAX_AMOUNT, { exact: true }),
+  }),
   "INVALID_DATE": t("日付を確かめてください。"),
   "MEMO_TOO_LONG": t("メモは200文字までです。"),
   "PAYER_NOT_MEMBER": t("立て替えた人を選び直してください。"),
@@ -36,7 +39,7 @@ const messages = (): Record<string, string> => ({
   "TOO_MANY_SIGNUPS": t("登録が混み合っています。少し時間をおいてからお試しください。"),
   "INVALID_RESET_CODE": t("コードが違うか、使えなくなっています。再設定コード（6桁）は30分で切れ、復旧コード（12桁）は1回使うと無効になります。"),
   "SELF_RESET": t("自分のコードは出せません。グループのほかのメンバーに出してもらってください。"),
-  "IS_TRANSFER": t("返金の記録は編集できません。消してから記録し直してください。"),
+  "IS_TRANSFER": t("「直接返した」記録は編集できません。消してから記録し直してください。"),
   "SAME_PERSON": t("払った人と受け取った人を別にしてください。"),
   "INVALID_PLAN": t("送金の計算が合いませんでした。開き直してから、もう一度締めてください。"),
   "SERVER_ERROR": t("うまくいきませんでした。少し時間をおいてからお試しください。"),
@@ -48,6 +51,10 @@ const messages = (): Record<string, string> => ({
   "HAS_OPEN_EXPENSES": t("未精算の記録があるので、通貨を変えられません。先に締めて精算してください。"),
   "HAS_PENDING_TRANSFERS": t("受け取り確認が済んでいない送金があるので、通貨を変えられません。"),
   "NEEDS_REENTRY": t("通貨を変えたので、金額を新しい通貨で入れ直してください。"),
+  "NOT_LATEST_CLOSING": t("取り消せるのは、いちばん新しい締めだけです。"),
+  "TRANSFERS_STARTED": t("送金が始まっているので取り消せません。「送金した」を取り消してからにしてください。"),
+  "CURRENCY_CHANGED": t("締めたあとに通貨を変えたので、この締めは取り消せません。"),
+  "HAS_OPEN_EXPENSES_AFTER": t("締めたあとに記録した未精算の分があるので、取り消せません。"),
 });
 
 export function toMessage(err: unknown): string {

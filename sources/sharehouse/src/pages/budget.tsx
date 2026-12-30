@@ -63,7 +63,7 @@ export function BudgetPage() {
         <div className="text-center">
           <p className="text-[15px] font-bold text-ink">{monthLabel(month)}</p>
           {month !== thisMonth && (
-            <button className="text-[11px] font-semibold text-brand-700" onClick={() => setMonth(thisMonth)}>
+            <button className="-my-2 -mr-1 rounded-lg px-1.5 py-2.5 text-[12.5px] font-semibold text-brand-700" onClick={() => setMonth(thisMonth)}>
               {t("今月に戻る")}
             </button>
           )}
@@ -93,7 +93,7 @@ export function BudgetPage() {
                 {scope !== "total" && <CategoryBadge category={scope} size={34} />}
                 <div className="min-w-0 flex-1">
                   <p className={big ? "text-[15px] font-bold text-ink" : "text-[14px] font-semibold text-ink"}>{scopeLabel(scope)}</p>
-                  {inherited && <p className="text-[11px] text-muted">{tt("{month}の設定を引き継ぎ", { month: monthLabel(eff.from) })}</p>}
+                  {inherited && <p className="text-[12px] text-muted">{tt("{month}の設定を引き継ぎ", { month: monthLabel(eff.from) })}</p>}
                 </div>
                 <button
                   onClick={() => open(scope)}
@@ -125,7 +125,7 @@ export function BudgetPage() {
                 {eff && (
                   <>
                     <ProgressBar value={used} max={eff.amount} color={scope === "total" ? undefined : CATEGORIES[scope].color} className="mt-2" />
-                    <p className="mt-1 text-right text-[11px] text-muted num">
+                    <p className="mt-1 text-right text-[12px] text-muted num">
                       {Math.round((used / eff.amount) * 100)}%{dot()}
                       {used <= eff.amount
                         ? t("残り {amount}", { amount: formatMoney(eff.amount - used, { currency: eff.currency }) })
@@ -138,9 +138,9 @@ export function BudgetPage() {
           );
         })}
       </div>
-      <p className="mt-4 px-1 text-[11px] leading-relaxed text-muted">
+      <p className="mt-4 px-1 text-[12px] leading-relaxed text-muted">
         {tt(
-          "使用額は立て替えた日の月で数えます（精算済みも含む）。1人だけが負担する個人立替と、返金は数えません。金額をタップすると、その月の記録が見られます。設定がない月は、前の月の予算を引き継ぎます。",
+          "使用額は立て替えた日の月で数えます（精算済みも含む）。1人だけが負担する個人立替と、直接返したお金は数えません。金額をタップすると、その月の記録が見られます。設定がない月は、前の月の予算を引き継ぎます。",
         )}
       </p>
       <Dialog

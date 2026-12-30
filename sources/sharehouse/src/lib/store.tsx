@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import { STORAGE_PREFIX } from "./config";
-import type { Budget, Closing, DeletionLog, Expense, House, Member, Profile, Recurring, RecurringSkip, Transfer } from "./types";
+import type { Budget, Closing, DeletionLog, Expense, House, Member, Profile, Recurring, RecurringSkip, ReopenLog, ResetEvent, Transfer } from "./types";
 import { todayJST } from "./dates";
 import { shiftMonth, monthKey } from "./budget";
 import { avatarLabels } from "./utils";
@@ -24,6 +24,10 @@ export interface HouseData {
   deletions: DeletionLog[];
   /** 自分の復旧コードを作った日時（無ければ null） */
   recoveryAt: string | null;
+  /** 自分あての再設定コードが出された記録（30日分） */
+  resetEvents: ResetEvent[];
+  /** 締めを取り消した記録（新しい順） */
+  reopens: ReopenLog[];
 }
 
 type Status = "loading" | "signed-out" | "no-house" | "ready";
@@ -94,7 +98,7 @@ async function loadAll(uid: string): Promise<{ profile: Profile; data: HouseData
   await supabase.rpc("run_recurring", { p_house: hid });
   // 画面に使うのは「未精算すべて」と「直近13か月」。それより前の精算済みは精算回の画面で読む
   const since = shiftMonth(monthKey(todayJST()), -12);
-  const [houses, members, people, expenses, budgets, closings, transfers, recurrings, skips, deletions, recoveryAt] = await Promise.all([
+  const [houses, members, people, expenses, budgets, closings, transfers, recurrings, skips, deletions, recoveryAt, resetEvents, reopens] = await Promise.all([
     must<House[]>(
       supabase
         .from("houses")
@@ -123,6 +127,15 @@ async function loadAll(uid: string): Promise<{ profile: Profile; data: HouseData
     must<RecurringSkip[]>(supabase.from("recurring_skips").select("recurring_id, month")),
     must<DeletionLog[]>(supabase.from("deletion_logs").select("*").eq("house_id", hid).order("deleted_at", { ascending: false }).limit(100)),
     must<string | null>(supabase.rpc("recovery_code_created_at")),
+    // 見られなくても画面は出す（古いデータベースでも動くように）
+    supabase.rpc("my_reset_events").then((r) => (r.error ? [] : ((r.data ?? []) as ResetEvent[]))),
+    supabase
+      .from("reopen_logs")
+      .select("*")
+      .eq("house_id", hid)
+      .order("reopened_at", { ascending: false })
+      .limit(50)
+      .then((r) => (r.error ? [] : ((r.data ?? []) as ReopenLog[]))),
   ]);
   const order = new Map(mine.map((m, i) => [m.house_id, i]));
   houses.sort((x, y) => (order.get(x.id) ?? 0) - (order.get(y.id) ?? 0));
@@ -147,6 +160,8 @@ async function loadAll(uid: string): Promise<{ profile: Profile; data: HouseData
       skips: skips.filter((k) => recurrings.some((r) => r.id === k.recurring_id)),
       deletions,
       recoveryAt,
+      resetEvents,
+      reopens,
     },
   };
 }
@@ -209,7 +224,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       timer = setTimeout(() => refresh().catch(() => {}), 300);
     };
     const ch = supabase.channel(`house-${hid}`);
-    for (const table of ["expenses", "budgets", "closings", "closing_transfers", "house_members", "recurring_expenses", "deletion_logs"]) {
+    for (const table of ["expenses", "budgets", "closings", "closing_transfers", "house_members", "recurring_expenses", "deletion_logs", "reopen_logs"]) {
       ch.on("postgres_changes", { event: "*", schema: "public", table, filter: `house_id=eq.${hid}` }, kick);
     }
     ch.on("postgres_changes", { event: "*", schema: "public", table: "houses", filter: `id=eq.${hid}` }, kick);

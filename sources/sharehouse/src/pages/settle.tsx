@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CircleCheck, History, Lock, Trash2 } from "lucide-react";
+import { CircleCheck, History, Lock, Trash2, Undo2 } from "lucide-react";
 import { Money, PageHeader, SectionTitle } from "@/components/bits";
 import { BalanceTable, ExpenseRow, PairLine, TransferRow } from "@/components/rows";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,7 @@ import type { Expense } from "@/lib/types";
 import { dot, t } from "@/lib/i18n";
 import { tt } from "@/lib/phrase";
 export function SettlePage() {
-  const { data, person, call, offline } = useHouse();
+  const { data, me, person, call, offline } = useHouse();
   const toast = useToast();
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -41,7 +41,16 @@ export function SettlePage() {
         p_expected_count: open.length,
         p_transfers: plan.map((tr) => ({ from: tr.from, to: tr.to, amount: tr.amount })),
       });
-      toast.success(t("締めました。送金をしたら「送金した」を押してください"));
+      // 自分が払う側か受け取る側かで、次にすることを変えて伝える
+      const pays = plan.some((tr) => tr.from === me);
+      const gets = plan.some((tr) => tr.to === me);
+      toast.success(
+        pays
+          ? t("締めました。送金したら「送金した」を押してください")
+          : gets
+            ? t("締めました。お金を受け取ったら「受け取った」を押してください")
+            : t("締めました"),
+      );
       setConfirm(false);
       navigate(`/closing/${id}`);
     } catch (err) {
@@ -54,6 +63,24 @@ export function SettlePage() {
   return (
     <div>
       <PageHeader title={t("精算")} />
+      {/* 初めての人向け：精算の流れ */}
+      <ol className="mb-1 space-y-1.5 rounded-xl bg-white px-3.5 py-3 text-[12.5px] leading-[1.5] text-ink-soft shadow-[0_1px_2px_rgb(16_40_30/0.05)]">
+        {[
+          [t("締める"), t("ここまでの記録で確定")],
+          [t("送金する"), t("払う人が「送金した」")],
+          [t("受け取る"), t("もらう人が「受け取った」")],
+        ].map(([head, sub], i) => (
+          <li key={head} className="flex items-baseline gap-2">
+            <span className="flex size-5 shrink-0 translate-y-[3px] items-center justify-center self-start rounded-full bg-brand-600 text-[12px] font-bold text-white">
+              {i + 1}
+            </span>
+            <span className="min-w-0">
+              <b className="mr-1.5 text-[13px] text-ink">{head}</b>
+              {sub}
+            </span>
+          </li>
+        ))}
+      </ol>
       {pending.length > 0 && (
         <>
           <SectionTitle>{t("送金待ち")}</SectionTitle>
@@ -84,19 +111,21 @@ export function SettlePage() {
                   key={`${tr.from}-${tr.to}`}
                   onClick={() => navigate(`/new?mode=transfer&from=${tr.from}&to=${tr.to}&amount=${tr.amount}`)}
                   className="flex w-full items-center gap-2 py-1.5 text-left"
-                  aria-label={t("{0}から{1}への返金を記録", { 0: person(tr.from).display_name, 1: person(tr.to).display_name })}
+                  aria-label={t("{0}から{1}へ直接返したお金を記録", { 0: person(tr.from).display_name, 1: person(tr.to).display_name })}
                 >
                   <PairLine from={tr.from} to={tr.to} amount={tr.amount} big />
                 </button>
               ))}
               {plan.length > 0 && (
-                <p className="mt-1 text-[11px] text-muted">{tt("締めずに先に払ったときは、行をタップすると返金として記録できます。")}</p>
+                <p className="mt-1 text-[12px] leading-[1.6] text-muted">{tt("締めずに先に払ったときは、行をタップすると「直接返した」として記録できます。")}</p>
               )}
             </div>
             <Button size="lg" className="mt-4 w-full" onClick={() => setConfirm(true)} disabled={offline}>
               <Lock /> {t("ここまでで締める")}
             </Button>
-            <p className="mt-2 text-center text-[11px] text-muted">{tt("締めると、この内容で確定して残高は0から再スタートします。")}</p>
+            <p className="mt-2 text-center text-[12px] leading-[1.6] text-muted">
+              {tt("締めると、この内容で確定して残高は0から再スタートします。送金が始まる前なら取り消せます。")}
+            </p>
           </>
         )}
       </Card>
@@ -122,7 +151,9 @@ export function SettlePage() {
                   {c.seq}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[14px] font-semibold text-ink">{t("第{n}回（{time}）", { n: c.seq, time: formatDateTime(c.closed_at) })}</p>
+                  <p className="text-[14px] font-semibold text-ink">
+                    {t("第{n}回", { n: c.seq })} <span className="whitespace-nowrap text-[12.5px] font-normal text-muted">{formatDateTime(c.closed_at)}</span>
+                  </p>
                   <p className="text-[12px] text-muted">
                     {t("{from}〜{to}", { from: formatDate(c.period_from), to: formatDate(c.period_to) })}
                     {dot()}
@@ -143,13 +174,15 @@ export function SettlePage() {
         open={confirm}
         onClose={() => setConfirm(false)}
         title={t("ここまでで締めますか？")}
-        description={t(
-          "{from}〜{to}の{n}件（立て替え合計 {total}）を精算済みにします。締めた記録は変更できなくなり、履歴に残ります。送金は{count}回です。",
+        // 文節で折り返し、差し込んだ日付・金額は途中で切らない
+        description={tt(
+          "{from}〜{to}の{n}件（{sum}）を精算済みにします。締めた記録は変更できなくなり、履歴に残ります。送金は{count}回です。",
           {
             from: dates.length ? formatDate(dates[0]) : "",
             to: dates.length ? formatDate(dates[dates.length - 1]) : "",
             n: open.length,
-            total: formatMoney(total),
+            // 「立て替え合計 ¥104,200」をひとかたまりにして、途中で折り返さない
+            sum: t("立て替え合計 {total}", { total: formatMoney(total) }),
             count: plan.length,
           },
         )}
@@ -170,50 +203,70 @@ export function SettlePage() {
   );
 }
 
-/** 削除の記録：支出・返金を誰が・いつ・何を消したか（新しい順） */
+/** 削除・取り消しの記録：支出・直接返した記録の削除と、締めの取り消しを、誰が・いつ（新しい順） */
 function DeletionLogList() {
   const { data, person } = useHouse();
   const [all, setAll] = useState(false);
-  if (!data.deletions.length) return null;
-  const list = all ? data.deletions : data.deletions.slice(0, 5);
+  // 前の版で端末に残したデータには reopens が無いことがある
+  const rows = [
+    ...data.deletions.map((d) => ({ at: d.deleted_at, d, r: null })),
+    ...(data.reopens ?? []).map((r) => ({ at: r.reopened_at, d: null, r })),
+  ].sort((x, y) => (x.at < y.at ? 1 : x.at > y.at ? -1 : 0));
+  if (!rows.length) return null;
+  const list = all ? rows : rows.slice(0, 5);
+  const who = (id: string | null) => (id ? person(id).display_name : t("退去した人"));
   return (
     <>
       <SectionTitle>
         <span className="inline-flex items-center gap-1">
-          <Trash2 className="size-3.5" /> {t("削除の記録")}
+          <Trash2 className="size-3.5" /> {t("削除・取り消しの記録")}
         </span>
       </SectionTitle>
       <Card className="divide-y divide-line overflow-hidden">
-        {list.map((d) => (
-          <div key={d.id} className="flex items-start gap-3 px-4 py-3">
-            <span className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-minus-soft text-minus">
-              <Trash2 className="size-4" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-[13.5px] font-semibold leading-[1.5] text-ink">
-                {d.kind === "transfer"
-                  ? t("返金：{from} → {to}", { from: d.paid_by ? person(d.paid_by).display_name : "?", to: d.to_user ? person(d.to_user).display_name : "?" })
-                  : d.memo || CATEGORIES[d.category].label}
-              </p>
-              <p className="mt-0.5 text-[12px] leading-[1.6] text-muted">
-                {tt("{name}が{time}に削除", {
-                  name: d.deleted_by ? person(d.deleted_by).display_name : t("退去した人"),
-                  time: formatDateTime(d.deleted_at),
-                })}
-                {d.kind === "expense" && d.paid_by ? (
-                  <>
-                    {dot()}
-                    {t("{date}・{name}が立替", { date: formatDate(d.spent_on), name: person(d.paid_by).display_name })}
-                  </>
-                ) : null}
-              </p>
+        {list.map(({ d, r }) =>
+          r ? (
+            <div key={r.id} className="flex items-start gap-3 px-4 py-3">
+              <span className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-warn-soft text-warn">
+                <Undo2 className="size-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[13.5px] font-semibold leading-[1.5] text-ink">{t("第{n}回の締めを取り消し", { n: r.seq })}</p>
+                <p className="mt-0.5 text-[12px] leading-[1.6] text-muted">
+                  {tt("{name}が{time}に取り消し", { name: who(r.reopened_by), time: formatDateTime(r.reopened_at) })}
+                  {dot()}
+                  {t("{n}件は未精算に戻りました", { n: r.expense_count })}
+                </p>
+              </div>
+              <Money value={r.total} currency={r.currency} className="shrink-0 text-[14px] font-bold text-muted" />
             </div>
-            <Money value={d.amount} currency={d.currency} className="shrink-0 text-[14px] font-bold text-muted line-through" />
-          </div>
-        ))}
-        {data.deletions.length > 5 && (
-          <button className="w-full px-4 py-3 text-center text-[13px] font-semibold text-brand-700" onClick={() => setAll(!all)}>
-            {all ? t("たたむ") : t("すべて見る（{n}件）", { n: data.deletions.length })}
+          ) : d ? (
+            <div key={d.id} className="flex items-start gap-3 px-4 py-3">
+              <span className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-minus-soft text-minus">
+                <Trash2 className="size-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[13.5px] font-semibold leading-[1.5] text-ink">
+                  {d.kind === "transfer"
+                    ? tt("直接返した：{from} → {to}", { from: d.paid_by ? person(d.paid_by).display_name : "?", to: d.to_user ? person(d.to_user).display_name : "?" })
+                    : d.memo || CATEGORIES[d.category].label}
+                </p>
+                <p className="mt-0.5 text-[12px] leading-[1.6] text-muted">
+                  {tt("{name}が{time}に削除", { name: who(d.deleted_by), time: formatDateTime(d.deleted_at) })}
+                  {d.kind === "expense" && d.paid_by ? (
+                    <>
+                      {dot()}
+                      {t("{date}・{name}が立替", { date: formatDate(d.spent_on), name: person(d.paid_by).display_name })}
+                    </>
+                  ) : null}
+                </p>
+              </div>
+              <Money value={d.amount} currency={d.currency} className="shrink-0 text-[14px] font-bold text-muted line-through" />
+            </div>
+          ) : null,
+        )}
+        {rows.length > 5 && (
+          <button className="min-h-11 w-full px-4 py-3 text-center text-[13px] font-semibold text-brand-700" onClick={() => setAll(!all)}>
+            {all ? t("たたむ") : t("すべて見る（{n}件）", { n: rows.length })}
           </button>
         )}
       </Card>
@@ -222,9 +275,12 @@ function DeletionLogList() {
 }
 
 export function ClosingPage({ id }: { id: string }) {
-  const { data, person } = useHouse();
+  const { data, person, call, offline } = useHouse();
+  const toast = useToast();
   const closing = data.closings.find((c) => c.id === id);
   const [items, setItems] = useState<Expense[] | null>(null);
+  const [confirmReopen, setConfirmReopen] = useState(false);
+  const [reopening, setReopening] = useState(false);
   useEffect(() => {
     let alive = true;
     supabase
@@ -249,6 +305,13 @@ export function ClosingPage({ id }: { id: string }) {
   }
   const ts = data.transfers.filter((tr) => tr.closing_id === id);
   const rows = closing.summary.map((s) => ({ userId: s.user_id, paid: s.paid, owed: s.owed, transfer: s.transfer ?? 0, net: s.net }));
+  // 取り消せるのは：いちばん新しい締め・送金がまだ1件も済んでいない・その後の未精算がない・通貨を変えていない（DB でも同じ条件）
+  const latest = Math.max(...data.closings.map((c) => c.seq)) === closing.seq;
+  const canReopen =
+    latest &&
+    ts.every((tr) => !tr.sent_at && !tr.received_at) &&
+    !data.expenses.some((e) => !e.closing_id) &&
+    closing.currency === data.house.currency;
   return (
     <div>
       <PageHeader title={t("第{0}回の精算", { 0: closing.seq })} back="/settle" />
@@ -262,7 +325,7 @@ export function ClosingPage({ id }: { id: string }) {
             {dot()}
             {t("{n}件", { n: closing.expense_count })}
           </p>
-          <Money value={closing.total} currency={closing.currency} className="text-[20px] font-extrabold text-ink" />
+          <Money dual value={closing.total} currency={closing.currency} className="text-right text-[20px] font-extrabold text-ink" />
         </div>
         <div className="mt-2 border-t border-line">
           <BalanceTable rows={rows} linkable={false} currency={closing.currency} />
@@ -278,6 +341,43 @@ export function ClosingPage({ id }: { id: string }) {
           ))}
         </div>
       )}
+      {canReopen && (
+        <Button variant="outline" className="mt-4 w-full" disabled={offline} onClick={() => setConfirmReopen(true)}>
+          <Undo2 /> {t("この締めを取り消す")}
+        </Button>
+      )}
+      <Dialog
+        open={confirmReopen}
+        onClose={() => setConfirmReopen(false)}
+        title={t("この締めを取り消しますか？")}
+        description={tt("含まれる記録は未精算に戻り、送金の予定も消えます。記録そのものは消えません。")}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setConfirmReopen(false)}>
+              {t("やめる")}
+            </Button>
+            <Button
+              variant="danger"
+              loading={reopening}
+              onClick={async () => {
+                setReopening(true);
+                try {
+                  await call("reopen_closing", { p_closing: id });
+                  toast.success(t("締めを取り消しました。記録は未精算に戻りました"));
+                  navigate("/settle", { replace: true });
+                } catch (err) {
+                  toast.error(toMessage(err));
+                } finally {
+                  setReopening(false);
+                  setConfirmReopen(false);
+                }
+              }}
+            >
+              {t("取り消す")}
+            </Button>
+          </>
+        }
+      />
       <SectionTitle>{t("含まれる記録")}</SectionTitle>
       <Card className="divide-y divide-line overflow-hidden">
         {items === null ? (

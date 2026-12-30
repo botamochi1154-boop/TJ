@@ -21,6 +21,8 @@ export function RecoveryCodeDialog({ onDone }: { onDone?: () => void }) {
   return (
     <Dialog
       open
+      // 閉じるともう見られないので、「保存しました」を押したときだけ閉じる
+      dismissible={false}
       onClose={close}
       title={t("復旧コード")}
       description={t("パスワードを忘れたとき、このコードで決め直せます。表示されるのは今だけです。")}

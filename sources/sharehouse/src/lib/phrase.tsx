@@ -7,6 +7,7 @@ import { getLang, t } from "./i18n";
  * 「いっし／ょに」のような変な改行を防ぐ。文節の切れ目に <wbr> を入れ、それ以外では折り返さない（word-break: keep-all）。
  * 名前・金額などの差し込み（{name} など）は途中で切らず、前後の助詞ともくっつけておく。
  * 画面に出す文だけに使う。共有メッセージ・aria-label・placeholder などの文字列には t() を使う。
+ * 1行で省略する所（truncate / whitespace-nowrap）にも使わない。<wbr> があるとそこで折り返してしまう。
  */
 let parser: ReturnType<typeof loadDefaultJapaneseParser> | null = null;
 

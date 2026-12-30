@@ -14,7 +14,7 @@
 
   --color-ink: #17201c;
   --color-ink-soft: #46524c;
-  --color-muted: #77837d;
+  --color-muted: #5f6b65; /* 白・背景色の上でも読みやすい濃さ（コントラスト 4.5:1 以上） */
   --color-line: #e4e9e6;
   --color-canvas: #f3f6f4;
   --color-plus: #1f7a55;

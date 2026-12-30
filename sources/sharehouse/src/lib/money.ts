@@ -49,7 +49,9 @@ export function formatPlain(value: number, c: Currency = getCurrency()): string 
 export function parseMoney(input: string, c: Currency = getCurrency()): number | null {
   let s = toHalfWidth(input).replace(/[\s\u00a0\u202f¥￥円€]/g, "");
   if (c === "JPY") {
-    s = s.replace(/[,，]/g, "");
+    // 円に小数はない。「42,50」「42.5」のような入力（ユーロのつもり）は桁区切りとみなさず、不正にする
+    if (!/^\d+$/.test(s) && !/^\d{1,3}(,\d{3})+$/.test(s)) return null;
+    s = s.replace(/,/g, "");
     if (!/^\d{1,9}$/.test(s)) return null;
     const n = Number(s);
     return Number.isSafeInteger(n) ? n : null;

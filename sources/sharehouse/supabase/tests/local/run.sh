@@ -23,6 +23,9 @@ for f in "$ROOT"/supabase/migrations/*.sql; do
 done
 for f in "$ROOT"/supabase/tests/[0-9]*.sql; do
   echo "▶ test    $(basename "$f")"
-  PGOPTIONS="-c client_min_messages=notice" "${PSQL[@]}" -o /dev/null -f "$f"
+  # \echo 'NG: …' \quit は psql を正常終了させるので、出力に NG があれば失敗にする
+  out=$(PGOPTIONS="-c client_min_messages=notice" "${PSQL[@]}" -o /dev/null -f "$f" 2>&1) || { echo "$out"; exit 1; }
+  echo "$out"
+  if grep -q "NG:" <<<"$out"; then echo "❌ $(basename "$f") failed"; exit 1; fi
 done
 echo "✅ all database tests passed"

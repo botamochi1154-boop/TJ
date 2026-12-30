@@ -140,3 +140,30 @@ export interface DeletionLog {
   to_user: string | null;
   shares: { user_id: string; share: number }[];
 }
+
+/** 自分あての再設定コードが出された記録（誰が・いつ・使われたか） */
+export interface ResetEvent {
+  id: string;
+  issued_by: string;
+  issued_by_name: string | null;
+  issued_at: string;
+  used_at: string | null;
+  /** 本人が止めた日時 */
+  revoked_at?: string | null;
+  /** いま使えるコードが残っているか（いちばん新しい記録にだけ意味がある） */
+  code_active?: boolean;
+}
+
+/** 締めを取り消したときの記録（誰が・いつ・どの回を） */
+export interface ReopenLog {
+  id: string;
+  house_id: string;
+  seq: number;
+  period_from: string | null;
+  period_to: string | null;
+  total: number;
+  currency: Currency;
+  expense_count: number;
+  reopened_by: string | null;
+  reopened_at: string;
+}

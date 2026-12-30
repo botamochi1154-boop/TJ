@@ -30,7 +30,7 @@ export function Label({ htmlFor, children, optional }: { htmlFor?: string; child
   return (
     <label htmlFor={htmlFor} className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft">
       {children}
-      {optional && <span className="text-[11px] font-normal text-muted">{t("任意")}</span>}
+      {optional && <span className="text-[12px] font-normal text-muted">{t("任意")}</span>}
     </label>
   );
 }

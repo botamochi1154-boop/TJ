@@ -109,9 +109,9 @@ function Gate() {
   return <Shell>{page}</Shell>;
 }
 
-/** 言語を切り替えたら画面を作り直す（読み込んだデータはそのまま） */
+/** 言語を切り替えたら描き直す（作り直さないので、入力中の内容は消えない） */
 function LangRoot() {
-  const lang = useLang();
+  useLang();
   const { refresh } = useStore();
   // 表示だけの換算に使うレート（端末に保存。古ければ取り直す）。取れたら描き直す
   useRate();
@@ -120,7 +120,7 @@ function LangRoot() {
   }, []);
   return (
     <>
-      <Gate key={lang} />
+      <Gate />
       {/* 作ったばかりの復旧コード（登録直後・設定から）を1回だけ見せる */}
       <RecoveryCodeDialog onDone={() => refresh().catch(() => {})} />
     </>

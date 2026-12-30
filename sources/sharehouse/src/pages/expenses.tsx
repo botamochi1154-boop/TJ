@@ -4,10 +4,11 @@ import { PageHeader, PersonAvatar, Segmented } from "@/components/bits";
 import { ExpenseRow } from "@/components/rows";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/misc";
-import { CATEGORIES } from "@/lib/constants";
+import { CATEGORIES, CATEGORY_KEYS } from "@/lib/constants";
 import { formatDateLong, formatMonth, todayJST } from "@/lib/dates";
 import { formatTotals, sumByCurrency } from "@/lib/money";
 import { navigate } from "@/lib/router";
+import { Select } from "@/components/ui/form";
 import { useHouse } from "@/lib/store";
 import type { Category, Expense } from "@/lib/types";
 import { groupBy } from "@/lib/utils";
@@ -35,12 +36,14 @@ export function ExpensesPage({ query }: { query: URLSearchParams }) {
   const days = groupBy(list, (e) => e.spent_on);
   // 通貨を変えたグループでは円とユーロが混ざることがあるので、通貨ごとに足す
   const total = formatTotals(sumByCurrency(list.filter((e) => e.kind !== "transfer")), data.house.currency);
-  const clear = (key: string) => {
+  const setParam = (key: string, value: string | null) => {
     const q = new URLSearchParams(query);
-    q.delete(key);
+    if (value) q.set(key, value);
+    else q.delete(key);
     const s = q.toString();
     navigate(`/expenses${s ? `?${s}` : ""}`, { replace: true });
   };
+  const clear = (key: string) => setParam(key, null);
 
   return (
     <div>
@@ -63,9 +66,28 @@ export function ExpensesPage({ query }: { query: URLSearchParams }) {
         options={[
           { value: "open", label: t("未精算") },
           { value: "month", label: t("今月") },
-          { value: "all", label: t("13か月") },
+          { value: "all", label: t("すべて（1年分）") },
         ]}
       />
+      {/* 人・カテゴリで絞り込む（記録タブから直接できるように） */}
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <Select aria-label={t("人で絞り込む")} value={who ?? ""} onChange={(e) => setParam("who", e.target.value || null)} className="h-10 text-[13px]">
+          <option value="">{t("全員")}</option>
+          {data.members.map((m) => (
+            <option key={m.user_id} value={m.user_id}>
+              {person(m.user_id).display_name}
+            </option>
+          ))}
+        </Select>
+        <Select aria-label={t("カテゴリで絞り込む")} value={cat ?? ""} onChange={(e) => setParam("cat", e.target.value || null)} className="h-10 text-[13px]">
+          <option value="">{t("すべてのカテゴリ")}</option>
+          {CATEGORY_KEYS.map((k) => (
+            <option key={k} value={k}>
+              {CATEGORIES[k].label}
+            </option>
+          ))}
+        </Select>
+      </div>
       <p className="mt-3 px-1 text-right text-[12px] text-muted">
         {t("{n}件", { n: list.length })}
         {dot()}
@@ -97,7 +119,7 @@ function Chip({ children, onClear }: { children: ReactNode; onClear: () => void 
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 py-1 pl-2.5 pr-1 text-[12px] font-semibold text-brand-800">
       {children}
-      <button onClick={onClear} className="rounded-full p-0.5 hover:bg-brand-100" aria-label={t("絞り込みを外す")}>
+      <button onClick={onClear} className="-my-1.5 rounded-full p-2 hover:bg-brand-100" aria-label={t("絞り込みを外す")}>
         <X className="size-3.5" />
       </button>
     </span>

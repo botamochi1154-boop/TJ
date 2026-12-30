@@ -14,7 +14,6 @@ import type { Currency, Expense, Transfer } from "@/lib/types";
 import { cn, expenseTitle } from "@/lib/utils";
 
 import { dot, t } from "@/lib/i18n";
-import { tt } from "@/lib/phrase";
 export function ExpenseRow({ e, showDate }: { e: Expense; showDate?: boolean }) {
   const { person, me } = useHouse();
   if (e.kind === "transfer") {
@@ -25,12 +24,14 @@ export function ExpenseRow({ e, showDate }: { e: Expense; showDate?: boolean }) 
           <ArrowRight className="size-5" />
         </span>
         <div className="min-w-0 flex-1">
+          {/* 名前が切れないよう、見出しは「誰 → 誰」だけにして「直接返した」は2行目に */}
           <p className="truncate text-[14px] font-semibold text-ink">
-            {tt("返金：{from} → {to}", { from: person(e.paid_by).display_name, to: person(to).display_name })}
+            {person(e.paid_by).display_name} → {person(to).display_name}
           </p>
           <p className="truncate text-[12px] text-muted">
             {showDate && `${formatDate(e.spent_on)}${dot()}`}
-            {e.memo || t("直接払った分")}
+            {t("直接返した")}
+            {e.memo && `${dot()}${e.memo}`}
           </p>
         </div>
         <div className="shrink-0 text-right">
@@ -54,9 +55,12 @@ export function ExpenseRow({ e, showDate }: { e: Expense; showDate?: boolean }) 
           {e.recurring_id && <Repeat className="size-3.5 shrink-0 text-brand-600" aria-label={t("固定費")} />}
           <span className="truncate">{expenseTitle(e)}</span>
         </p>
+        {/* 名前が切れないよう先に置き、切れてもよい日付・割り方をあとに */}
         <p className="truncate text-[12px] text-muted">
-          {showDate && `${formatDate(e.spent_on)}${dot()}`}
-          {tt("{name}が立替・{who}", { name: person(e.paid_by).display_name, who })}
+          {t("{name}が立替", { name: person(e.paid_by).display_name })}
+          {showDate && `${dot()}${formatDate(e.spent_on)}`}
+          {dot()}
+          {who}
         </p>
       </div>
       <div className="shrink-0 text-right">
@@ -64,7 +68,7 @@ export function ExpenseRow({ e, showDate }: { e: Expense; showDate?: boolean }) 
         {e.closing_id ? (
           <Badge className="mt-0.5">{t("精算済み")}</Badge>
         ) : (
-          <span className="text-[11px] text-muted num">{t("自分の分 {amount}", { amount: formatMoney(mine, { currency: e.currency }) })}</span>
+          <span className="text-[12px] text-muted num">{t("自分の分 {amount}", { amount: formatMoney(mine, { currency: e.currency }) })}</span>
         )}
       </div>
     </button>
@@ -100,7 +104,7 @@ export function PairLine({
           {person(from).display_name} → {person(to).display_name}
         </span>
       </span>
-      <Money value={amount} currency={currency} className={cn("shrink-0 font-extrabold text-ink", big ? "text-[17px]" : "text-[15px]")} />
+      <Money dual value={amount} currency={currency} className={cn("shrink-0 text-right font-extrabold text-ink", big ? "text-[17px]" : "text-[15px]")} />
     </>
   );
 }
@@ -201,18 +205,25 @@ export function BalanceTable({
             <div className="min-w-0 flex-1 text-left">
               <p className="truncate text-[14px] font-bold text-ink">
                 {person(r.userId).display_name}
-                {r.userId === me && <span className="ml-1 text-[11px] font-normal text-muted">{t("（自分）")}</span>}
+                {r.userId === me && <span className="ml-1 text-[12px] font-normal text-muted">{t("（自分）")}</span>}
               </p>
               {/* 「立替 ¥75,000」などはひとかたまりで折り返す（金額だけ次の行に落ちないように） */}
               <p className="mt-0.5 flex flex-wrap gap-x-2.5 text-[12.5px] leading-[1.6] text-muted num">
                 <span className="whitespace-nowrap">{t("立替 {amount}", { amount: formatMoney(r.paid, { currency }) })}</span>
                 <span className="whitespace-nowrap">{t("負担 {amount}", { amount: formatMoney(r.owed, { currency }) })}</span>
-                {r.transfer ? <span className="whitespace-nowrap">{t("返金 {amount}", { amount: formatMoney(r.transfer, { sign: true, currency }) })}</span> : null}
+                {r.transfer ? (
+                  // 1行に収まらないほど長いとき（仏語など）だけ中で折り返し、右の列に重ならないようにする
+                  <span className="min-w-0">
+                    {r.transfer > 0
+                      ? t("返した {amount}", { amount: formatMoney(r.transfer, { currency }) })
+                      : t("返してもらった {amount}", { amount: formatMoney(-r.transfer, { currency }) })}
+                  </span>
+                ) : null}
               </p>
             </div>
             <div className="text-right">
-              <Money value={r.net} sign tone="auto" currency={currency} className="block text-[17px] font-extrabold" />
-              <span className="text-[11px] text-muted">{r.net > 0 ? t("受け取る") : r.net < 0 ? t("支払う") : t("精算なし")}</span>
+              <Money dual value={r.net} sign tone="auto" currency={currency} className="block text-right text-[17px] font-extrabold" />
+              <span className="text-[12px] text-muted">{r.net > 0 ? t("受け取る") : r.net < 0 ? t("支払う") : t("精算なし")}</span>
             </div>
           </>
         );

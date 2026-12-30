@@ -13,7 +13,7 @@ import { formatDate, formatMonth, formatMonthShort, todayJST } from "@/lib/dates
 import { toMessage } from "@/lib/errors";
 import { formatMoney, moneyInputValue, parseMoney } from "@/lib/money";
 import { monthKey, shiftMonth } from "@/lib/budget";
-import { nextDue } from "@/lib/recurring";
+import { firstDueIfPast, guessCategory, nextDue } from "@/lib/recurring";
 import { navigate } from "@/lib/router";
 import { useHouse } from "@/lib/store";
 import type { Category, Recurring } from "@/lib/types";
@@ -83,7 +83,7 @@ export function RecurringListPage() {
                   <p className="truncate text-[12px] text-muted">
                     {dayLabel(r.day_of_month)}
                     {dot()}
-                    {tt("{name}が立替・{who}", {
+                    {t("{name}が立替・{who}", {
                       name: person(r.paid_by).display_name,
                       who: t("{n}人で{method}", { n: r.users.length, method: SPLIT_METHODS[r.split_method].label }),
                     })}
@@ -98,7 +98,7 @@ export function RecurringListPage() {
                   {isStale(r) ? (
                     <Badge tone="warn">{t("要再入力")}</Badge>
                   ) : (
-                    r.active && <span className="text-[11px] text-muted">{t("次回 {date}", { date: formatDate(nextDue(r)) })}</span>
+                    r.active && <span className="text-[12px] text-muted">{t("次回 {date}", { date: formatDate(nextDue(r)) })}</span>
                   )}
                 </div>
                 <ChevronRight className="size-4 shrink-0 text-line" />
@@ -154,6 +154,8 @@ function RecurringForm({
   const thisMonth = monthKey(todayJST());
   const [title, setTitle] = useState(existing?.title ?? "");
   const [category, setCategory] = useState<Category>(existing?.category ?? "rent");
+  // 自分でカテゴリを選ぶまでは、名前から推し量って合わせる（例：「電気代」→ 光熱費）
+  const [categoryTouched, setCategoryTouched] = useState(!!existing);
   const [variable, setVariable] = useState(existing ? existing.amount === null : false);
   // 通貨を変えたあと前の通貨の金額のままなら、入れ直してもらうので空にしておく
   const stale = !!existing && existing.currency !== data.house.currency && (existing.amount !== null || existing.split_method === "exact");
@@ -169,6 +171,7 @@ function RecurringForm({
   });
   const amount = variable ? null : parseMoney(amountText);
   const result = useSplitResult(variable ? 10000 : amount, split);
+  const pastDue = firstDueIfPast(start, day);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -244,9 +247,25 @@ function RecurringForm({
       {error && <Alert tone="danger">{error}</Alert>}
       <Card className="space-y-4 p-5">
         <Field label={t("名前")} htmlFor="rtitle">
-          <Input id="rtitle" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={40} placeholder={t("家賃、電気代、ネット代など")} />
+          <Input
+            id="rtitle"
+            value={title}
+            onChange={(e) => {
+              setTitle(e.target.value);
+              const g = guessCategory(e.target.value);
+              if (!categoryTouched && g) setCategory(g);
+            }}
+            maxLength={40}
+            placeholder={t("家賃、電気代、ネット代など")}
+          />
         </Field>
-        <CategoryPicker value={category} onChange={setCategory} />
+        <CategoryPicker
+          value={category}
+          onChange={(c) => {
+            setCategory(c);
+            setCategoryTouched(true);
+          }}
+        />
         <div>
           <p className="mb-1.5 text-[13px] font-semibold text-ink-soft">{t("金額")}</p>
           <div className="mb-2 grid grid-cols-2 gap-1 rounded-xl bg-[#e9eeeb] p-1">
@@ -316,14 +335,20 @@ function RecurringForm({
         allowExact={!variable}
         previewNote={variable ? t("右の金額は、仮に{amount}だったときの負担額です", { amount: formatMoney(10000) }) : undefined}
       />
-      <div className="flex items-center gap-2 rounded-xl bg-canvas px-3.5 py-3 text-[12px] text-ink-soft">
-        <CalendarClock className="size-4 shrink-0 text-brand-600" />
+      <div className="flex items-start gap-2 rounded-xl bg-canvas px-3.5 py-3 text-[12.5px] leading-[1.7] text-ink-soft">
+        <CalendarClock className="mt-0.5 size-4 shrink-0 text-brand-600" />
         <span>
           {variable
             ? tt("{day}に、{name}の立て替えとして入力待ちになります。", { day: dayLabel(day), name: person(split.paidBy).display_name })
             : tt("{day}に、{name}の立て替えとして自動で記録します。", { day: dayLabel(day), name: person(split.paidBy).display_name })}
         </span>
       </div>
+      {/* 開始月の支払日がもう過ぎていると、登録した瞬間にその月の分が記録される（手で記録済みなら二重になる） */}
+      {!existing && active && pastDue && (
+        <Alert tone="warn" title={variable ? t("{date}分はすぐ入力待ちになります", { date: formatDate(pastDue) }) : t("{date}分はすぐ記録されます", { date: formatDate(pastDue) })}>
+          {t("その月の分をもう手で記録しているなら、「いつの分から」を次の月にしてください。")}
+        </Alert>
+      )}
       <Button type="submit" size="lg" className="w-full" loading={busy} disabled={offline}>
         {existing ? t("更新する") : t("登録する")}
       </Button>
@@ -358,32 +383,40 @@ export function PendingInputCard({ items }: { items: { recurring: Recurring; mon
       {items.map(({ recurring: r, month, due }) => {
         const key = `${r.id}:${month}`;
         return (
-          <div key={key} className="flex items-center gap-3 rounded-2xl border border-[#F3E2BD] bg-warn-soft px-4 py-3">
-            <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => navigate(`/new?rec=${r.id}&m=${month}`)}>
+          <div key={key} className="rounded-2xl border border-[#F3E2BD] bg-warn-soft px-4 py-3">
+            {/* 名前が切れないように、ボタンは下の段に置く */}
+            <button className="flex w-full min-w-0 items-center gap-3 text-left" onClick={() => navigate(`/new?rec=${r.id}&m=${month}`)}>
               <CategoryBadge category={r.category} size={36} />
               <div className="min-w-0">
-                <p className="truncate text-[14px] font-bold text-ink">
-                  {tt("{title}（{month}分）", { title: r.title, month: formatMonthShort(month) })}
+                <p className="line-clamp-2 break-words text-[14px] font-bold leading-snug text-ink">
+                  {t("{title}（{month}分）", { title: r.title, month: formatMonthShort(month) })}
                 </p>
-                <p className="truncate text-[12px] text-ink-soft">
+                <p className="mt-0.5 text-[12px] leading-snug text-ink-soft">
                   {formatDate(due)}
                   {dot()}
-                  {tt("{name}が立替・金額を入力", { name: person(r.paid_by).display_name })}
+                  {t("{name}が立替", { name: person(r.paid_by).display_name })}
                 </p>
               </div>
             </button>
-            <div className="flex shrink-0 flex-col items-end gap-1">
+            <div className="mt-2.5 flex flex-row-reverse items-center gap-2 pl-12">
               <Button size="sm" onClick={() => navigate(`/new?rec=${r.id}&m=${month}`)}>
-                {t("入力")}
+                {t("金額を入力")}
               </Button>
-              <button
-                className="text-[11px] font-semibold text-muted"
+              {/* どの月をなしにするかを書く（先月分のカードに「今月はなし」と出て迷わないように）。元に戻せる */}
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-9 px-2.5 text-[12.5px] text-ink-soft"
                 disabled={busy === key || offline}
                 onClick={async () => {
                   setBusy(key);
                   try {
                     await call("skip_recurring", { p_id: r.id, p_month: month });
-                    toast.success(t("{title}（{month}分）はなしにしました", { title: r.title, month: formatMonthShort(month) }));
+                    toast.success(t("{title}（{month}分）はなしにしました", { title: r.title, month: formatMonthShort(month) }), {
+                      run: () => {
+                        call("unskip_recurring", { p_id: r.id, p_month: month }).catch((err) => toast.error(toMessage(err)));
+                      },
+                    });
                   } catch (err) {
                     toast.error(toMessage(err));
                   } finally {
@@ -391,8 +424,8 @@ export function PendingInputCard({ items }: { items: { recurring: Recurring; mon
                   }
                 }}
               >
-                {t("今月はなし")}
-              </button>
+                {t("{month}分はなし", { month: formatMonthShort(month) })}
+              </Button>
             </div>
           </div>
         );

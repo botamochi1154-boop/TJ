@@ -1,16 +1,19 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 import { CircleAlert, CircleCheck } from "lucide-react";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-type Toast = { id: number; tone: "success" | "error"; text: string };
-const ToastContext = createContext<(tone: Toast["tone"], text: string) => void>(() => {});
+/** undo を渡すと「元に戻す」ボタンが付く（押せるよう、少し長めに出す） */
+type Undo = { label?: string; run: () => void };
+type Toast = { id: number; tone: "success" | "error"; text: string; undo?: Undo };
+const ToastContext = createContext<(tone: Toast["tone"], text: string, undo?: Undo) => void>(() => {});
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const push = useCallback((tone: Toast["tone"], text: string) => {
+  const push = useCallback((tone: Toast["tone"], text: string, undo?: Undo) => {
     const id = Date.now() + Math.random();
-    setToasts((tr) => [...tr.slice(-2), { id, tone, text }]);
-    setTimeout(() => setToasts((tr) => tr.filter((x) => x.id !== id)), tone === "error" ? 6000 : 3500);
+    setToasts((tr) => [...tr.slice(-2), { id, tone, text, undo }]);
+    setTimeout(() => setToasts((tr) => tr.filter((x) => x.id !== id)), tone === "error" ? 6000 : undo ? 8000 : 3500);
   }, []);
   return (
     <ToastContext.Provider value={push}>
@@ -33,6 +36,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <CircleAlert className="mt-px size-[18px] shrink-0" />
             )}
             <span className="leading-relaxed">{tr.text}</span>
+            {tr.undo && (
+              <button
+                className="-my-1.5 -mr-2 ml-1 shrink-0 rounded-xl px-3 py-1.5 font-bold text-brand-300 underline-offset-2 hover:underline"
+                onClick={() => {
+                  tr.undo!.run();
+                  setToasts((x) => x.filter((y) => y.id !== tr.id));
+                }}
+              >
+                {tr.undo.label ?? t("元に戻す")}
+              </button>
+            )}
           </div>
         ))}
       </div>
@@ -43,7 +57,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 export function useToast() {
   const push = useContext(ToastContext);
   return {
-    success: (text: string) => push("success", text),
+    success: (text: string, undo?: Undo) => push("success", text, undo),
     error: (text: string) => push("error", text),
   };
 }

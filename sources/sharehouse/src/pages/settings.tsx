@@ -134,7 +134,7 @@ export function SettingsPage() {
             {h.id === data.house.id ? (
               <Badge tone="brand">{t("表示中")}</Badge>
             ) : (
-              <span className="text-[12px] font-semibold text-brand-700">{t("切り替える")}</span>
+              <span className="-my-2 -mr-1 rounded-lg px-1.5 py-2.5 text-[12.5px] font-semibold text-brand-700">{t("切り替える")}</span>
             )}
           </button>
         ))}
@@ -147,6 +147,7 @@ export function SettingsPage() {
           </Button>
         </div>
       </Card>
+      <div id="invite" className="scroll-mt-20" />
       <SectionTitle>{t("招待")}</SectionTitle>
       <Card className="p-5">
         <p className="text-[12px] text-muted">
@@ -178,7 +179,7 @@ export function SettingsPage() {
         </div>
         {isOwner && (
           <button
-            className="mx-auto mt-3 flex items-center gap-1 text-[12px] font-semibold text-muted"
+            className="mx-auto mt-1.5 flex min-h-11 items-center gap-1 rounded-lg px-3 text-[12.5px] font-semibold text-muted"
             onClick={() =>
               run("code", () => call("regenerate_invite_code", { p_house: data.house.id }), t("新しいコードにしました（古いコードは使えません）"))
             }
@@ -208,7 +209,7 @@ export function SettingsPage() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[14px] font-semibold text-ink">
                     {p.display_name}
-                    {m.user_id === me && <span className="ml-1 text-[11px] font-normal text-muted">{t("（自分）")}</span>}
+                    {m.user_id === me && <span className="ml-1 text-[12px] font-normal text-muted">{t("（自分）")}</span>}
                   </p>
                   {m.role === "owner" && <Badge tone="brand">{t("作成者")}</Badge>}
                 </div>
@@ -245,18 +246,16 @@ export function SettingsPage() {
           </Button>
         </form>
       </Card>
-      <SectionTitle>{t("言語と通貨")}</SectionTitle>
-      <Card className="space-y-4 p-5">
+      {/* 「見え方（この端末）」と「記録の通貨（全員）」は意味が違うので、カードを分ける */}
+      <SectionTitle>{t("表示（この端末だけ）")}</SectionTitle>
+      <Card className="p-5">
+        <ModeSwitch className="w-full [&>button]:flex-1" />
+        <p className="mt-2 text-[12.5px] leading-[1.6] text-muted">{tt("見え方だけが変わります。記録の金額とほかの人の画面は変わりません。")}</p>
+      </Card>
+      <SectionTitle>{t("記録の通貨（グループの全員）")}</SectionTitle>
+      <Card className="p-5">
         <Field
-          label={t("表示（この端末だけ）")}
-          hint={t(
-            "ユーロにすると、円の記録はその日のレートで換算して ≈ 付きで表示します。記録そのものとほかの人の画面は変わりません。上のボタンでも切り替えられます。",
-          )}
-        >
-          <ModeSwitch className="w-full [&>button]:flex-1" />
-        </Field>
-        <Field
-          label={t("記録の通貨（グループの全員）")}
+          label={t("通貨")}
           hint={
             currencyBlocked
               ? t("未精算の記録（{open}件）や受け取り待ちの送金（{pending}件）があるあいだは変えられません。精算を済ませてから変えてください。", {
@@ -348,6 +347,7 @@ export function SettingsPage() {
           </Button>
         </form>
       </Card>
+      <div id="password" className="scroll-mt-20" />
       <SectionTitle>{t("パスワード")}</SectionTitle>
       <Card className="p-5">
         <form
@@ -361,8 +361,15 @@ export function SettingsPage() {
                 const { error } = await supabase.auth.updateUser({ password: newPassword });
                 if (error) throw error;
                 setNewPassword("");
+                // ほかの人が出した再設定コードが残っていれば、もう使えないようにする（古いデータベースなら何もしない）
+                await supabase.rpc("revoke_my_reset_code").then(
+                  () => undefined,
+                  () => undefined,
+                );
+                // 乗っ取られていた場合に備えて、ほかの端末のログインを切る（この端末はそのまま）
+                await supabase.auth.signOut({ scope: "others" }).catch(() => undefined);
               },
-              t("パスワードを変えました"),
+              t("パスワードを変えました（ほかの端末はログアウトしました）"),
             );
           }}
         >
@@ -434,7 +441,7 @@ export function SettingsPage() {
         <Button variant="danger-ghost" onClick={() => supabase.auth.signOut()}>
           <LogOut /> {t("ログアウト")}
         </Button>
-        <p className="text-center text-[11px] leading-relaxed text-muted">
+        <p className="text-center text-[12px] leading-relaxed text-muted">
           {tt("データは同じグループのメンバーだけが見られます（データベースの行単位のアクセス制御で保護）。")}
         </p>
       </div>
@@ -443,7 +450,7 @@ export function SettingsPage() {
         onClose={() => setResetFor(null)}
         title={t("{0}の再設定コード", { 0: resetFor?.name })}
         description={t(
-          "本人に伝えてください。ログイン画面の「パスワードを忘れたとき」で、このコードと新しいパスワードを入れます。30分有効で、1回使うと無効になります。",
+          "本人に伝えてください。ログイン画面の「パスワードを忘れたとき」で、このコードと新しいパスワードを入れます。30分有効で、1回使うと無効になります。あなたが出したことは本人のホームにも表示されます。",
         )}
         footer={<Button onClick={() => setResetFor(null)}>{t("閉じる")}</Button>}
       >

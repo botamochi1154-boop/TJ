@@ -2,14 +2,14 @@ import { useState, type ReactNode } from "react";
 import { ChevronLeft } from "lucide-react";
 import { APP_NAME, CATEGORIES } from "@/lib/constants";
 import { currencySymbol, formatMoney, formatPlain, parseMoney } from "@/lib/money";
+import { useToast } from "@/components/ui/toast";
 import { ensureRate } from "@/lib/fx";
-import { getCurrency, getDisplayCurrency, setLang, useLang } from "@/lib/i18n";
+import { getCurrency, getDisplayCurrency, setLang, t, useLang } from "@/lib/i18n";
 import { navigate } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import type { Category, Currency, Profile } from "@/lib/types";
 import { Avatar } from "@/components/ui/misc";
 
-import { t } from "@/lib/i18n";
 /** 2つの輪が重なる＝いっしょに暮らす人たち */
 export function LogoMark({ className }: { className?: string }) {
   return (
@@ -28,6 +28,7 @@ export function LogoMark({ className }: { className?: string }) {
  */
 export function ModeSwitch({ className, compact }: { className?: string; compact?: boolean }) {
   const lang = useLang();
+  const toast = useToast();
   const options = [
     { v: "ja" as const, label: compact ? "JP ¥" : "日本語・¥", aria: "日本語・円" },
     { v: "fr" as const, label: compact ? "FR €" : "Français · €", aria: "Français · euro" },
@@ -44,12 +45,22 @@ export function ModeSwitch({ className, compact }: { className?: string; compact
           type="button"
           lang={o.v}
           onClick={() => {
+            if (o.v === lang) return;
             setLang(o.v);
             void ensureRate();
+            // 何が変わったか（表示だけで、記録は変わらない）を伝える。訳は切り替えたあとの言語で出る
+            toast.success(
+              o.v === "fr" ? t("フランス語・ユーロの表示にしました（記録は変わりません）") : t("日本語・円の表示にしました（記録は変わりません）"),
+            );
           }}
           aria-pressed={lang === o.v}
           aria-label={o.aria}
-          className={cn("rounded-full transition", compact ? "h-7 px-2" : "h-7 px-3", lang === o.v ? "bg-white text-ink shadow-sm" : "text-ink-soft")}
+          className={cn(
+            "rounded-full transition",
+            // 押しやすいよう、ヘッダーでも高さ32px・幅44px以上
+            compact ? "h-8 min-w-11 px-2" : "h-9 px-3",
+            lang === o.v ? "bg-white text-ink shadow-sm" : "text-ink-soft",
+          )}
         >
           {o.label}
         </button>
@@ -82,25 +93,38 @@ export function CategoryBadge({ category, size = 40 }: { category: Category; siz
 }
 
 /** 金額。tone=auto は正なら緑・負なら赤 */
-/** 金額。currency を渡さなければ、いま開いているグループの通貨で出す（過去の記録は記録したときの通貨を渡す） */
+/**
+ * 金額。currency を渡さなければ、いま開いているグループの通貨で出す（過去の記録は記録したときの通貨を渡す）。
+ * 画面の通貨と違えば換算して「≈」付きで出す。
+ * dual=true は送金・精算など「実際に払う額」用：記録の通貨の正確な額を大きく、換算した目安を下に小さく出す。
+ */
 export function Money({
   value,
   sign,
   tone,
   className,
   currency,
+  dual,
 }: {
   value: number;
   sign?: boolean;
   tone?: "auto";
   className?: string;
   currency?: Currency;
+  dual?: boolean;
 }) {
-  return (
-    <span className={cn("num", tone === "auto" && (value > 0 ? "text-plus" : value < 0 ? "text-minus" : "text-ink-soft"), className)}>
-      {formatMoney(value, { sign, currency })}
-    </span>
-  );
+  const color = tone === "auto" && (value > 0 ? "text-plus" : value < 0 ? "text-minus" : "text-ink-soft");
+  if (dual) {
+    const exact = formatMoney(value, { sign, currency, exact: true });
+    const shown = formatMoney(value, { sign, currency });
+    return (
+      <span className={cn("inline-block num", color, className)}>
+        <span className="block">{exact}</span>
+        {shown !== exact && <span className="block text-[0.72em] font-semibold text-muted">{shown}</span>}
+      </span>
+    );
+  }
+  return <span className={cn("num", color, className)}>{formatMoney(value, { sign, currency })}</span>;
 }
 
 export function PersonAvatar({ p, size = 32 }: { p: Profile; size?: number }) {
@@ -183,6 +207,12 @@ export function Segmented<T extends string>({
 }
 
 /** 金額の入力欄。入力中は数字だけ、離れると桁区切り付きで表示。通貨はグループの設定（円／ユーロ）に合わせる */
+/** 金額の欄の見出し。画面の通貨と記録の通貨が違うときは、どちらで入れるかを書く */
+export function amountLabel(): string {
+  if (getDisplayCurrency() === getCurrency()) return t("金額");
+  return getCurrency() === "EUR" ? t("金額（ユーロで入力）") : t("金額（円で入力）");
+}
+
 export function YenInput({
   value,
   onChange,
@@ -191,6 +221,7 @@ export function YenInput({
   large,
   invalid,
   ariaLabel,
+  noHint,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -199,13 +230,18 @@ export function YenInput({
   large?: boolean;
   invalid?: boolean;
   ariaLabel?: string;
+  /** 換算の目安・通貨の注意を下に出さない（割り勘の行の小さな欄など） */
+  noHint?: boolean;
 }) {
   const [focus, setFocus] = useState(false);
   const n = parseMoney(value);
   const shown = !focus && n !== null && value.trim() !== "" ? formatPlain(n) : value;
   const euro = getCurrency() === "EUR";
   // 入力は記録の通貨（グループの通貨）。画面の通貨と違えば、換算した目安を出す
-  const hint = n !== null && n > 0 && getDisplayCurrency() !== getCurrency() ? formatMoney(n) : null;
+  const mismatch = getDisplayCurrency() !== getCurrency();
+  const hint = !noHint && n !== null && n > 0 && mismatch ? formatMoney(n) : null;
+  // 円の欄に「42,50」のような小数を入れた（ユーロのつもり）
+  const decimalInYen = !euro && n === null && /[.,，．]\d{1,2}$/.test(value.trim());
   return (
     <div>
       <div className="relative">
@@ -228,14 +264,21 @@ export function YenInput({
             if (n !== null && value.trim() !== "") onChange(euro ? (n / 100).toFixed(2).replace(/\.00$/, "") : String(n));
           }}
           onBlur={() => setFocus(false)}
-          onChange={(e) => onChange(euro ? e.target.value : e.target.value.replace(/[,，]/g, ""))}
+          onChange={(e) => onChange(e.target.value)}
           className={cn(
             "w-full rounded-xl border border-line bg-white pl-8 pr-3.5 text-ink placeholder:text-muted/60 num focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/10 aria-[invalid=true]:border-minus",
             large ? "h-16 text-[28px] font-extrabold" : "h-11 text-[15px] font-semibold",
           )}
         />
       </div>
-      {hint && <p className={cn("mt-1 text-right text-muted num", large ? "text-[13px]" : "text-[11.5px]")}>{hint}</p>}
+      {decimalInYen ? (
+        <p className="mt-1 text-[12.5px] font-semibold text-minus">{t("円は小数なしで入力します（例：4250）")}</p>
+      ) : hint ? (
+        <p className={cn("mt-1 text-right text-muted num", large ? "text-[13px]" : "text-[12px]")}>{hint}</p>
+      ) : !noHint && mismatch && !value.trim() ? (
+        // まだ何も入れていないとき：画面はユーロでも、入れるのは円（またはその逆）だと伝える
+        <p className="mt-1 text-right text-[12px] font-semibold text-ink-soft">{euro ? t("ユーロで入力します") : t("円で入力します")}</p>
+      ) : null}
     </div>
   );
 }

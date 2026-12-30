@@ -35,7 +35,7 @@ function FxNotice() {
   return (
     <div className="flex items-center justify-center gap-1.5 bg-brand-50 px-4 py-1 text-center text-[11.5px] font-medium text-brand-800 num">
       {r
-        ? t("≈ は {rate} で換算した目安（{date}・表示のみ）", {
+        ? t("≈ は目安：{rate}（{date}）", {
             rate: to === "EUR" ? `1 € = ${formatPlainRate(r.jpyPerEur)} ¥` : `1 € = ¥${formatPlainRate(r.jpyPerEur)}`,
             date: r.date ? formatDate(r.date) : "",
           })
@@ -72,7 +72,8 @@ export function Shell({ children }: { children: ReactNode }) {
           <div className="flex shrink-0 items-center gap-2">
             {/* 日本語・円 ⇔ フランス語・ユーロ（この端末だけ。ユーロは表示だけ換算） */}
             <ModeSwitch compact />
-            <button onClick={() => navigate("/settings")} className="rounded-full" aria-label={t("設定・プロフィール")}>
+            {/* 見た目は32pxのまま、押せる範囲は44px */}
+            <button onClick={() => navigate("/settings")} className="-m-1.5 rounded-full p-1.5" aria-label={t("設定・プロフィール")}>
               {profile && <PersonAvatar p={profile} size={32} />}
             </button>
           </div>
@@ -93,7 +94,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <div className="flex justify-center">
             <button
               onClick={() => navigate("/new")}
-              aria-label={t("立て替え・返金を記録")}
+              aria-label={t("立て替え・直接返したお金を記録")}
               className="-mt-6 flex size-14 items-center justify-center rounded-2xl bg-brand-600 text-white shadow-[0_8px_20px_-6px_rgb(31_122_85/0.6)] transition active:scale-95"
             >
               <Plus className="size-7" strokeWidth={2.4} />
@@ -125,7 +126,7 @@ export function Shell({ children }: { children: ReactNode }) {
               {h.id === data.house.id ? (
                 <Check className="size-5 text-brand-600" />
               ) : (
-                <span className="text-[12px] font-semibold text-brand-700">{t("切り替える")}</span>
+                <span className="-my-2 -mr-1 rounded-lg px-1.5 py-2.5 text-[12.5px] font-semibold text-brand-700">{t("切り替える")}</span>
               )}
             </button>
           ))}
@@ -160,7 +161,7 @@ function Tab({ href, label, icon: Icon, active }: { href: string; label: string;
     <button
       onClick={() => navigate(href)}
       aria-current={active ? "page" : undefined}
-      className={cn("flex h-full flex-col items-center justify-center gap-1 text-[10.5px] font-semibold", active ? "text-brand-700" : "text-muted")}
+      className={cn("flex h-full flex-col items-center justify-center gap-1 text-[11.5px] font-semibold", active ? "text-brand-700" : "text-muted")}
     >
       <Icon className="size-[22px]" strokeWidth={active ? 2.3 : 1.9} />
       {t(label)}

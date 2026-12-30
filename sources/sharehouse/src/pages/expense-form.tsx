@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { ArrowRight, Lock, Repeat, Trash2 } from "lucide-react";
-import { CategoryBadge, Money, PageHeader, PersonAvatar, Segmented, YenInput } from "@/components/bits";
+import { CategoryBadge, Money, PageHeader, PersonAvatar, Segmented, YenInput, amountLabel } from "@/components/bits";
 import { SplitEditor, splitError, useSplit, useSplitResult } from "@/components/split-editor";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -18,6 +18,7 @@ import { useHouse } from "@/lib/store";
 import type { Category, Expense } from "@/lib/types";
 import { cn, expenseTitle } from "@/lib/utils";
 
+import { afterRepayment, openBalances, suggestRepayment } from "@/lib/balance";
 import { dot, t } from "@/lib/i18n";
 import { tt } from "@/lib/phrase";
 type Mode = "expense" | "transfer";
@@ -41,13 +42,13 @@ export function ExpenseFormPage({ expenseId, query }: { expenseId?: string; quer
 
   return (
     <div className="space-y-4">
-      <PageHeader title={mode === "expense" ? t("立て替えを記録") : t("返金を記録")} back="/" />
+      <PageHeader title={mode === "expense" ? t("立て替えを記録") : t("直接返したお金を記録")} back="/" />
       <Segmented
         value={mode}
         onChange={setMode}
         options={[
           { value: "expense", label: t("立て替え") },
-          { value: "transfer", label: t("返金（直接払った）") },
+          { value: "transfer", label: t("直接返した") },
         ]}
       />
       {mode === "expense" ? (
@@ -151,6 +152,20 @@ function ExpenseForm({ existing, recurringId, recurringMonth }: { existing?: Exp
       )}
       {error && <Alert tone="danger">{error}</Alert>}
       {offline && <Alert tone="warn">{tt("オフラインのため保存できません。電波が戻ってから保存してください。")}</Alert>}
+      {/* 1人のうちに記録すると、あとから入った人には割り振られない（初めての人が「先に入れておこう」として困らないように） */}
+      {!existing && data.members.length < 2 && (
+        <Alert
+          tone="info"
+          title={t("先にメンバーを招待しませんか？")}
+          action={
+            <Button type="button" size="sm" variant="secondary" onClick={() => navigate("/settings?to=invite")}>
+              {t("招待する")}
+            </Button>
+          }
+        >
+          {t("いま記録すると自分だけの立て替えになり、あとから入った人には割り振られません。")}
+        </Alert>
+      )}
       {(rec || existing?.recurring_id) && (
         <button
           type="button"
@@ -167,7 +182,7 @@ function ExpenseForm({ existing, recurringId, recurringMonth }: { existing?: Exp
         </button>
       )}
       <Card className="space-y-4 p-5">
-        <Field label={t("金額")} htmlFor="amount">
+        <Field label={amountLabel()} htmlFor="amount">
           <YenInput id="amount" large value={amountText} onChange={setAmountText} invalid={!!amountText && !amount} />
         </Field>
         <CategoryPicker value={category} onChange={setCategory} />
@@ -247,14 +262,29 @@ function TransferForm({ presetFrom, presetTo, presetAmount }: { presetFrom?: str
   const { data, me, person, call, offline } = useHouse();
   const toast = useToast();
   const memberIds = data.members.map((m) => m.user_id);
-  const [from, setFrom] = useState(presetFrom && memberIds.includes(presetFrom) ? presetFrom : memberIds.includes(me) ? me : memberIds[0]);
-  const [to, setTo] = useState(presetTo && memberIds.includes(presetTo) ? presetTo : (memberIds.find((u) => u !== from) ?? ""));
-  const [amountText, setAmountText] = useState(presetAmount && /^\d+$/.test(presetAmount) ? moneyInputValue(Number(presetAmount)) : "");
+  const rows = openBalances(data.expenses, data.members);
+  // 精算画面の行から来たらその内容、そうでなければ未精算の残高から「自分が関わる送金」を初めから入れておく
+  // （初めての人が向きを確かめずに保存しても、貸し借りが逆に増えないように）
+  const [suggest] = useState(() => suggestRepayment(rows, me, memberIds));
+  const hasPreset = !!presetFrom && !!presetTo && memberIds.includes(presetFrom) && memberIds.includes(presetTo);
+  const [from, setFrom] = useState(hasPreset ? presetFrom! : suggest.from);
+  const [to, setTo] = useState(hasPreset ? presetTo! : suggest.to);
+  const [prefilled] = useState(() =>
+    presetAmount && /^\d+$/.test(presetAmount)
+      ? moneyInputValue(Number(presetAmount))
+      : !hasPreset && suggest.amount
+        ? moneyInputValue(suggest.amount)
+        : "",
+  );
+  const [amountText, setAmountText] = useState(prefilled);
   const [date, setDate] = useState(todayJST());
   const [memo, setMemo] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const amount = parseMoney(amountText);
+  const preview = amount && to && from !== to ? afterRepayment(rows, from, to, amount) : null;
+  const netLabel = (v: number) =>
+    v > 0 ? t("受け取る {amount}", { amount: formatMoney(v) }) : v < 0 ? t("支払う {amount}", { amount: formatMoney(-v) }) : t("精算なし");
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -317,9 +347,38 @@ function TransferForm({ presetFrom, presetTo, presetAmount }: { presetFrom?: str
           }}
         />
         <Picker label={t("受け取った人")} value={to} onChange={setTo} exclude={from} />
-        <Field label={t("金額")} htmlFor="tamount">
+        <Field label={amountLabel()} htmlFor="tamount">
           <YenInput id="tamount" large value={amountText} onChange={setAmountText} invalid={!!amountText && !amount} />
+          {/* 全額を最初から入れているので、一部だけ返した人が直し忘れないように */}
+          {prefilled && amountText === prefilled && (
+            <p className="mt-1.5 text-[12px] leading-[1.6] text-muted">{t("未精算の全額を入れてあります。一部だけ返したときは、金額を直してください。")}</p>
+          )}
         </Field>
+        {/* 記録したあとの2人の残高（向きの間違い・返しすぎに気づけるように） */}
+        {preview && (
+          <div
+            className={cn(
+              "rounded-xl px-3.5 py-3 text-[13px] leading-[1.7]",
+              preview.overpaid ? "bg-warn-soft text-warn" : "bg-canvas text-ink-soft",
+            )}
+          >
+            <p className="mb-1 font-semibold text-ink">{t("記録すると")}</p>
+            {[
+              [from, preview.fromBefore, preview.fromAfter],
+              [to, preview.toBefore, preview.toAfter],
+            ].map(([u, b, a]) => (
+              <div key={u as string} className="mt-1.5 num">
+                <b className="block truncate text-ink">{u === me ? t("自分") : person(u as string).display_name}</b>
+                <p className="flex flex-wrap items-baseline gap-x-1.5">
+                  <span className="whitespace-nowrap">{netLabel(b as number)}</span>
+                  <span aria-hidden>→</span>
+                  <span className="whitespace-nowrap font-semibold text-ink">{netLabel(a as number)}</span>
+                </p>
+              </div>
+            ))}
+            {preview.overpaid && <p className="mt-1 font-semibold">{t("返しすぎです。向きと金額を確かめてください。")}</p>}
+          </div>
+        )}
         <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0">
           <Field label={t("日付")} htmlFor="tdate">
             <Input id="tdate" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
@@ -330,10 +389,10 @@ function TransferForm({ presetFrom, presetTo, presetAmount }: { presetFrom?: str
         </div>
       </Card>
       <p className="px-1 text-[12px] leading-relaxed text-muted">
-        {tt("立て替えてもらった分を、締めを待たずに直接返したときに記録します。未精算の残高からすぐ差し引かれます。")}
+        {tt("立て替えてもらった分を、締めを待たずに現金や送金アプリで直接返したときに記録します。未精算の残高からすぐ差し引かれます。")}
       </p>
       <Button type="submit" size="lg" className="w-full" loading={busy} disabled={offline}>
-        {t("返金を記録する")}
+        {t("返したお金を記録する")}
       </Button>
     </form>
   );
@@ -350,7 +409,7 @@ function TransferView({ e }: { e: Expense }) {
     setBusy(true);
     try {
       await call("delete_expense", { p_expense_id: e.id });
-      toast.success(t("返金の記録を削除しました"));
+      toast.success(t("「直接返した」記録を削除しました"));
       navigate("/expenses", { replace: true });
     } catch (err) {
       toast.error(toMessage(err));
@@ -361,7 +420,7 @@ function TransferView({ e }: { e: Expense }) {
   return (
     <>
       <PageHeader
-        title={t("返金")}
+        title={t("直接返したお金")}
         back="/expenses"
         action={
           !e.closing_id && (
@@ -381,7 +440,7 @@ function TransferView({ e }: { e: Expense }) {
         <p className="mt-2 text-center text-[14px] font-semibold text-ink">
           {tt("{from} が {to} に払いました", { from: person(e.paid_by).display_name, to: person(to).display_name })}
         </p>
-        <Money value={e.amount} currency={e.currency} className="mt-1 block text-center text-[28px] font-extrabold text-ink" />
+        <Money dual value={e.amount} currency={e.currency} className="mt-1 block text-center text-[28px] font-extrabold text-ink" />
         <p className="mt-1 text-center text-[12px] text-muted">
           {formatDateLong(e.spent_on)}
           {e.memo && `${dot()}${e.memo}`}
@@ -390,8 +449,8 @@ function TransferView({ e }: { e: Expense }) {
       <Dialog
         open={confirm}
         onClose={() => setConfirm(false)}
-        title={t("この返金の記録を削除しますか？")}
-        description={t("未精算の残高が、返金する前の状態に戻ります。")}
+        title={t("この「直接返した」記録を削除しますか？")}
+        description={t("未精算の残高が、返す前の状態に戻ります。")}
         footer={
           <>
             <Button variant="outline" onClick={() => setConfirm(false)}>
@@ -457,7 +516,7 @@ function ClosedExpense({ e }: { e: Expense }) {
               {t("{name}が立替", { name: person(e.paid_by).display_name })}
             </p>
           </div>
-          <Money value={e.amount} currency={e.currency} className="text-[18px] font-extrabold" />
+          <Money dual value={e.amount} currency={e.currency} className="text-right text-[18px] font-extrabold" />
         </div>
         {e.recurring_id && (
           <Badge className="mt-3" tone="brand">

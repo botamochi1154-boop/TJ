@@ -145,15 +145,24 @@ export function SplitEditor({
             {t("割り勘の対象")}{" "}
             <span className="font-normal text-muted">{tt("（{n}/{total}人）", { n: users.length, total: memberIds.length })}</span>
           </p>
-          <div className="flex gap-3 text-[12px] font-semibold text-brand-700">
-            <button type="button" onClick={() => setTargets(new Set(memberIds))}>
+          <div className="-mr-2 flex text-[12.5px] font-semibold text-brand-700">
+            <button type="button" className="rounded-lg px-2 py-2" onClick={() => setTargets(new Set(memberIds))}>
               {t("全員")}
             </button>
-            <button type="button" onClick={() => setTargets(new Set(memberIds.filter((u) => u !== paidBy)))}>
+            <button type="button" className="rounded-lg px-2 py-2" onClick={() => setTargets(new Set(memberIds.filter((u) => u !== paidBy)))}>
               {t("立替者以外")}
             </button>
           </div>
         </div>
+        {/* 割り方は先に選ぶ（選ぶと下の行に入力欄が出る） */}
+        <Segmented
+          value={method}
+          onChange={chooseMethod}
+          options={(Object.keys(SPLIT_METHODS) as SplitMethod[])
+            .filter((m) => allowExact || m !== "exact")
+            .map((m) => ({ value: m, label: SPLIT_METHODS[m].label }))}
+        />
+        <p className="mb-3 mt-2 text-[12px] leading-[1.6] text-muted">{previewNote ?? SPLIT_METHODS[method].hint}</p>
         <div className="space-y-2">
           {memberIds.map((u) => {
             const p = person(u);
@@ -167,7 +176,12 @@ export function SplitEditor({
                   on ? "border-brand-200 bg-white" : "border-line bg-canvas/60",
                 )}
               >
-                <button type="button" onClick={() => toggle(u)} className="flex min-w-[9.5rem] flex-1 items-center gap-3 text-left" aria-pressed={on}>
+                <button
+                  type="button"
+                  onClick={() => toggle(u)}
+                  className={cn("-my-1.5 flex min-h-11 min-w-0 flex-1 items-center gap-2.5 py-1.5 text-left", method !== "equal" && on && "min-w-[8.5rem]")}
+                  aria-pressed={on}
+                >
                   <span
                     className={cn(
                       "flex size-6 shrink-0 items-center justify-center rounded-md border-2",
@@ -187,6 +201,7 @@ export function SplitEditor({
                           value={exact[u] ?? ""}
                           onChange={(v) => setExact((x) => ({ ...x, [u]: v }))}
                           ariaLabel={t("{0}の金額", { 0: p.display_name })}
+                          noHint
                         />
                       </div>
                     )}
@@ -199,7 +214,7 @@ export function SplitEditor({
                         className="h-11 w-16 rounded-xl border border-line bg-white text-center text-[15px] font-semibold num focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/10"
                       />
                     )}
-                    <Money value={share ?? 0} className={cn("w-20 text-right text-[14px] font-bold", share === undefined && "text-muted")} />
+                    <Money value={share ?? 0} className={cn("min-w-[4.5rem] text-right text-[14px] font-bold", share === undefined && "text-muted")} />
                   </div>
                 )}
               </div>
@@ -211,18 +226,10 @@ export function SplitEditor({
             {tt("対象が1人なので「{name}の個人立替」として記録します（共同予算には数えません）。", { name: person(users[0]).display_name })}
           </p>
         )}
-        <Segmented
-          className="mt-4"
-          value={method}
-          onChange={chooseMethod}
-          options={(Object.keys(SPLIT_METHODS) as SplitMethod[])
-            .filter((m) => allowExact || m !== "exact")
-            .map((m) => ({ value: m, label: SPLIT_METHODS[m].label }))}
-        />
-        <p className="mt-2 text-[12px] text-muted">{previewNote ?? SPLIT_METHODS[method].hint}</p>
+
         {method === "exact" && amount && (
           <p className={cn("mt-1 text-[12px] font-semibold num", exactSum === amount ? "text-plus" : "text-minus")}>
-            {t("合計")} {formatMoney(exactSum)}/ {formatMoney(amount)}
+            {t("合計")} {formatMoney(exactSum)} / {formatMoney(amount)}
             {exactSum !== amount && t("（あと {0}）", { 0: formatMoney(amount - exactSum) })}
           </p>
         )}

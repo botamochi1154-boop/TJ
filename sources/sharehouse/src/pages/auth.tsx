@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { KeyRound } from "lucide-react";
 import { ModeSwitch, Logo } from "@/components/bits";
 import { Button } from "@/components/ui/button";
@@ -11,21 +11,24 @@ import { supabase } from "@/lib/supabase";
 import { useStore } from "@/lib/store";
 
 import { t } from "@/lib/i18n";
-import { tt } from "@/lib/phrase";
+import { ph, tt } from "@/lib/phrase";
 import { groupDigits } from "@/lib/recovery";
 
 /** 画面で作った（すでに訳してある）エラー文。そのまま出す */
 class ShownError extends Error {}
 type Mode = "login" | "signup" | "forgot";
 
-function AuthFrame({ children, sub }: { children: React.ReactNode; sub?: string }) {
+function AuthFrame({ children, sub }: { children: React.ReactNode; sub?: React.ReactNode }) {
   return (
-    <div className="relative mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-5 py-10">
-      <ModeSwitch className="absolute right-5 top-[max(1rem,env(safe-area-inset-top))]" />
+    <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-5 py-6">
+      {/* 言語の切り替えはロゴに重ならないよう、いちばん上に普通に置く */}
+      <div className="mb-4 flex justify-end">
+        <ModeSwitch />
+      </div>
       <div className="mb-6 flex flex-col items-center text-center">
         <Logo />
         <p className="mt-3 text-[13px] leading-relaxed text-muted">
-          {sub ?? tt("いっしょに暮らすふたりや仲間の、立て替え・固定費・精算をまとめて記録。")}
+          {sub ? (typeof sub === "string" ? ph(sub) : sub) : tt("いっしょに暮らすふたりや仲間の、立て替え・固定費・精算をまとめて記録。")}
         </p>
       </div>
       <Card className="p-5">{children}</Card>
@@ -41,6 +44,18 @@ export function AuthPage({ inviteCode }: { inviteCode?: string }) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // 招待リンクから来たら、どのグループへの招待かを見せる（ログイン前でも名前だけは見られる）
+  const [inviteName, setInviteName] = useState<string | null>(null);
+  useEffect(() => {
+    if (!inviteCode) return;
+    let alive = true;
+    supabase.rpc("house_preview", { p_code: inviteCode.trim().toUpperCase() }).then(({ data }) => {
+      if (alive && Array.isArray(data) && data[0]?.house_name) setInviteName(String(data[0].house_name));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [inviteCode]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -68,7 +83,15 @@ export function AuthPage({ inviteCode }: { inviteCode?: string }) {
 
   const title = mode === "login" ? t("ログイン") : mode === "signup" ? t("新しく登録") : t("パスワードを決め直す");
   return (
-    <AuthFrame sub={inviteCode ? t("招待されています。登録（またはログイン）すると、そのままグループに入れます。") : undefined}>
+    <AuthFrame
+      sub={
+        inviteCode
+          ? inviteName
+            ? tt("「{name}」に招待されています。登録（またはログイン）すると、そのままグループに入れます。", { name: inviteName })
+            : tt("招待されています。登録（またはログイン）すると、そのままグループに入れます。")
+          : undefined
+      }
+    >
       <h1 className="mb-4 text-[17px] font-bold text-ink">{title}</h1>
       <form onSubmit={submit} className="space-y-4">
         {error && <Alert tone="danger">{error}</Alert>}
@@ -125,19 +148,19 @@ export function AuthPage({ inviteCode }: { inviteCode?: string }) {
           )}
         </Button>
       </form>
-      <div className="mt-5 space-y-2 text-center text-[13px]">
+      <div className="mt-3 text-center text-[13px]">
         {mode !== "login" && (
-          <button className="font-semibold text-brand-700" onClick={() => setMode("login")}>
+          <button className="block min-h-11 w-full font-semibold text-brand-700" onClick={() => setMode("login")}>
             {t("登録済みの方はログイン")}
           </button>
         )}
         {mode !== "signup" && (
-          <button className="block w-full font-semibold text-brand-700" onClick={() => setMode("signup")}>
+          <button className="block min-h-11 w-full font-semibold text-brand-700" onClick={() => setMode("signup")}>
             {t("はじめての方は新しく登録")}
           </button>
         )}
         {mode === "login" && (
-          <button className="block w-full text-muted" onClick={() => setMode("forgot")}>
+          <button className="block min-h-11 w-full text-muted" onClick={() => setMode("forgot")}>
             {t("パスワードを忘れたとき")}
           </button>
         )}

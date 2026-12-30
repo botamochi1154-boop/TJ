@@ -54,3 +54,26 @@ export function planTransfers(rows: BalanceRow[]): PlannedTransfer[] {
   }
   return lastPlan;
 }
+
+/**
+ * 返金（直接返した）フォームの初期値。
+ * 未精算の残高から「自分が払う送金」→「自分が受け取る送金」→ ほかの送金の順に選び、払う人・受け取る人・金額を入れておく。
+ * 送金が要らない（全員 0）ときは「自分 → ほかの人」、金額は空。
+ */
+export function suggestRepayment(rows: BalanceRow[], me: string, memberIds: string[]): { from: string; to: string; amount: number | null } {
+  const plan = planTransfers(rows);
+  const pick = plan.find((p) => p.from === me) ?? plan.find((p) => p.to === me) ?? plan[0];
+  if (pick) return { from: pick.from, to: pick.to, amount: pick.amount };
+  const from = memberIds.includes(me) ? me : (memberIds[0] ?? "");
+  return { from, to: memberIds.find((u) => u !== from) ?? "", amount: null };
+}
+
+/** 返金を記録したあとの2人の残高（正＝受け取る、負＝支払う）。返しすぎ（符号が逆になる）も分かる */
+export function afterRepayment(rows: BalanceRow[], from: string, to: string, amount: number) {
+  const net = (u: string) => rows.find((r) => r.userId === u)?.net ?? 0;
+  const fromBefore = net(from);
+  const toBefore = net(to);
+  const fromAfter = fromBefore + amount;
+  const toAfter = toBefore - amount;
+  return { fromBefore, fromAfter, toBefore, toAfter, overpaid: fromBefore < 0 && fromAfter > 0 };
+}
