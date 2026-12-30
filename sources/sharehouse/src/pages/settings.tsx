@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Check, Copy, House, KeyRound, LogOut, MessageCircle, Plus, RefreshCw, UserMinus } from "lucide-react";
+import { Check, Copy, DoorOpen, House, KeyRound, LogOut, MessageCircle, Plus, RefreshCw, UserMinus } from "lucide-react";
 import { PageHeader, PersonAvatar, SectionTitle, Segmented } from "@/components/bits";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -16,6 +16,7 @@ import { useHouse } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 import { getLang, setLang, t, type Currency, type Lang } from "@/lib/i18n";
+import { tt } from "@/lib/phrase";
 export function SettingsPage() {
   const { data, me, profile, person, call, refresh, offline, switchHouse } = useHouse();
   const toast = useToast();
@@ -111,22 +112,21 @@ export function SettingsPage() {
             )}
           </button>
         ))}
-        <button
-          onClick={() => navigate("/groups/new")}
-          className="flex w-full items-center gap-3 px-4 py-3 text-left text-[14px] font-semibold text-brand-700 hover:bg-canvas/60"
-        >
-          <span className="inline-flex size-9 items-center justify-center rounded-xl border border-dashed border-brand-300">
-            <Plus className="size-[18px]" />
-          </span>
-          {t("グループを作る・招待コードで入る")}
-        </button>
+        <div className="grid grid-cols-2 gap-2 p-3">
+          <Button variant="secondary" size="sm" onClick={() => navigate("/groups/new?mode=create")}>
+            <Plus /> {t("新しく作る")}
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => navigate("/groups/new?mode=join")}>
+            <DoorOpen /> {t("コードで参加")}
+          </Button>
+        </div>
       </Card>
       <SectionTitle>{t("招待")}</SectionTitle>
       <Card className="p-5">
         <p className="text-[12px] text-muted">
           {full
             ? t("満員です（{0}人まで）。", { 0: MAX_MEMBERS })
-            : t("いま{0}人（{1}人まで）。このコードかリンクを送ってください。", { 0: data.members.length, 1: MAX_MEMBERS })}
+            : tt("いま{0}人（{1}人まで）。このコードかリンクを送ってください。", { 0: data.members.length, 1: MAX_MEMBERS })}
         </p>
         <p className="my-3 text-center text-[28px] font-extrabold tracking-[0.25em] text-ink num">{data.house.invite_code}</p>
         <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
@@ -311,7 +311,7 @@ export function SettingsPage() {
           </Button>
         </form>
         <p className="mt-2 text-[11px] leading-relaxed text-muted">
-          {t("忘れたときは、グループのほかのメンバーに「再設定コード」を出してもらい、ログイン画面の「パスワードを忘れたとき」から決め直せます。")}
+          {tt("忘れたときは、グループのほかのメンバーに「再設定コード」を出してもらい、ログイン画面の「パスワードを忘れたとき」から決め直せます。")}
         </p>
       </Card>
       <div className="mt-6 flex flex-col items-center gap-2">
@@ -319,7 +319,7 @@ export function SettingsPage() {
           <LogOut /> {t("ログアウト")}
         </Button>
         <p className="text-center text-[11px] leading-relaxed text-muted">
-          {t("データは同じグループのメンバーだけが見られます（データベースの行単位のアクセス制御で保護）。")}
+          {tt("データは同じグループのメンバーだけが見られます（データベースの行単位のアクセス制御で保護）。")}
         </p>
       </div>
       <Dialog

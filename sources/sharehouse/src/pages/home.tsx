@@ -16,6 +16,7 @@ import { useHouse } from "@/lib/store";
 import { PendingInputCard } from "@/pages/recurring";
 
 import { t } from "@/lib/i18n";
+import { tt } from "@/lib/phrase";
 export function HomePage() {
   const { data } = useHouse();
   const open = data.expenses.filter((e) => !e.closing_id);
@@ -49,7 +50,7 @@ export function HomePage() {
             </Button>
           }
         >
-          {t("招待コードやLINEで、いっしょに暮らす人に入ってもらいます。")}
+          {tt("招待コードやLINEで、いっしょに暮らす人に入ってもらいます。")}
         </Alert>
       )}
       <div className="mb-1 grid grid-cols-3 gap-2">
@@ -93,7 +94,7 @@ export function HomePage() {
         >
           <Lock className="size-5 shrink-0 text-brand-700" />
           <span className="flex-1 text-[13px] text-brand-800">
-            {t("{month}からの立て替えが残っています。月が変わったので、締めて精算しませんか？", { month: formatMonthShort(oldest) })}
+            {tt("{month}からの立て替えが残っています。月が変わったので、締めて精算しませんか？", { month: formatMonthShort(oldest) })}
           </span>
           <ChevronRight className="size-4 shrink-0 text-brand-700" />
         </button>
@@ -118,7 +119,7 @@ export function HomePage() {
         {plan.length > 0 && (
           <button onClick={() => navigate("/settle")} className="mt-1 block w-full rounded-xl bg-canvas px-3.5 py-3 text-left">
             <p className="mb-1.5 flex items-center text-[12px] font-semibold text-ink-soft">
-              {t("いま締めると、送金はこの{n}回", { n: plan.length })}
+              {tt("いま締めると、送金はこの{n}回", { n: plan.length })}
               <ChevronRight className="ml-auto size-4 text-muted" />
             </p>
             {plan.map((tr) => (

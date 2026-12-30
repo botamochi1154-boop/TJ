@@ -45,6 +45,9 @@ export function onLangChange(f: () => void): () => void {
   return () => listeners.delete(f);
 }
 
+/** あとで t() で訳すキーの目印（その場では訳さない。訳漏れチェックが拾う） */
+export const tk = (key: string) => key;
+
 /** 言語が変わったら描き直す */
 export function useLang(): Lang {
   return useSyncExternalStore(onLangChange, getLang, getLang);

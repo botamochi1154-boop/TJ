@@ -71,8 +71,17 @@
   body {
     background: var(--color-canvas);
     color: var(--color-ink);
-    font-feature-settings: "palt" 1;
+    line-height: 1.65;
+    /* 小さい「ゃゅょっ」や句読点で行が始まらないようにする */
+    line-break: strict;
     -webkit-font-smoothing: antialiased;
+  }
+  p,
+  li,
+  h1,
+  h2,
+  h3 {
+    text-wrap: pretty;
   }
   input[type="date"]::-webkit-calendar-picker-indicator {
     opacity: 0.5;
@@ -90,6 +99,12 @@
     text-align: left;
     margin: 0;
   }
+}
+
+/* 文節ごとに折り返す（phrase.tsx が切れ目に <wbr> を入れる）。長すぎる文節だけはどこでも折り返す */
+.phrase {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 @utility num {

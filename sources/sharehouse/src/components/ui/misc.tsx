@@ -1,5 +1,6 @@
 import type { HTMLAttributes, ReactNode } from "react";
 import { CircleAlert, CircleCheck, Info, TriangleAlert } from "lucide-react";
+import { ph } from "@/lib/phrase";
 import { cn, initial } from "@/lib/utils";
 
 export function Badge({
@@ -102,13 +103,14 @@ export function Alert({
     danger: { cls: "bg-minus-soft text-[#8C2A23] border-[#F5D3CF]", Icon: CircleAlert },
   }[tone];
   return (
-    <div role={tone === "danger" ? "alert" : "status"} className={cn("flex gap-3 rounded-xl border px-4 py-3 text-[13px]", map.cls, className)}>
-      <map.Icon className="mt-0.5 size-[18px] shrink-0" aria-hidden />
-      <div className="min-w-0 flex-1 leading-relaxed">
-        {title && <p className="font-bold">{title}</p>}
-        {children && <div className={cn(title && "mt-0.5")}>{children}</div>}
+    <div role={tone === "danger" ? "alert" : "status"} className={cn("flex gap-3 rounded-2xl border px-4 py-3.5 text-[13.5px]", map.cls, className)}>
+      <map.Icon className="mt-[3px] size-[18px] shrink-0" aria-hidden />
+      <div className="min-w-0 flex-1 leading-[1.7]">
+        {title && <p className="font-bold">{ph(title)}</p>}
+        {children && <div className={cn(title && "mt-0.5")}>{ph(children)}</div>}
+        {/* ボタンは文の下に置く（横に置くと狭い画面で文が細切れになる） */}
+        {action && <div className="mt-2.5">{action}</div>}
       </div>
-      {action && <div className="shrink-0 self-center">{action}</div>}
     </div>
   );
 }
@@ -129,8 +131,8 @@ export function EmptyState({
   return (
     <div className={cn("flex flex-col items-center px-6 py-10 text-center", className)}>
       <div className="mb-3 flex size-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-600 [&_svg]:size-6">{icon}</div>
-      <p className="text-[15px] font-bold text-ink">{title}</p>
-      {description && <p className="mt-1 max-w-xs text-[13px] leading-relaxed text-muted">{description}</p>}
+      <p className="text-[15px] font-bold text-ink">{ph(title)}</p>
+      {description && <p className="mt-1.5 max-w-xs text-[13.5px] leading-[1.75] text-muted">{ph(description)}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   );

@@ -11,7 +11,12 @@ import { supabase } from "@/lib/supabase";
 import { useStore } from "@/lib/store";
 
 import { getLang, t, type Currency } from "@/lib/i18n";
-export function OnboardingPage({ inviteCode, adding }: { inviteCode?: string; adding?: boolean }) {
+import { tt } from "@/lib/phrase";
+/**
+ * グループを作る・招待コードで参加する画面。
+ * mode を指定したら（グループ切り替えの「新しく作る」「コードで参加」から来たとき）その片方だけを出す。
+ */
+export function OnboardingPage({ inviteCode, adding, mode }: { inviteCode?: string; adding?: boolean; mode?: "create" | "join" }) {
   const { call, profile } = useStore();
   const [houseName, setHouseName] = useState("");
   const [currency, setCurrencyChoice] = useState<Currency>(getLang() === "fr" ? "EUR" : "JPY");
@@ -60,6 +65,76 @@ export function OnboardingPage({ inviteCode, adding }: { inviteCode?: string; ad
     }
   }
 
+  const showJoin = mode !== "create";
+  const showCreate = mode !== "join";
+  // 招待リンクから来たときは参加を先に、それ以外は作るほうを先に出す
+  const joinFirst = !!inviteCode || mode === "join";
+  const joinCard = (
+    <Card className="p-5">
+      <h2 className="mb-3 flex items-center gap-2 text-[15px] font-bold text-ink">
+        <DoorOpen className="size-5 text-brand-600" /> {t("招待コードで入る")}
+      </h2>
+      <form onSubmit={join} className="space-y-3">
+        <Input
+          value={code}
+          onChange={(e) =>
+            setCode(
+              e.target.value
+                .toUpperCase()
+                .replace(/[^A-Z0-9]/g, "")
+                .slice(0, 8),
+            )
+          }
+          placeholder={t("8文字のコード")}
+          className="text-center text-lg font-bold tracking-[0.3em] num"
+          aria-label={t("招待コード")}
+          autoCapitalize="characters"
+        />
+        {preview && (
+          <p className="text-center text-[13px] text-ink-soft">
+            <b>{t("「{name}」", { name: preview.house_name })}</b>
+            {preview.is_full ? t("は満員です") : t("（いま{n}人）", { n: preview.member_count })}
+          </p>
+        )}
+        <Button type="submit" className="w-full" loading={busy === "join"} disabled={code.trim().length !== 8 || preview?.is_full}>
+          {t("このグループに入る")}
+        </Button>
+      </form>
+    </Card>
+  );
+  const createCard = (
+    <Card className="p-5">
+      <h2 className="mb-3 flex items-center gap-2 text-[15px] font-bold text-ink">
+        <House className="size-5 text-brand-600" /> {t("新しくグループを作る")}
+      </h2>
+      <form onSubmit={create} className="space-y-3">
+        <Field label={t("グループの名前")} htmlFor="hn" hint={t("ふたり暮らし、家族、シェアハウスなど。あとから変えられます")}>
+          <Input
+            id="hn"
+            value={houseName}
+            onChange={(e) => setHouseName(e.target.value)}
+            maxLength={40}
+            placeholder={t("さくら荘、〇〇家 など")}
+            required
+          />
+        </Field>
+        <Field label={t("通貨")} hint={t("記録を始めると変えられません")}>
+          <Segmented
+            value={currency}
+            onChange={setCurrencyChoice}
+            options={[
+              { value: "JPY", label: t("円（¥）") },
+              { value: "EUR", label: t("ユーロ（€）") },
+            ]}
+          />
+        </Field>
+        <Button type="submit" variant="secondary" className="w-full" loading={busy === "create"}>
+          {t("グループを作る")}
+        </Button>
+      </form>
+    </Card>
+  );
+
   return (
     <div className="mx-auto min-h-dvh max-w-sm px-5 py-10">
       <div className="mb-2 flex items-center">
@@ -73,9 +148,13 @@ export function OnboardingPage({ inviteCode, adding }: { inviteCode?: string; ad
       <div className="mb-6 flex flex-col items-center text-center">
         <Logo />
         <p className="mt-3 text-[13px] leading-relaxed text-muted">
-          {adding
-            ? t("新しいグループを作るか、招待コードで入ります。")
-            : t("ようこそ、{0}。まずグループを作るか、招待コードで入ります。", { 0: profile?.display_name ?? "" })}
+          {mode === "create"
+            ? tt("いっしょに暮らす人とのグループを新しく作ります。作ったあとで招待できます。")
+            : mode === "join"
+              ? tt("相手から届いた8文字の招待コードを入れてください。")
+              : adding
+                ? tt("新しいグループを作るか、招待コードで入ります。")
+                : tt("ようこそ、{0}。まずグループを作るか、招待コードで入ります。", { 0: profile?.display_name ?? "" })}
         </p>
       </div>
       {error && (
@@ -83,67 +162,19 @@ export function OnboardingPage({ inviteCode, adding }: { inviteCode?: string; ad
           {error}
         </Alert>
       )}
-      <Card className="p-5">
-        <h2 className="mb-3 flex items-center gap-2 text-[15px] font-bold text-ink">
-          <DoorOpen className="size-5 text-brand-600" /> {t("招待コードで入る")}
-        </h2>
-        <form onSubmit={join} className="space-y-3">
-          <Input
-            value={code}
-            onChange={(e) =>
-              setCode(
-                e.target.value
-                  .toUpperCase()
-                  .replace(/[^A-Z0-9]/g, "")
-                  .slice(0, 8),
-              )
-            }
-            placeholder={t("8文字のコード")}
-            className="text-center text-lg font-bold tracking-[0.3em] num"
-            aria-label={t("招待コード")}
-            autoCapitalize="characters"
-          />
-          {preview && (
-            <p className="text-center text-[13px] text-ink-soft">
-              <b>{t("「{name}」", { name: preview.house_name })}</b>
-              {preview.is_full ? t("は満員です") : t("（いま{n}人）", { n: preview.member_count })}
-            </p>
-          )}
-          <Button type="submit" className="w-full" loading={busy === "join"} disabled={code.trim().length !== 8 || preview?.is_full}>
-            {t("このグループに入る")}
-          </Button>
-        </form>
-      </Card>
-      <Card className="mt-4 p-5">
-        <h2 className="mb-3 flex items-center gap-2 text-[15px] font-bold text-ink">
-          <House className="size-5 text-brand-600" /> {t("新しくグループを作る")}
-        </h2>
-        <form onSubmit={create} className="space-y-3">
-          <Field label={t("グループの名前")} htmlFor="hn" hint={t("ふたり暮らし、家族、シェアハウスなど。あとから変えられます")}>
-            <Input
-              id="hn"
-              value={houseName}
-              onChange={(e) => setHouseName(e.target.value)}
-              maxLength={40}
-              placeholder={t("さくら荘、〇〇家 など")}
-              required
-            />
-          </Field>
-          <Field label={t("通貨")} hint={t("記録を始めると変えられません")}>
-            <Segmented
-              value={currency}
-              onChange={setCurrencyChoice}
-              options={[
-                { value: "JPY", label: t("円（¥）") },
-                { value: "EUR", label: t("ユーロ（€）") },
-              ]}
-            />
-          </Field>
-          <Button type="submit" variant="secondary" className="w-full" loading={busy === "create"}>
-            {t("グループを作る")}
-          </Button>
-        </form>
-      </Card>
+      <div className="space-y-4">
+        {joinFirst ? (
+          <>
+            {showJoin && joinCard}
+            {showCreate && createCard}
+          </>
+        ) : (
+          <>
+            {showCreate && createCard}
+            {showJoin && joinCard}
+          </>
+        )}
+      </div>
       {!adding && (
         <button onClick={() => supabase.auth.signOut()} className="mx-auto mt-6 flex items-center gap-1.5 text-[13px] text-muted">
           <LogOut className="size-4" /> {t("ログアウト")}

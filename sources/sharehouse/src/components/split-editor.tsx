@@ -9,13 +9,17 @@ import type { Category, Expense, Profile, SplitMethod } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 import { t } from "@/lib/i18n";
-export const SPLIT_ERRORS: Record<SplitError, string> = {
-  INVALID_AMOUNT: t("金額を入れてください"),
-  NO_PARTICIPANTS: t("対象者を1人以上選んでください"),
-  DUPLICATE_PARTICIPANT: t("対象者が重なっています"),
-  INVALID_SPLIT: t("割り方の入力を確かめてください"),
-  SPLIT_SUM_MISMATCH: t("金額指定の合計が支出額と合っていません"),
-};
+import { tt } from "@/lib/phrase";
+/** 割り方のエラー文（言語を切り替えても追従するよう、呼ぶたびに訳す） */
+export function splitError(e: SplitError): string {
+  return {
+    INVALID_AMOUNT: t("金額を入れてください"),
+    NO_PARTICIPANTS: t("対象者を1人以上選んでください"),
+    DUPLICATE_PARTICIPANT: t("対象者が重なっています"),
+    INVALID_SPLIT: t("割り方の入力を確かめてください"),
+    SPLIT_SUM_MISMATCH: t("金額指定の合計が支出額と合っていません"),
+  }[e];
+}
 
 export interface SplitInit {
   paidBy: string;
@@ -141,7 +145,8 @@ export function SplitEditor({
       <Card className="p-5">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <p className="text-[13px] font-semibold text-ink-soft">
-            {t("割り勘の対象")} <span className="font-normal text-muted">{t("（{n}/{total}人）", { n: users.length, total: memberIds.length })}</span>
+            {t("割り勘の対象")}{" "}
+            <span className="font-normal text-muted">{tt("（{n}/{total}人）", { n: users.length, total: memberIds.length })}</span>
           </p>
           <div className="flex gap-3 text-[12px] font-semibold text-brand-700">
             <button type="button" onClick={() => setTargets(new Set(memberIds))}>
@@ -206,7 +211,7 @@ export function SplitEditor({
         </div>
         {users.length === 1 && (
           <p className="mt-2 text-[12px] text-muted">
-            {t("対象が1人なので「{name}の個人立替」として記録します（共同予算には数えません）。", { name: person(users[0]).display_name })}
+            {tt("対象が1人なので「{name}の個人立替」として記録します（共同予算には数えません）。", { name: person(users[0]).display_name })}
           </p>
         )}
         <Segmented
@@ -224,7 +229,7 @@ export function SplitEditor({
             {exactSum !== amount && t("（あと {0}）", { 0: formatMoney(amount - exactSum) })}
           </p>
         )}
-        {result && !result.ok && <p className="mt-1 text-[12px] font-semibold text-minus">{SPLIT_ERRORS[result.error]}</p>}
+        {result && !result.ok && <p className="mt-1 text-[12px] font-semibold text-minus">{splitError(result.error)}</p>}
       </Card>
     </>
   );

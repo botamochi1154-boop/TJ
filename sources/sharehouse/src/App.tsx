@@ -89,7 +89,8 @@ function Gate() {
 
   const [a, b] = segments(path);
   const query = queryOf(path);
-  if (a === "groups" && b === "new") return <OnboardingPage adding />;
+  if (a === "groups" && b === "new")
+    return <OnboardingPage adding mode={query.get("mode") === "join" ? "join" : query.get("mode") === "create" ? "create" : undefined} />;
   let page;
   if (!a) page = <HomePage />;
   else if (a === "expenses") page = <ExpensesPage key={query.toString()} query={query} />;

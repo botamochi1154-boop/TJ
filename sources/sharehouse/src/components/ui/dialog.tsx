@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 import { t } from "@/lib/i18n";
+import { ph } from "@/lib/phrase";
 /** 下からせり上がるボトムシート（スマホ）／中央モーダル（PC） */
 /** 下からせり上がるボトムシート（スマホ）／中央モーダル（PC） */
 export function Dialog({
@@ -55,7 +56,7 @@ export function Dialog({
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 className="text-[17px] font-bold text-ink">{title}</h2>
-            {description && <p className="mt-1 text-[13px] leading-relaxed text-muted">{description}</p>}
+            {description && <p className="mt-1.5 text-[13.5px] leading-[1.75] text-muted">{ph(description)}</p>}
           </div>
           <button onClick={onClose} className="-m-1 rounded-lg p-1 text-muted hover:bg-canvas" aria-label={t("閉じる")}>
             <X className="size-5" />

@@ -11,6 +11,7 @@ import { supabase } from "@/lib/supabase";
 import { useStore } from "@/lib/store";
 
 import { t } from "@/lib/i18n";
+import { tt } from "@/lib/phrase";
 type Mode = "login" | "signup" | "forgot";
 
 function AuthFrame({ children, sub }: { children: React.ReactNode; sub?: string }) {
@@ -20,7 +21,7 @@ function AuthFrame({ children, sub }: { children: React.ReactNode; sub?: string 
       <div className="mb-6 flex flex-col items-center text-center">
         <Logo />
         <p className="mt-3 text-[13px] leading-relaxed text-muted">
-          {sub ?? t("いっしょに暮らすふたりや仲間の、立て替え・固定費・精算をまとめて記録。")}
+          {sub ?? tt("いっしょに暮らすふたりや仲間の、立て替え・固定費・精算をまとめて記録。")}
         </p>
       </div>
       <Card className="p-5">{children}</Card>
@@ -70,7 +71,7 @@ export function AuthPage({ inviteCode }: { inviteCode?: string }) {
         {error && <Alert tone="danger">{error}</Alert>}
         {mode === "forgot" && (
           <Alert tone="info">
-            {t("グループのほかのメンバーに、アプリの「設定 → メンバー」から6桁の再設定コードを出してもらってください（30分有効）。")}
+            {tt("グループのほかのメンバーに、アプリの「設定 → メンバー」から6桁の再設定コードを出してもらってください（30分有効）。")}
           </Alert>
         )}
         {mode === "signup" && (

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { ArrowLeftRight, Check, ChevronDown, House, PiggyBank, Plus, ReceiptText, WifiOff } from "lucide-react";
+import { ArrowLeftRight, Check, ChevronDown, DoorOpen, House, PiggyBank, Plus, ReceiptText, Users, WifiOff } from "lucide-react";
 import { Logo, PersonAvatar } from "@/components/bits";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -7,12 +7,14 @@ import { navigate, usePath } from "@/lib/router";
 import { useHouse } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
-import { t } from "@/lib/i18n";
+import { t, tk } from "@/lib/i18n";
+import { tt } from "@/lib/phrase";
+// label は訳す前の日本語（言語を切り替えたら描くときに訳す）
 const TABS = [
-  { href: "/", label: t("ホーム"), icon: House },
-  { href: "/expenses", label: t("記録"), icon: ReceiptText },
-  { href: "/budget", label: t("予算"), icon: PiggyBank },
-  { href: "/settle", label: t("精算"), icon: ArrowLeftRight },
+  { href: "/", label: tk("ホーム"), icon: House },
+  { href: "/expenses", label: tk("記録"), icon: ReceiptText },
+  { href: "/budget", label: tk("予算"), icon: PiggyBank },
+  { href: "/settle", label: tk("精算"), icon: ArrowLeftRight },
 ];
 
 const isActive = (path: string, href: string) => {
@@ -32,12 +34,14 @@ export function Shell({ children }: { children: ReactNode }) {
             <button onClick={() => navigate("/")} aria-label={t("ホーム")}>
               <Logo compact />
             </button>
+            {/* いまのグループ。押すと切り替え・新しく作る・参加ができる */}
             <button
               onClick={() => setPicker(true)}
-              className="flex min-w-0 items-center gap-1 rounded-lg px-1 py-1 hover:bg-canvas"
-              aria-label={t("グループを切り替える")}
+              className="flex min-w-0 items-center gap-1.5 rounded-full border border-line bg-white py-1.5 pl-2.5 pr-2 shadow-[0_1px_2px_rgb(16_40_30/0.05)] active:bg-canvas"
+              aria-label={t("グループを切り替える・作る")}
             >
-              <span className="truncate text-[15px] font-extrabold tracking-tight text-ink">{data.house.name}</span>
+              <Users className="size-4 shrink-0 text-brand-600" />
+              <span className="truncate text-[14px] font-bold text-ink">{data.house.name}</span>
               <ChevronDown className="size-4 shrink-0 text-muted" />
             </button>
           </div>
@@ -47,7 +51,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
         {offline && (
           <div className="flex items-center justify-center gap-1.5 bg-warn-soft py-1.5 text-[12px] font-semibold text-warn">
-            <WifiOff className="size-3.5" /> {t("オフライン：前回の内容を表示中（入力はつながってから）")}
+            <WifiOff className="size-3.5" /> {tt("オフライン：前回の内容を表示中（入力はつながってから）")}
           </div>
         )}
       </header>
@@ -71,7 +75,7 @@ export function Shell({ children }: { children: ReactNode }) {
           ))}
         </div>
       </nav>
-      <Dialog open={picker} onClose={() => setPicker(false)} title={t("グループ")} description={t("表示するグループを選びます")}>
+      <Dialog open={picker} onClose={() => setPicker(false)} title={t("グループ")} description={t("切り替える・新しく作る・招待コードで参加する")}>
         <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line">
           {data.houses.map((h) => (
             <button
@@ -89,20 +93,34 @@ export function Shell({ children }: { children: ReactNode }) {
                 <House className="size-[18px]" />
               </span>
               <span className="flex-1 truncate text-[14px] font-semibold text-ink">{h.name}</span>
-              {h.id === data.house.id && <Check className="size-5 text-brand-600" />}
+              {h.id === data.house.id ? (
+                <Check className="size-5 text-brand-600" />
+              ) : (
+                <span className="text-[12px] font-semibold text-brand-700">{t("切り替える")}</span>
+              )}
             </button>
           ))}
         </div>
-        <Button
-          variant="secondary"
-          className="mt-3 w-full"
-          onClick={() => {
-            setPicker(false);
-            navigate("/groups/new");
-          }}
-        >
-          <Plus /> {t("グループを作る・招待コードで入る")}
-        </Button>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setPicker(false);
+              navigate("/groups/new?mode=create");
+            }}
+          >
+            <Plus /> {t("新しく作る")}
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setPicker(false);
+              navigate("/groups/new?mode=join");
+            }}
+          >
+            <DoorOpen /> {t("コードで参加")}
+          </Button>
+        </div>
       </Dialog>
     </div>
   );
@@ -116,7 +134,7 @@ function Tab({ href, label, icon: Icon, active }: { href: string; label: string;
       className={cn("flex h-full flex-col items-center justify-center gap-1 text-[10.5px] font-semibold", active ? "text-brand-700" : "text-muted")}
     >
       <Icon className="size-[22px]" strokeWidth={active ? 2.3 : 1.9} />
-      {label}
+      {t(label)}
     </button>
   );
 }

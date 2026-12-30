@@ -14,7 +14,7 @@ const files = [];
 
 const used = new Set();
 for (const f of files) {
-  for (const m of readFileSync(f, "utf8").matchAll(/\bt\(\s*("(?:[^"\\]|\\.)*")/g)) used.add(JSON.parse(m[1]));
+  for (const m of readFileSync(f, "utf8").matchAll(/\bt[tk]?\(\s*("(?:[^"\\]|\\.)*")/g)) used.add(JSON.parse(m[1]));
 }
 const src = readFileSync(join(root, "lib/i18n-fr.ts"), "utf8");
 const fr = new Map();

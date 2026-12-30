@@ -17,6 +17,7 @@ import { useHouse } from "@/lib/store";
 import type { Expense } from "@/lib/types";
 
 import { dot, t } from "@/lib/i18n";
+import { tt } from "@/lib/phrase";
 export function SettlePage() {
   const { data, person, call, offline } = useHouse();
   const toast = useToast();
@@ -62,7 +63,7 @@ export function SettlePage() {
           </div>
         </>
       )}
-      <SectionTitle>{t("精算シミュレーション（未精算 {n}件）", { n: open.length })}</SectionTitle>
+      <SectionTitle>{tt("精算シミュレーション（未精算 {n}件）", { n: open.length })}</SectionTitle>
       <Card className="px-5 pb-5 pt-3">
         {open.length === 0 ? (
           <EmptyState
@@ -75,7 +76,7 @@ export function SettlePage() {
             <BalanceTable rows={rows} />
             <div className="mt-2 rounded-xl bg-canvas p-3.5">
               <p className="mb-2 text-[12px] font-semibold text-ink-soft">
-                {plan.length === 0 ? t("送金は不要です（全員の差額が0）") : t("必要な送金は{n}回だけ", { n: plan.length })}
+                {plan.length === 0 ? tt("送金は不要です（全員の差額が0）") : t("必要な送金は{n}回だけ", { n: plan.length })}
               </p>
               {plan.map((tr) => (
                 <button
@@ -88,13 +89,13 @@ export function SettlePage() {
                 </button>
               ))}
               {plan.length > 0 && (
-                <p className="mt-1 text-[11px] text-muted">{t("締めずに先に払ったときは、行をタップすると返金として記録できます。")}</p>
+                <p className="mt-1 text-[11px] text-muted">{tt("締めずに先に払ったときは、行をタップすると返金として記録できます。")}</p>
               )}
             </div>
             <Button size="lg" className="mt-4 w-full" onClick={() => setConfirm(true)} disabled={offline}>
               <Lock /> {t("ここまでで締める")}
             </Button>
-            <p className="mt-2 text-center text-[11px] text-muted">{t("締めると、この内容で確定して残高は0から再スタートします。")}</p>
+            <p className="mt-2 text-center text-[11px] text-muted">{tt("締めると、この内容で確定して残高は0から再スタートします。")}</p>
           </>
         )}
       </Card>
@@ -189,7 +190,7 @@ export function ClosingPage({ id }: { id: string }) {
     return (
       <>
         <PageHeader title={t("精算")} back="/settle" />
-        <Alert tone="warn">{t("この精算は見つかりませんでした。")}</Alert>
+        <Alert tone="warn">{tt("この精算は見つかりませんでした。")}</Alert>
       </>
     );
   }
@@ -200,7 +201,7 @@ export function ClosingPage({ id }: { id: string }) {
       <PageHeader title={t("第{0}回の精算", { 0: closing.seq })} back="/settle" />
       <Card className="p-5">
         <p className="text-[12px] text-muted">
-          {t("{time}に{name}が締めました", { time: formatDateTime(closing.closed_at), name: person(closing.closed_by).display_name })}
+          {tt("{time}に{name}が締めました", { time: formatDateTime(closing.closed_at), name: person(closing.closed_by).display_name })}
         </p>
         <div className="mt-1 flex items-baseline justify-between">
           <p className="text-[13px] text-ink-soft">

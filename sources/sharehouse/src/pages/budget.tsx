@@ -16,6 +16,7 @@ import { useHouse } from "@/lib/store";
 import type { BudgetScope } from "@/lib/types";
 
 import { dot, t } from "@/lib/i18n";
+import { tt } from "@/lib/phrase";
 const monthLabel = (m: string) => formatMonth(m);
 
 export function BudgetPage() {
@@ -80,7 +81,7 @@ export function BudgetPage() {
                 {scope !== "total" && <CategoryBadge category={scope} size={34} />}
                 <div className="min-w-0 flex-1">
                   <p className={big ? "text-[15px] font-bold text-ink" : "text-[14px] font-semibold text-ink"}>{scopeLabel(scope)}</p>
-                  {inherited && <p className="text-[11px] text-muted">{t("{month}の設定を引き継ぎ", { month: monthLabel(eff.from) })}</p>}
+                  {inherited && <p className="text-[11px] text-muted">{tt("{month}の設定を引き継ぎ", { month: monthLabel(eff.from) })}</p>}
                 </div>
                 <button
                   onClick={() => open(scope)}
@@ -116,7 +117,7 @@ export function BudgetPage() {
         })}
       </div>
       <p className="mt-4 px-1 text-[11px] leading-relaxed text-muted">
-        {t(
+        {tt(
           "使用額は立て替えた日の月で数えます（精算済みも含む）。1人だけが負担する個人立替と、返金は数えません。金額をタップすると、その月の記録が見られます。設定がない月は、前の月の予算を引き継ぎます。",
         )}
       </p>

@@ -1,5 +1,6 @@
 import { forwardRef, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { ChevronDown } from "lucide-react";
+import { ph } from "@/lib/phrase";
 import { cn } from "@/lib/utils";
 
 import { t } from "@/lib/i18n";
@@ -58,11 +59,11 @@ export function Field({
       </Label>
       {children}
       {error ? (
-        <p className="mt-1.5 text-xs font-medium text-minus" role="alert">
-          {error}
+        <p className="mt-1.5 text-[12.5px] leading-[1.6] font-medium text-minus" role="alert">
+          {ph(error)}
         </p>
       ) : hint ? (
-        <p className="mt-1.5 text-xs text-muted">{hint}</p>
+        <p className="mt-1.5 text-[12.5px] leading-[1.6] text-muted">{ph(hint)}</p>
       ) : null}
     </div>
   );

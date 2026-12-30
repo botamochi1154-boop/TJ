@@ -14,6 +14,7 @@ import type { Expense, Transfer } from "@/lib/types";
 import { cn, expenseTitle } from "@/lib/utils";
 
 import { dot, t } from "@/lib/i18n";
+import { tt } from "@/lib/phrase";
 export function ExpenseRow({ e, showDate }: { e: Expense; showDate?: boolean }) {
   const { person, me } = useHouse();
   if (e.kind === "transfer") {
@@ -25,7 +26,7 @@ export function ExpenseRow({ e, showDate }: { e: Expense; showDate?: boolean }) 
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[14px] font-semibold text-ink">
-            {t("返金：{from} → {to}", { from: person(e.paid_by).display_name, to: person(to).display_name })}
+            {tt("返金：{from} → {to}", { from: person(e.paid_by).display_name, to: person(to).display_name })}
           </p>
           <p className="truncate text-[12px] text-muted">
             {showDate && `${formatDate(e.spent_on)}${dot()}`}
@@ -55,7 +56,7 @@ export function ExpenseRow({ e, showDate }: { e: Expense; showDate?: boolean }) 
         </p>
         <p className="truncate text-[12px] text-muted">
           {showDate && `${formatDate(e.spent_on)}${dot()}`}
-          {t("{name}が立替・{who}", { name: person(e.paid_by).display_name, who })}
+          {tt("{name}が立替・{who}", { name: person(e.paid_by).display_name, who })}
         </p>
       </div>
       <div className="shrink-0 text-right">
@@ -166,7 +167,6 @@ export function TransferRow({ t: tr, linkToClosing = true }: { t: Transfer; link
 }
 
 /** 各人の立替・負担・返金・差額。行をタップするとその人の支出一覧へ（linkable=false なら表示だけ） */
-/** 各人の立替・負担・返金・差額。行をタップするとその人の支出一覧へ（linkable=false なら表示だけ） */
 export function BalanceTable({
   rows,
   linkable = true,
@@ -186,9 +186,11 @@ export function BalanceTable({
                 {person(r.userId).display_name}
                 {r.userId === me && <span className="ml-1 text-[11px] font-normal text-muted">{t("（自分）")}</span>}
               </p>
-              <p className="text-[12px] text-muted num">
-                {`${t("立替 {amount}", { amount: formatMoney(r.paid) })}${dot()}${t("負担 {amount}", { amount: formatMoney(r.owed) })}`}
-                {r.transfer ? `${dot()}${t("返金 {amount}", { amount: formatMoney(r.transfer, { sign: true }) })}` : ""}
+              {/* 「立替 ¥75,000」などはひとかたまりで折り返す（金額だけ次の行に落ちないように） */}
+              <p className="mt-0.5 flex flex-wrap gap-x-2.5 text-[12.5px] leading-[1.6] text-muted num">
+                <span className="whitespace-nowrap">{t("立替 {amount}", { amount: formatMoney(r.paid) })}</span>
+                <span className="whitespace-nowrap">{t("負担 {amount}", { amount: formatMoney(r.owed) })}</span>
+                {r.transfer ? <span className="whitespace-nowrap">{t("返金 {amount}", { amount: formatMoney(r.transfer, { sign: true }) })}</span> : null}
               </p>
             </div>
             <div className="text-right">
