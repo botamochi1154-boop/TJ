@@ -569,6 +569,43 @@ h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ph.sm span{left:4px;bottom:4px;font-size:10px;padding:1px 5px}
 .phbig{width:100%;border-radius:18px;display:block;max-height:62vh;object-fit:contain;background:var(--fill)}
 .wakev{position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1}
+/* month targets + year table + coach */
+.mrow{display:grid;grid-template-columns:74px 1fr auto 22px;align-items:center;gap:10px;min-height:34px}
+.mn{font-size:14px;font-weight:700;color:var(--text2);white-space:nowrap}
+.mbar{height:8px;border-radius:4px;background:var(--fill);overflow:hidden}
+.mbar i{display:block;height:100%;border-radius:4px;background:var(--grad)}
+.mbar.ok i{background:var(--good)}
+.mrow b{font-size:17px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mrow b small{font-size:12px;color:var(--text2);font-weight:600}
+.mk{width:22px;height:22px;border-radius:11px;display:grid;place-items:center;color:transparent}
+.mk.on{background:var(--good);color:#fff}
+.mk svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.ychk{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.ychk li{position:relative;padding-left:16px;font-size:15px;line-height:1.6;font-weight:500}
+.ychk li::before{content:"";position:absolute;left:2px;top:.68em;width:6px;height:6px;border-radius:3px;background:var(--accent)}
+.ai-q{margin:0;font-size:14px;font-weight:700;color:var(--text2)}
+.ai-out{margin:0;font-size:15px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+.ai-err{margin:0;font-size:13px;font-weight:700;color:var(--accent-ink)}
+.ai-ask{display:flex;gap:8px;align-items:center}
+.ai-ask .memo{flex:1;min-width:0}
+.ib.send{width:44px;height:44px;border-radius:22px;background:var(--ink);color:#fff}
+.ib.send svg{width:18px;height:18px}
+.yt-g{display:grid;gap:4px}
+.yt-row{display:grid;grid-template-columns:34px repeat(4,minmax(0,1fr));gap:4px;align-items:stretch}
+.yt-h span{font-size:11px;font-weight:700;color:var(--text2);text-align:center;white-space:nowrap;overflow:hidden}
+.yt-m{font-size:13px;font-weight:700;align-self:center;white-space:nowrap}
+.yt-c{border-radius:10px;padding:5px 2px;text-align:center;display:grid;gap:1px;min-width:0}
+.yt-c span{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.yt-c i{font-style:normal;font-size:11px;font-weight:700;color:var(--text2);display:flex;align-items:center;justify-content:center;gap:2px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.yt-c i svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.yt-row.fut .yt-c span{color:var(--text3);font-weight:600}
+.yt-row.fut .yt-m{color:var(--text3)}
+.yt-c.ok{background:rgba(18,163,91,.12)}
+.yt-c.ok i{color:var(--good)}
+.yt-c.ng{background:rgba(255,82,54,.08)}
+.yt-c.ng i{color:var(--accent-ink)}
+.yt-row.cur .yt-c{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.yt-row.cur .yt-m{color:var(--accent-ink)}
 /* stretch menus */
 .optw{display:flex;gap:8px;align-items:stretch}
 .optw .opt{flex:1;min-width:0}
@@ -669,11 +706,13 @@ const DEFAULT_PROGRAM = [
   {name:'Upper', sub:'上半身基礎', ex:[{id:'benchv', sets:4, rmin:8, reps:10, rest:150}, {id:'pullup', sets:3, rmin:8, reps:12, rest:120}, {id:'machinerow', sets:3, rmin:8, reps:10, rest:120, inc:2.5}, {id:'lateral', sets:3, rmin:12, reps:15, rest:60}]},
   {name:'Lower', sub:'脚・裏側', ex:[{id:'dead', sets:4, reps:5, rest:180, inc:2.5}, {id:'legcurl', sets:3, rmin:10, reps:12, rest:90, inc:2.5}, {id:'legpress', sets:3, rmin:10, reps:12, rest:120, inc:2.5}, {id:'abmachine', sets:3, rmin:10, reps:15, rest:60}]}
 ];
-const PLAN_V = 2;
+const PLAN_V = 3;
 function planMigrate(){
-  if (S.settings.planV === PLAN_V) return false;
-  S.settings.program = JSON.parse(JSON.stringify(DEFAULT_PROGRAM));
-  S.settings.schedule = 'weekday'; S.settings.planV = PLAN_V; ui.trainDay = null; ui.edDay = null; ui.edOpen = null;
+  const v = Number(S.settings.planV) || 0;
+  if (v >= PLAN_V) return false;
+  if (v < 2) { S.settings.program = JSON.parse(JSON.stringify(DEFAULT_PROGRAM)); S.settings.schedule = 'weekday'; ui.trainDay = null; ui.edDay = null; ui.edOpen = null; }
+  if (!S.settings.year) { ypTmp = null; S.settings.year = defaultYear(); }
+  S.settings.planV = PLAN_V;
   return true;
 }
 function planMigrateSave(){ if (planMigrate()) { saveSettings(true); render(false); } }
@@ -886,6 +925,7 @@ async function connect(){
   try {
     if (!window.claude || typeof window.claude.use !== 'function') { setSync('local'); planMigrateSave(); return; }
     window.claude.use('assets').then(a => { Assets.api = a || null; if (a && ui.tab === 'records') render(false); }, () => {});
+    window.claude.use('sample').then(f => { AI.fn = typeof f === 'function' ? f : null; if (AI.fn && ui.tab === 'records') render(false); }, () => {});
     const r = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
     db = r[0]; user = r[1];
   } catch (e) {}
@@ -1343,7 +1383,7 @@ function renderHome(){
     '<div class="row-b" style="align-items:flex-end"><div class="big">' + n1(best) + '<small>kg</small></div>' + (m ? '<span class="chip">次 ' + m + 'kg</span>' : '<span class="chip good">' + kg(tg) + 'kg 達成</span>') + '</div>' +
     ((EX[goalLift()] || {}).type === 'bar' ? barbell(Math.floor(best / 2.5 + 1e-9) * 2.5) : '') +
     '<div class="pbar"><i style="width:' + Math.max(2, Math.min(100, (best - base) / span * 100)).toFixed(1) + '%"></i>' + ticks + '</div><div class="pticks">' + tickLbl + '</div></div>';
-  return head(fmtJa(t), '今日', right) + noteHtml(alertItem()) + '<div class="grp">' + todo + '</div>' + hero + week + bench;
+  return head(fmtJa(t), '今日', right) + noteHtml(alertItem()) + '<div class="grp">' + todo + '</div>' + hero + week + monthCard() + bench;
 }
 
 /* ---------- workout ---------- */
@@ -1483,13 +1523,182 @@ function renderFood(){
 }
 
 /* ---------- records ---------- */
+/* ================= 1-year plan (big3 + body weight) ================= */
+const YL = [['bench','ベンチ'], ['squat','スクワット'], ['dead','デッド']];
+const r25 = v => Math.round(v / 2.5) * 2.5;
+function ymAdd(ym, n){ const p = ym.split('-').map(Number), d = new Date(p[0], p[1] - 1 + n, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+function monthEnd(ym){ const p = ym.split('-').map(Number); return ym + '-' + String(new Date(p[0], p[1], 0).getDate()).padStart(2, '0'); }
+function liftIdsOf(k){ return k === 'bench' ? ['bench', 'benchv'] : [k]; }
+function liftBest(k, from, to){ let m = 0; liftIdsOf(k).forEach(id => sessionsOf(id).forEach(s => { if (s.date >= from && s.date <= to) m = Math.max(m, bestE1Sets(s.sets)); })); return m; }
+/* best estimate of the last 14 days at each session: heavy and medium days don't zigzag */
+function rollMax(pts, days){ return pts.map((p, i) => { let m = p.v; for (let j = i - 1; j >= 0 && pts[j].date > addDays(p.date, -days); j--) m = Math.max(m, pts[j].v); return {date: p.date, v: m}; }); }
+function liftPoints(k, from, to){
+  const map = {};
+  liftIdsOf(k).forEach(id => sessionsOf(id).forEach(s => { if (s.date < from || s.date > to) return; const e = bestE1Sets(s.sets); if (e > 0) map[s.date] = Math.max(map[s.date] || 0, e); }));
+  return Object.keys(map).sort().map(d => ({date: d, v: map[d]}));
+}
+function defaultYear(){
+  const t = today(), start = parseYmd(t).getDate() >= 25 ? ymAdd(t.slice(0, 7), 1) : t.slice(0, 7), from = addDays(t, -60), ref = benchRef();
+  const bs = r25(Math.max(ref, liftBest('bench', from, t))), ss = r25(Math.max(ref * 1.25, liftBest('squat', from, t))), ds = r25(Math.max(ref * 1.5, liftBest('dead', from, t)));
+  const a7 = avg7(weightSeries(), t), bw = Math.round((a7 != null ? a7 : Number(S.settings.startWeight) || 70) * 10) / 10;
+  return {start, lifts: {bench: {s: bs, g: bs + 25}, squat: {s: ss, g: ss + 30}, dead: {s: ds, g: ds + 45}}, bw: {s: bw, g: Number(S.settings.goalWeight) || Math.round(bw + 6)}};
+}
+let ypTmp = null;
+function yearPlan(){ return S.settings.year || ypTmp || (ypTmp = defaultYear()); }
+const ypStart = yp => yp.start + '-01';
+const ypEnd = yp => monthEnd(ymAdd(yp.start, 11));
+const ycurve = x => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 1.5);
+function yTarget(yp, k, m){
+  if (k === 'bw') { const b = yp.bw; return Math.round((b.s + (b.g - b.s) * Math.min(12, m) / 12) * 10) / 10; }
+  const l = yp.lifts[k]; return r25(l.s + (l.g - l.s) * ycurve(m / 12));
+}
+function yPlanAt(yp, k, date){ const l = yp.lifts[k], m = diffDays(date, ypStart(yp)) / 30.44; return l.s + (l.g - l.s) * ycurve(m / 12); }
+/* which plan month we are in: 1..12 (before the start = 1, after the end = 12) */
+function yMonthNo(yp){ const t = today().slice(0, 7); for (let m = 1; m <= 12; m++) if (ymAdd(yp.start, m - 1) >= t) return m; return 12; }
+function liftNow(k){ const t = today(); return liftBest(k, addDays(t, -30), t); }
+function bwAt(date){ return avg7(weightSeries(), date); }
+function yActual(yp, k, m){
+  const ym = ymAdd(yp.start, m - 1), cur = ym === today().slice(0, 7);
+  if (k === 'bw') return bwAt(cur ? today() : monthEnd(ym));
+  return cur ? liftNow(k) : liftBest(k, ym + '-01', monthEnd(ym));
+}
+function yOk(yp, k, m, v){ if (v == null || !v) return false; if (k !== 'bw') return v >= yTarget(yp, k, m) - 1e-9; const b = yp.bw, tg = yTarget(yp, 'bw', m); return b.g >= b.s ? v >= tg - 0.3 : v <= tg + 0.3; }
+
+/* a short check written from the data (works everywhere, no AI needed) */
+function yearCheck(){
+  const yp = yearPlan(), t = today(), out = [], behind = [], ahead = [];
+  const notes = []; for (let i = 0; i < 14; i++) { const wo = (S.days[addDays(t, -i)] || {}).wo; if (!wo) continue; if (wo.note) notes.push(wo.note); Object.keys(wo.ex || {}).forEach(id => { if (wo.ex[id].note) notes.push(wo.ex[id].note); }); }
+  if (notes.some(n => /痛|違和感|しびれ/.test(n))) out.push('最近のメモに「痛い・違和感」があります。その種目は重さを上げず、続くなら休むか病院へ。');
+  if (t < ypStart(yp)) out.push(Number(yp.start.slice(5)) + '月からスタート。最初の1か月は、フォームを固めながら毎回の上限回数を狙いましょう。');
+  else YL.forEach(([k, nm]) => { const cur = liftNow(k), exp = yPlanAt(yp, k, t); if (!cur) return; if (cur < exp - 2.5) behind.push(nm + '（約' + n1(exp - cur) + 'kg）'); else if (cur > exp + 2.5) ahead.push(nm); });
+  if (behind.length) out.push(behind.join('・') + 'が予定より遅れています。食事と睡眠を見直し、下限の回数を割る日は重さを据え置きに。');
+  for (const id of ['bench', 'squat', 'dead']) { const s = stallOf(id); if (s && out.length < 3) { out.push(s.text); break; } }
+  const f = foodStats(); if (out.length < 3 && f.logged >= 3 && f.kHit < f.logged / 2) out.push('直近7日でカロリー目標に届いたのは' + f.kHit + '日。重さが伸びない一番の原因になりやすいです。');
+  const w = weightAdvice(); if (out.length < 3 && w.l === 'warn') out.push(w.text);
+  if (out.length < 3 && ahead.length) out.push(ahead.join('・') + 'は予定より先に進んでいます。この調子で。');
+  if (!out.length) out.push('今のところ予定どおりです。この調子で続けましょう。');
+  return out.slice(0, 3);
+}
+
+function monthCard(){
+  const yp = yearPlan(), m = yMonthNo(yp), ym = ymAdd(yp.start, m - 1);
+  const rows = YL.map(([k, nm]) => {
+    const tg = yTarget(yp, k, m), cur = liftNow(k), l = yp.lifts[k], ok = cur >= tg - 1e-9;
+    const pct = Math.max(3, Math.min(100, (cur - l.s) / Math.max(1, tg - l.s) * 100));
+    return '<div class="mrow"><span class="mn">' + nm + '</span><div class="mbar' + (ok ? ' ok' : '') + '"><i style="width:' + (cur ? pct.toFixed(0) : 0) + '%"></i></div><b>' + (cur ? n1(cur) : '—') + '<small> / ' + kg(tg) + '</small></b><span class="mk' + (ok ? ' on' : '') + '">' + (ok ? IC.check : '') + '</span></div>';
+  }).join('');
+  return '<div class="card tap" role="button" tabindex="0" data-action="gorec" data-v="bench"><div class="row-b"><b class="ct">' + Number(ym.slice(5)) + '月の目標</b>' + IC.chev + '</div>' + rows + '</div>';
+}
+
+function aiCard(){
+  if (!AI.fn) return '';
+  const c = S.settings.coach || {}, busy = !!ui.aiBusy;
+  const body = busy ? (ui.aiQ ? '<p class="ai-q">' + esc(ui.aiQ) + '</p>' : '') + '<p class="ai-out" id="aiOut">' + esc(ui.aiText || '考えています…') + '</p>'
+    : c.a ? (c.q ? '<p class="ai-q">' + esc(c.q) + '</p>' : '') + '<p class="ai-out">' + esc(c.a) + '</p>'
+    : '<p class="muted small" style="margin:0;font-weight:600">記録と1年プランをもとに、今やることを教えてくれます。</p>';
+  return '<section class="card ai"><div class="row-b"><b class="ct">AIコーチ</b>' + (c.at && !busy ? '<span class="muted small" style="font-weight:700">' + fmtMD(c.at) + '</span>' : '') + '</div>' + body +
+    (ui.aiErr ? '<p class="ai-err">' + esc(ui.aiErr) + '</p>' : '') +
+    (busy ? '<button type="button" class="tbtn muted center" data-action="aistop">やめる</button>'
+          : '<button type="button" class="btn grad" data-action="aiask" data-mode="month">今月のアドバイスをもらう</button>' +
+            '<div class="ai-ask"><input id="aiQ" class="memo" type="text" maxlength="120" placeholder="AIに質問する" aria-label="AIコーチに質問"><button type="button" class="ib send" data-action="aiask" data-mode="q" aria-label="送る">' + IC.arrow + '</button></div>') +
+    '</section>';
+}
+
+function recYear(){
+  const yp = yearPlan(), t = today(), m = yMonthNo(yp), ym = ymAdd(yp.start, m - 1), started = t >= ypStart(yp);
+  const k = YL.some(x => x[0] === ui.yLift) ? ui.yLift : 'bench', l = yp.lifts[k];
+  const from = ypStart(yp), to = ypEnd(yp);
+  const pts = [{date: from, v: l.s}].concat(rollMax(liftPoints(k, addDays(from, -14), to), 14).filter(p => p.date > from));
+  const chart = lineChart('year', {pts, from, to, plan: dt => yPlanAt(yp, k, dt), step: niceStep(l.s, l.g), H: 180, label: '1年の推移', tip: p => fmtMD(p.date) + '  ' + n1(p.v) + 'kg'});
+  const head2 = '<div class="yt-row yt-h"><b class="yt-m"></b>' + YL.map(x => '<span>' + x[1] + '</span>').join('') + '<span>体重</span></div>';
+  const rows = Array.from({length: 12}, (_, i) => {
+    const mm = i + 1, y = ymAdd(yp.start, i), past = y < t.slice(0, 7), cur = y === t.slice(0, 7), cls = past ? 'past' : cur ? 'cur' : 'fut';
+    const cell = kk => {
+      const tg = yTarget(yp, kk, mm), v = (past || cur) ? yActual(yp, kk, mm) : null, ok = yOk(yp, kk, mm, v), unit = kk === 'bw' ? n1(tg) : kg(tg);
+      if (!past && !cur) return '<div class="yt-c"><span>' + unit + '</span></div>';
+      const sub = v ? (ok ? IC.check + n1(v) : n1(v)) : '—';
+      return '<div class="yt-c ' + (ok ? 'ok' : past ? 'ng' : '') + '"><span>' + unit + '</span><i>' + sub + '</i></div>';
+    };
+    return '<div class="yt-row ' + cls + '"><b class="yt-m">' + Number(y.slice(5)) + '月</b>' + YL.map(x => cell(x[0])).join('') + cell('bw') + '</div>';
+  }).join('');
+  const done = Array.from({length: 12}, (_, i) => i + 1).filter(mm => ymAdd(yp.start, mm - 1) < t.slice(0, 7)).filter(mm => YL.every(x => yOk(yp, x[0], mm, yActual(yp, x[0], mm)))).length;
+  return monthCard().replace('data-action="gorec" data-v="bench"', 'data-action="sheet" data-sheet="year"').replace(IC.chev, '<span class="tbtn muted" style="padding:0;font-size:14px">変える</span>') +
+    '<section class="card"><b class="ct">今月のチェック</b><ul class="ychk">' + yearCheck().map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></section>' +
+    aiCard() +
+    '<section class="card">' + segBtns(YL, k, 'ylift') + '<div class="row-b"><span class="ct-s" style="margin:0">' + kg(l.s) + ' → ' + kg(l.g) + 'kg</span><span class="chip">12月の目標 ' + kg(l.g) + 'kg</span></div>' + chart +
+      '<div class="legend"><span><i></i>推定MAX</span><span><i class="dash"></i>予定</span></div></section>' +
+    '<section class="card yt"><div class="row-b"><b class="ct">月ごとの目標</b><span class="muted small" style="font-weight:700">' + (started ? '達成 ' + done + 'か月' : Number(yp.start.slice(5)) + '月から') + '</span></div><div class="yt-g">' + head2 + rows + '</div>' +
+      '<p class="muted small" style="margin:4px 0 0;font-weight:600">上が目標、下がその月の推定MAX（体重は月末の7日平均）。</p></section>' +
+    '<button type="button" class="btn white" data-action="sheet" data-sheet="year">目標を変える</button>';
+}
+
+/* ---------- AI coach (only where the page can ask Claude) ---------- */
+const AI = {fn: null, ctl: null};
+function aiData(){
+  const t = today(), yp = yearPlan(), s = S.settings, ser = weightSeries();
+  const months = Array.from({length: Math.min(12, yMonthNo(yp) + 1)}, (_, i) => {
+    const mm = i + 1, y = ymAdd(yp.start, i), o = {month: y};
+    YL.concat([['bw', '体重']]).forEach(([k]) => { const v = y <= t.slice(0, 7) ? yActual(yp, k, mm) : null; o[k] = {target: yTarget(yp, k, mm), actual: v ? Math.round(v * 10) / 10 : null}; });
+    return o;
+  });
+  const recent = dayKeys().filter(k => k >= addDays(t, -21) && hasDone(S.days[k].wo)).map(k => {
+    const wo = S.days[k].wo;
+    return {date: k, day: 'Day' + (wo.d || '?') + ' ' + progDay(wo.d || 1).name, note: wo.note || undefined,
+      ex: Object.keys(wo.ex || {}).filter(id => doneSets(wo.ex[id]).length).map(id => { const ex = EX[id] || {name: id, type: 'bar'}, ds = doneSets(wo.ex[id]); return {name: ex.name, sets: ds.map(x => setTxt(ex, x)).join(', '), note: wo.ex[id].note || undefined}; })};
+  });
+  let k7 = 0, p7 = 0, n7 = 0; for (let i = 1; i <= 7; i++) { const tt = dayTotals(addDays(t, -i)); if (tt.n) { n7++; k7 += tt.k; p7 += tt.p; } }
+  const a7 = avg7(ser, t), a30 = avg7(ser, addDays(t, -30));
+  return {
+    today: t, weekday: WD[parseYmd(t).getDay()],
+    menu: PROGRAM.map(p => ({day: 'Day' + p.d + ' ' + dayTitle(p), ex: p.ex.map(e => e.name + ' ' + planTxt(e)).join(' / ')})),
+    rule: '全セットで上限回数に届いたら次回+2.5kg（ダンベルは1〜2kg）。下限を2回続けて割ったら10%下げる。月〜金で週5回、土日オフ。',
+    yearPlan: {start: yp.start, lifts: yp.lifts, bodyWeight: yp.bw, months},
+    longTermGoal: goalName() + ' ' + goalTarget() + 'kg を ' + goalMonths() + 'か月で',
+    estimatedMaxNow: {bench: Math.round(liftNow('bench') * 10) / 10 || null, squat: Math.round(liftNow('squat') * 10) / 10 || null, dead: Math.round(liftNow('dead') * 10) / 10 || null},
+    recentWorkouts: recent.slice(-15),
+    bodyWeight: {avg7: a7 != null ? Math.round(a7 * 10) / 10 : null, avg7MonthAgo: a30 != null ? Math.round(a30 * 10) / 10 : null, phase: {bulk: '増量', keep: '維持', cut: '減量'}[s.phase] || s.phase, goal: Number(s.goalWeight) || null},
+    food7days: {loggedDays: n7, avgKcal: n7 ? Math.round(k7 / n7) : null, avgProtein: n7 ? Math.round(p7 / n7) : null, targetKcal: s.kcal, targetProtein: s.protein},
+    workoutsThisWeek: weekInfo().count
+  };
+}
+function aiPrompt(q){
+  return 'あなたは筋トレと食事の経験豊富なコーチです。下のJSONは、ある人の筋トレアプリの記録（1年プランの月ごとの目標と実績、最近の筋トレ、体重、食事）です。\n' +
+    (q ? 'この人からの質問に、記録をふまえて答えてください。\n質問：' + q + '\n' : 'この人に、今月の目標に向けたアドバイスをしてください。目標に届いているか、遅れている種目、次の1週間でやることに触れてください。\n') +
+    '書き方：\n- 日本語。スマホで読むので短く。全体で300字以内。\n- 最初に結論を1文。そのあと具体的な行動を最大3つ、「・」で始まる短い行で。重さ・回数・kcalなどの数字を入れる。\n- 見出し・太字・表などのマークダウンは使わない。挨拶や前置きは不要。\n- 推定MAXは普段のセットから計算した値で、実測ではありません。\n- 記録に痛みや違和感の記述があれば無理をさせず、続くなら医療機関の受診をすすめる。診断はしない。\n' +
+    '- 記録が少なくて判断できないことは、正直にそう言う。\n\n記録(JSON):\n' + JSON.stringify(aiData());
+}
+async function aiAsk(mode){
+  if (!AI.fn || ui.aiBusy) return;
+  const qi = $('#aiQ'), q = mode === 'q' ? ((qi && qi.value) || '').trim() : '';
+  if (mode === 'q' && !q) { toast('質問を入力してください'); if (qi) qi.focus(); return; }
+  if (qi) qi.blur();
+  const ctl = new AbortController(); AI.ctl = ctl;
+  ui.aiBusy = true; ui.aiText = ''; ui.aiErr = ''; ui.aiQ = q; render(true);
+  try {
+    const r = await AI.fn(aiPrompt(q), {signal: ctl.signal, cache: false, onText: ({text}) => { ui.aiText = text; const el = $('#aiOut'); if (el) el.textContent = text; }});
+    S.settings.coach = {at: today(), q, a: r.text.trim()};
+    ui.aiBusy = false; ui.aiText = ''; saveSettings(true); render(true);
+  } catch (e) {
+    const code = e && e.code, keep = (e && e.text) || '';
+    ui.aiBusy = false; ui.aiText = '';
+    if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].indexOf(code) >= 0) { AI.fn = null; ui.aiErr = ''; render(true); toast('AIコーチは使えない設定になっています'); return; }
+    if (code === 'cancelled') { if (keep) S.settings.coach = {at: today(), q, a: keep.trim()}; ui.aiErr = ''; }
+    else {
+      if (keep) S.settings.coach = {at: today(), q, a: keep.trim()};
+      ui.aiErr = code === 'rate_limited' ? '混み合っています。少し時間をおいて、もう一度押してください。' : code === 'refused' ? 'この質問には答えられませんでした。聞き方を変えてみてください。' : code === 'session_expired' ? 'ログインし直してから、もう一度お試しください。' : 'うまくいきませんでした。もう一度押してください。';
+    }
+    if (keep) saveSettings(true);
+    render(true);
+  }
+}
+
 function recBench(){
   const s = S.settings, t = today(), best = benchBest(), plan = planAt(t), pts = benchPoints(), base = Number(s.benchMax) || 60;
   const days = diffDays(t, s.startDate), diff = best - plan;
   const status = days < 28 ? '' : diff >= -5 ? '<span class="chip good">順調</span>' : '<span class="chip go">' + n1(-diff) + 'kg 遅れ</span>';
   const from = s.startDate, to = addDays(from, Math.max(150, days + 30, pts.length ? diffDays(pts[pts.length - 1].date, from) + 21 : 0));
   const p0 = pts.find(p => p.date === from);
-  const series = [{date: from, v: Math.max(base, p0 ? p0.v : 0)}].concat(pts.filter(p => p.date > from));
+  const series = [{date: from, v: Math.max(base, p0 ? p0.v : 0)}].concat(rollMax(pts, 14).filter(p => p.date > from));
   const chart = lineChart('bench', {pts: series, from, to, plan: planAt, step: niceStep(base, goalTarget()), H: 190, label: goalName() + ' 推定MAXの推移', tip: p => fmtMD(p.date) + '  ' + n1(p.v) + 'kg'});
   const ms = milestones().map(m => {
     const got = best >= m, dt = got ? milestoneDate(m) : null, pd = planDateFor(m);
@@ -1543,7 +1752,7 @@ function renderRecords(){
   const segs = [['lifts','伸び'], ['weight','体重'], ['bench','目標'], ['history','履歴']];
   return head(fmtJa(today()), '記録') +
     '<nav class="seg" aria-label="表示の切り替え">' + segs.map(x => '<button type="button" data-action="rec" data-v="' + x[0] + '" aria-pressed="' + (ui.rec === x[0]) + '">' + x[1] + '</button>').join('') + '</nav>' +
-    ({bench:recBench, weight:recWeight, lifts:recLifts, history:recHistory})[ui.rec]();
+    ({bench: () => recYear() + '<div class="sec-h" style="margin-top:8px"><b>長期の目標</b></div>' + recBench(), weight:recWeight, lifts:recLifts, history:recHistory})[ui.rec]();
 }
 
 /* ---------- progress (伸び) ---------- */
@@ -1933,6 +2142,14 @@ function sheetHtml(){
         (sh.impConfirm ? '<div class="two"><button type="button" class="btn danger" data-action="importdo">置き換える</button><button type="button" class="btn white" data-action="importcancel">やめる</button></div>'
           : '<button type="button" class="btn" data-action="importcheck">読み込む</button>') : '');
   }
+  if (sh.type === 'year') {
+    const yp = yearPlan(), row = (k, nm, f, v) => '<div class="ed-step" style="padding:6px 0"><span>' + nm + '</span><button type="button" data-action="ystep" data-k="' + k + '" data-f="' + f + '" data-dir="-1" aria-label="' + nm + 'を下げる">−</button><b>' + v + '<small>kg</small></b><button type="button" data-action="ystep" data-k="' + k + '" data-f="' + f + '" data-dir="1" aria-label="' + nm + 'を上げる">＋</button></div>';
+    return '<div class="sh-h"><h3 id="sheetTitle">1年の目標</h3><button type="button" class="tbtn" data-close="1">完了</button></div>' +
+      '<p class="muted small" style="margin:-8px 4px 0;font-weight:700">' + yp.start.slice(0, 4) + '年' + Number(yp.start.slice(5)) + '月から12か月。月ごとの目標は自動で決まります。</p>' +
+      YL.map(([k, nm]) => '<section class="card" style="padding:4px 18px 8px;gap:0"><b class="ct" style="margin:10px 0 2px">' + nm + '</b>' + row(k, 'スタート', 's', kg(yp.lifts[k].s)) + row(k, '12か月後', 'g', kg(yp.lifts[k].g)) + '</section>').join('') +
+      '<section class="card" style="padding:4px 18px 8px;gap:0"><b class="ct" style="margin:10px 0 2px">体重</b>' + row('bw', 'スタート', 's', n1(yp.bw.s)) + row('bw', '12か月後', 'g', n1(yp.bw.g)) + '</section>' +
+      '<button type="button" class="tbtn muted center" data-action="yreset">' + (ui.yconfirm ? 'もう一度押すと作り直します' : '今の記録から作り直す') + '</button>';
+  }
   if (sh.type === 'exopts') {
     const wt = woDate(), wo = (S.days[wt] || {}).wo; if (!wo) return '';
     const prog = woProg(wo, wo.d), ex = prog.ex.find(e => e.id === sh.ex) || (prog.skipped || []).find(e => e.id === sh.ex); if (!ex) return '';
@@ -2321,6 +2538,7 @@ function handleAction(b){
   invalidate();
   const a = b.dataset.action, t = today(), wt = woDate();
   if (a === 'sheet') {
+    ui.yconfirm = false;
     const type = b.dataset.sheet;
     if (type === 'food') { if (ui.tab !== 'food') ui.foodDate = t; openSheet({type:'food', meal: b.dataset.meal || mealFromTime(nowHM()), q:''}); }
     else if (type === 'weight') openSheet({type:'weight', date: b.dataset.date || t});
@@ -2614,6 +2832,17 @@ function handleAction(b){
     return;
   }
   if (a === 'wk') { ui.wKind = b.dataset.v; render(true); return; }
+  if (a === 'ylift') { ui.yLift = b.dataset.v; render(true); return; }
+  if (a === 'aiask') { aiAsk(b.dataset.mode); return; }
+  if (a === 'aistop') { if (AI.ctl) AI.ctl.abort(); return; }
+  if (a === 'ystep') {
+    const yp = S.settings.year = JSON.parse(JSON.stringify(yearPlan())), k = b.dataset.k, f = b.dataset.f, dir = Number(b.dataset.dir), o = k === 'bw' ? yp.bw : yp.lifts[k];
+    if (!o) return;
+    if (k === 'bw') o[f] = Math.round(Math.max(30, Math.min(200, o[f] + 0.5 * dir)) * 10) / 10;
+    else { o[f] = Math.max(20, Math.min(400, o[f] + 2.5 * dir)); if (o.g < o.s) { if (f === 'g') o.g = o.s; else o.s = o.g; } }
+    ui.yconfirm = false; saveSettings(true); renderSheet(); render(true); return;
+  }
+  if (a === 'yreset') { if (!ui.yconfirm) { ui.yconfirm = true; renderSheet(); return; } ui.yconfirm = false; ypTmp = null; S.settings.year = defaultYear(); saveSettings(true); renderSheet(); render(true); toast('今の記録から作り直しました'); return; }
   if (a === 'fdate') { const nd = addDays(ui.foodDate || t, Number(b.dataset.dir)); if (nd > t) return; ui.foodDate = nd; render(true); return; }
   if (a === 'rec') { ui.rec = b.dataset.v; ui.hday = null; ui.hconfirm = false; render(true); return; }
   if (a === 'setkcal') { S.settings.kcal = Number(b.dataset.v); saveSettings(); toast('目標を ' + comma(S.settings.kcal) + 'kcal にしました'); return; }
@@ -2684,6 +2913,7 @@ document.addEventListener('keydown', e => {
   const el = e.target;
   if ((e.key === 'Enter' || e.key === ' ') && el && el.getAttribute && el.getAttribute('role') === 'button' && el.dataset.action) { e.preventDefault(); handleAction(el); }
 });
+view.addEventListener('keydown', e => { if (e.target && e.target.id === 'aiQ' && e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); aiAsk('q'); } });
 function noteSet(date, v){ const wo = (S.days[date] || {}).wo; if (!wo) return; v = String(v || '').trim(); if (v) wo.note = v; else delete wo.note; save(date, true); }
 view.addEventListener('change', e => {
   const el = e.target;
