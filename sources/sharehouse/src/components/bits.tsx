@@ -1,9 +1,9 @@
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { ChevronLeft } from "lucide-react";
 import { APP_NAME, CATEGORIES, scopeLabel } from "@/lib/constants";
 
 const scopeLabelTotal = () => scopeLabel("total");
-import { currencySymbol, formatMoney, formatPlain, formatTyping, parseMoney } from "@/lib/money";
+import { currencySymbol, formatMoney, moneyInputValue, parseMoney, reformatWithCaret } from "@/lib/money";
 import { useToast } from "@/components/ui/toast";
 import { ensureRate } from "@/lib/fx";
 import { getCurrency, getDisplayCurrency, setLang, t, useLang } from "@/lib/i18n";
@@ -260,9 +260,16 @@ export function YenInput({
   /** 換算の目安・通貨の注意を下に出さない（割り勘の行の小さな欄など） */
   noHint?: boolean;
 }) {
-  const [focus, setFocus] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const pendingCaret = useRef<number | null>(null);
   const n = parseMoney(value);
-  const shown = !focus && n !== null && value.trim() !== "" ? formatPlain(n) : value;
+  // 触れる前後で表示を変えない（変えると選択やカーソルが外れる）。形を整えるのは入力を終えたとき（onBlur）
+  const shown = value;
+  useLayoutEffect(() => {
+    const el = inputRef.current;
+    if (el && pendingCaret.current !== null && document.activeElement === el) el.setSelectionRange(pendingCaret.current, pendingCaret.current);
+    pendingCaret.current = null;
+  });
   const euro = getCurrency() === "EUR";
   // 入力は記録の通貨（グループの通貨）。画面の通貨と違えば、換算した目安を出す
   const mismatch = getDisplayCurrency() !== getCurrency();
@@ -285,9 +292,21 @@ export function YenInput({
           aria-invalid={invalid || undefined}
           placeholder={placeholder}
           value={shown}
-          onFocus={() => setFocus(true)}
-          onBlur={() => setFocus(false)}
-          onChange={(e) => onChange(formatTyping(e.target.value))}
+          onBlur={() => {
+            if (n !== null && value.trim() !== "") {
+              const tidy = moneyInputValue(n);
+              if (tidy !== value) onChange(tidy);
+            }
+          }}
+          ref={inputRef}
+          onChange={(e) => {
+            // 桁区切りを入れ直しても、カーソルは同じ数字の後ろに（末尾に飛ばさない）
+            const el = e.target;
+            const forward = (e.nativeEvent as InputEvent).inputType === "deleteContentForward";
+            const r = reformatWithCaret(el.value, el.selectionStart ?? el.value.length, shown, undefined, forward);
+            pendingCaret.current = r.caret;
+            onChange(r.value);
+          }}
           className={cn(
             "w-full rounded-xl border border-line bg-white pl-8 pr-3.5 text-ink placeholder:text-muted/60 num focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/10 aria-[invalid=true]:border-minus",
             large ? "h-14 text-[24px] font-bold" : "h-11 text-[15px] font-semibold",

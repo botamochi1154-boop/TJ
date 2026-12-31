@@ -50,6 +50,28 @@ export function formatPlain(value: number, c: Currency = getCurrency()): string 
 const nbsp = (s: string) => s.replace(/\u202f/g, "\u00a0");
 
 /**
+ * 入力中の書き直し（桁区切りを入れる）をしても、カーソルを同じ数字の後ろに保つ。
+ * 区切りの直後で消したとき（区切りだけが消えた形で届く）は、その前の数字を消す（forward=true なら後ろの数字）。
+ * こうしないと、書き直すたびにカーソルが末尾に飛び、カンマの直後の Backspace が効かない。
+ */
+export function reformatWithCaret(raw: string, caret: number, prev: string, c: Currency = getCurrency(), forward = false): { value: string; caret: number } {
+  const isGroup = (ch: string | undefined) => !!ch && (getLang() === "fr" ? /[\s\u00a0\u202f]/ : /[,\s\u00a0\u202f]/).test(ch);
+  if (raw.length === prev.length - 1 && isGroup(prev[caret]) && raw === prev.slice(0, caret) + prev.slice(caret + 1)) {
+    if (forward) raw = raw.slice(0, caret) + raw.slice(caret + 1);
+    else if (caret > 0) {
+      raw = raw.slice(0, caret - 1) + raw.slice(caret);
+      caret -= 1;
+    }
+  }
+  const value = formatTyping(raw, c);
+  if (value === raw) return { value, caret };
+  const keep = [...raw.slice(0, caret)].filter((ch) => !isGroup(ch)).length;
+  let i = 0;
+  for (let n = 0; i < value.length && n < keep; i++) if (!isGroup(value[i])) n++;
+  return { value, caret: i };
+}
+
+/**
  * 入力中の表示：打つたびに桁区切りを入れる（銀行アプリと同じ。「150000」ではなく「150,000」）。
  * 円に小数点を打ったとき（ユーロのつもり）は、そのまま残して注意を出す。
  */

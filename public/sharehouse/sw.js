@@ -1,6 +1,6 @@
 /* build.mjs が自動生成。直接編集しない（元は template/sw.js） */
-const PREFIX = 'app-sharehouse@', CACHE = PREFIX + 'a037b7f920b4', FONTS = 'shared-fonts-v1';
-const FILES = ["./assets/index-CmxJZcrF.css","./assets/index-DZziCea9.js","./icon-192.png","./icon-512.png","./","./manifest.json"];
+const PREFIX = 'app-sharehouse@', CACHE = PREFIX + 'a4e23e33aee9', FONTS = 'shared-fonts-v1';
+const FILES = ["./assets/index-CmxJZcrF.css","./assets/index-r9G5GdwH.js","./icon-192.png","./icon-512.png","./","./manifest.json"];
 const SCOPE = new URL('./', self.location.href).pathname, IS_ROOT = SCOPE === '/';
 
 self.addEventListener('install', e => e.waitUntil((async () => {

@@ -30,13 +30,17 @@ export function Dialog({
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const descId = useId();
+  // 閉じる処理は呼び出し側で毎回作り直されることが多い。それで下の「開いたときの処理」をやり直すと、
+  // 打つたびにフォーカスが入力欄から外れる（予算の金額が1文字しか入らなかった）。最新のものを参照だけする
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
     // 閉じたら、開く前にいた場所（押したボタン）へフォーカスを戻す
     const opener = document.activeElement as HTMLElement | null;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && dismissible) onClose();
+      if (e.key === "Escape" && dismissible) onCloseRef.current();
       // Tab でダイアログの外に出ないようにする（キーボード・読み上げ利用者向け）
       if (e.key === "Tab" && panelRef.current) {
         const items = [...panelRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])')];
@@ -61,7 +65,7 @@ export function Dialog({
       document.body.style.overflow = prev;
       opener?.focus?.();
     };
-  }, [open, onClose, dismissible]);
+  }, [open, dismissible]);
 
   if (!open) return null;
   return (

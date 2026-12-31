@@ -332,7 +332,7 @@ function RecurringForm({
       )}
       <StickyActions>
         <Button type="submit" size="lg" className="w-full" loading={busy} disabled={offline}>
-          {existing ? t("更新する") : t("登録する")}
+          {existing ? t("更新する") : t("追加する")}
         </Button>
       </StickyActions>
       <Dialog

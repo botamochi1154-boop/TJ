@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { formatMoney, formatTyping, moneyInputValue, parseMoney } from "../src/lib/money";
+import { formatMoney, formatTyping, moneyInputValue, parseMoney, reformatWithCaret } from "../src/lib/money";
 import { plain, setCurrency, setLang, t } from "../src/lib/i18n";
 import type { Expense } from "../src/lib/types";
 
@@ -155,4 +155,22 @@ test("入力中も桁区切りを入れる（打った数字がそのまま読�
   assert.equal(moneyInputValue(150000, "JPY"), "150\u00a0000");
   setLang("ja");
   assert.equal(moneyInputValue(150000, "JPY"), "150,000");
+});
+
+test("入力中の書き直しでカーソルが末尾に飛ばない・カンマの直後で消すと前の数字が消える", () => {
+  setLang("ja");
+  // 「999」の1文字目の後ろに「1」→「9,199」、カーソルは「91」の後ろ
+  assert.deepEqual(reformatWithCaret("9199", 2, "999", "JPY"), { value: "9,199", caret: 3 });
+  // 末尾に打つ：そのまま末尾
+  assert.deepEqual(reformatWithCaret("1,250", 5, "1,25", "JPY"), { value: "1,250", caret: 5 });
+  // 「1,250」のカンマの直後で Backspace（カンマが消えた形で届く）→ 前の「1」を消して「250」
+  assert.deepEqual(reformatWithCaret("1250", 1, "1,250", "JPY"), { value: "250", caret: 0 });
+  // 「12,500」の「5」を消す → 「1,200」、カーソルは「12」の後ろ（「1,2」の後ろ）
+  assert.deepEqual(reformatWithCaret("12,00", 3, "12,500", "JPY"), { value: "1,200", caret: 3 });
+  // ユーロ（日本語の画面）
+  assert.deepEqual(reformatWithCaret("1234.5", 4, "123.5", "EUR"), { value: "1,234.5", caret: 5 });
+  setLang("fr");
+  assert.deepEqual(reformatWithCaret("1250", 1, "1\u00a0250", "EUR"), { value: "250", caret: 0 });
+  assert.deepEqual(reformatWithCaret("9199", 2, "999", "JPY"), { value: "9\u00a0199", caret: 3 });
+  setLang("ja");
 });

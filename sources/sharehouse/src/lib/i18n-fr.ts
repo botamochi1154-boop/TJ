@@ -26,6 +26,7 @@ export const fr: Record<string, string> = {
   "削除する": "Supprimer",
   "やめる": "Annuler",
   "追加": "Ajouter",
+  "追加する": "Ajouter",
   "入力": "Saisir",
   "この月はなし": "Pas ce mois-ci",
   "すべて": "Tout voir",
