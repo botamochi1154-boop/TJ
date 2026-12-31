@@ -44,7 +44,7 @@ export function ModeSwitch({ className, compact }: { className?: string; compact
       <div
         role="group"
         aria-label={lang === "fr" ? "Langue et devise" : "言語と通貨"}
-        className={cn("inline-flex h-9 shrink-0 items-center rounded-full bg-[#e9eeeb] p-0.5 text-[12px] font-bold", className)}
+        className={cn("inline-flex h-9 shrink-0 items-center rounded-full bg-[#e9eeeb] p-0.5 text-[12px] font-semibold", className)}
       >
         {(["ja", "fr"] as const).map((v) => (
           <button
@@ -71,7 +71,7 @@ export function ModeSwitch({ className, compact }: { className?: string; compact
   ];
   return (
     <div
-      className={cn("inline-flex shrink-0 rounded-full bg-[#e9eeeb] p-0.5 text-[12.5px] font-semibold", className)}
+      className={cn("inline-flex shrink-0 rounded-full bg-[#e9eeeb] p-0.5 text-[12px] font-semibold", className)}
       role="group"
       aria-label={lang === "fr" ? "Langue et devise" : "言語と通貨"}
     >
@@ -295,7 +295,7 @@ export function YenInput({
         />
       </div>
       {decimalInYen ? (
-        <p className="mt-1 text-[12.5px] font-semibold text-minus">{t("円は整数で入力")}</p>
+        <p className="mt-1 text-[13px] font-semibold text-minus">{t("円は整数で入力")}</p>
       ) : hint ? (
         <p className={cn("mt-1 text-right text-muted num", large ? "text-[13px]" : "text-[12px]")}>{hint}</p>
       ) : null}
@@ -306,7 +306,7 @@ export function YenInput({
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className="mb-2 mt-6 flex items-center justify-between px-1 first:mt-1">
-      <h2 className="text-[13px] font-bold text-ink-soft">{children}</h2>
+      <h2 className="text-[13px] font-semibold text-muted">{children}</h2>
       {action}
     </div>
   );

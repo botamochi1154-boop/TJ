@@ -145,7 +145,7 @@ export function SplitEditor({
             {t("割り勘の対象")}{" "}
             <span className="font-normal text-muted">{tt("（{n}/{total}人）", { n: users.length, total: memberIds.length })}</span>
           </p>
-          <div className="-mr-2 flex text-[12.5px] font-semibold text-brand-700">
+          <div className="-mr-2 flex text-[13px] font-semibold text-brand-700">
             <button type="button" className="rounded-lg px-2 py-2" onClick={() => setTargets(new Set(memberIds))}>
               {t("全員")}
             </button>

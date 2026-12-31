@@ -85,7 +85,7 @@ export function RecurringListPage() {
                   {r.amount ? (
                     <Money value={r.amount} currency={r.currency} className={cn("block text-[15px] font-bold", isStale(r) ? "text-muted" : "text-ink")} />
                   ) : (
-                    <span className="block text-[13px] font-bold text-ink-soft">{t("毎月入力")}</span>
+                    <span className="block text-[13px] font-semibold text-ink-soft">{t("毎月入力")}</span>
                   )}
                   {isStale(r) && <Badge tone="warn">{t("金額を再入力")}</Badge>}
                 </div>
@@ -383,7 +383,7 @@ export function PendingInputCard({ items, emphasize }: { items: { recurring: Rec
             <button className="flex w-full min-w-0 items-center gap-3 text-left" onClick={() => navigate(`/new?rec=${r.id}&m=${month}`)}>
               <CategoryBadge category={r.category} size={36} />
               <div className="min-w-0">
-                <p className="break-words text-[14px] font-bold leading-snug text-ink">{wrapPhrases(r.title)}</p>
+                <p className="break-words text-[14px] font-semibold leading-snug text-ink">{wrapPhrases(r.title)}</p>
                 <p className="mt-0.5 text-[12px] leading-snug text-muted">
                   {t("{month}分", { month: formatMonthShort(month) })}
                   {months.length > 1 && ` +${months.length - 1}`}
@@ -398,7 +398,7 @@ export function PendingInputCard({ items, emphasize }: { items: { recurring: Rec
               <Button
                 size="sm"
                 variant="ghost"
-                className="px-2.5 text-[12.5px] text-ink-soft"
+                className="px-2.5 text-[12px] text-ink-soft"
                 disabled={busy === key || offline}
                 onClick={async () => {
                   setBusy(key);

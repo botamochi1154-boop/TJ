@@ -63,11 +63,11 @@ export function Field({
       </Label>
       {field}
       {error ? (
-        <p id={descId} className="mt-1.5 text-[12.5px] leading-[1.6] font-medium text-minus" role="alert">
+        <p id={descId} className="mt-1.5 text-[13px] leading-[1.6] font-medium text-minus" role="alert">
           {ph(error)}
         </p>
       ) : hint ? (
-        <p id={descId} className="mt-1.5 text-[12.5px] leading-[1.6] text-muted">
+        <p id={descId} className="mt-1.5 text-[12px] leading-[1.6] text-muted">
           {ph(hint)}
         </p>
       ) : null}

@@ -69,7 +69,7 @@ export function AvatarStack({ people, max = 5, size = 28 }: { people: { name: st
       ))}
       {rest > 0 && (
         <span
-          className="inline-flex items-center justify-center rounded-full bg-canvas text-[12px] font-bold text-ink-soft ring-2 ring-white"
+          className="inline-flex items-center justify-center rounded-full bg-canvas text-[12px] font-semibold text-ink-soft ring-2 ring-white"
           style={{ width: size, height: size }}
         >
           +{rest}
@@ -103,7 +103,7 @@ export function Alert({
     danger: { cls: "bg-minus-soft text-[#8C2A23] border-[#F5D3CF]", Icon: CircleAlert },
   }[tone];
   return (
-    <div role={tone === "danger" ? "alert" : "status"} className={cn("flex gap-3 rounded-2xl border px-4 py-3.5 text-[13.5px]", map.cls, className)}>
+    <div role={tone === "danger" ? "alert" : "status"} className={cn("flex gap-3 rounded-2xl border px-4 py-3.5 text-[13px]", map.cls, className)}>
       <map.Icon className="mt-[3px] size-[18px] shrink-0" aria-hidden />
       <div className="min-w-0 flex-1 leading-[1.7]">
         {title && <p className="font-bold">{ph(title)}</p>}
@@ -132,7 +132,7 @@ export function EmptyState({
     <div className={cn("flex flex-col items-center px-6 py-6 text-center", className)}>
       <div className="mb-2 flex size-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600 [&_svg]:size-5">{icon}</div>
       <p className="text-[14px] font-semibold text-ink-soft">{ph(title)}</p>
-      {description && <p className="mt-1.5 max-w-xs text-[13.5px] leading-[1.75] text-muted">{ph(description)}</p>}
+      {description && <p className="mt-1.5 max-w-xs text-[13px] leading-[1.75] text-muted">{ph(description)}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   );

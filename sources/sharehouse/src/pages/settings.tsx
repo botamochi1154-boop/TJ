@@ -134,7 +134,7 @@ export function SettingsPage() {
             {h.id === data.house.id ? (
               <Badge tone="brand">{t("表示中")}</Badge>
             ) : (
-              <span className="-my-2 -mr-1 rounded-lg px-1.5 py-2.5 text-[12.5px] font-semibold text-brand-700">{t("切り替える")}</span>
+              <span className="-my-2 -mr-1 rounded-lg px-1.5 py-2.5 text-[13px] font-semibold text-brand-700">{t("切り替える")}</span>
             )}
           </button>
         ))}
@@ -179,7 +179,7 @@ export function SettingsPage() {
         </div>
         {isOwner && (
           <button
-            className="mx-auto mt-1.5 flex min-h-11 items-center gap-1 rounded-lg px-3 text-[12.5px] font-semibold text-muted"
+            className="mx-auto mt-1.5 flex min-h-11 items-center gap-1 rounded-lg px-3 text-[12px] font-semibold text-muted"
             onClick={() =>
               run("code", () => call("regenerate_invite_code", { p_house: data.house.id }), t("招待コードを変更しました"))
             }
@@ -297,7 +297,7 @@ export function SettingsPage() {
           </>
         }
       >
-        <div className="space-y-2.5 text-[13.5px] leading-[1.7] text-ink-soft">
+        <div className="space-y-2.5 text-[13px] leading-[1.7] text-ink-soft">
           <p className="font-bold text-minus">{tt("金額は換算しません")}</p>
           <ul className="list-disc space-y-1.5 pl-5">
             <li>{tt("過去の記録はそのまま")}</li>
@@ -383,13 +383,13 @@ export function SettingsPage() {
       <Card className="p-5">
         <div className="flex items-start gap-3">
           <ShieldCheck className={cn("mt-0.5 size-5 shrink-0", data.recoveryAt ? "text-brand-600" : "text-warn")} />
-          <div className="min-w-0 flex-1 text-[13.5px] leading-[1.7]">
+          <div className="min-w-0 flex-1 text-[13px] leading-[1.7]">
             {data.recoveryAt ? (
               <p className="text-ink">{tn("{date}に作りました", { date: nw(formatDateLong(data.recoveryAt.slice(0, 10))) })}</p>
             ) : (
               <p className="font-semibold text-warn">{t("まだありません")}</p>
             )}
-            <p className="mt-0.5 text-[12.5px] text-muted">{t("パスワードを忘れたとき用")}</p>
+            <p className="mt-0.5 text-[12px] text-muted">{t("パスワードを忘れたとき用")}</p>
           </div>
         </div>
         <Button
@@ -437,7 +437,7 @@ export function SettingsPage() {
         footer={<Button onClick={() => setResetFor(null)}>{t("閉じる")}</Button>}
       >
         <p className="rounded-2xl bg-canvas py-4 text-center text-[28px] font-bold tracking-[0.25em] text-ink num">{resetFor?.code}</p>
-        <p className="mt-3 text-center text-[12.5px] text-muted">{t("30分有効・本人に通知されます")}</p>
+        <p className="mt-3 text-center text-[12px] text-muted">{t("30分有効・本人に通知されます")}</p>
       </Dialog>
       <Dialog
         open={!!removing}

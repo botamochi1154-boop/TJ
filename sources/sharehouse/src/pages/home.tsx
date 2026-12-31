@@ -128,7 +128,7 @@ export function HomePage() {
           <SectionTitle
             action={
               <button
-                className="-my-2 -mr-1 rounded-lg px-1.5 py-2.5 text-[12.5px] font-semibold text-brand-700"
+                className="-my-2 -mr-1 rounded-lg px-1.5 py-2.5 text-[13px] font-semibold text-brand-700"
                 onClick={() => navigate("/expenses?f=all")}
               >
                 {t("すべて")}
@@ -187,14 +187,14 @@ function GettingStarted({ needRecovery, extra }: { needRecovery: boolean; extra:
           <li key={s.key} className="flex items-start gap-3">
             <span
               className={cn(
-                "flex size-6 shrink-0 items-center justify-center rounded-full text-[12.5px] font-bold",
+                "flex size-6 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold",
                 i === 0 ? "border-2 border-brand-600 text-brand-700" : "border border-line text-muted",
               )}
             >
               {i + 1}
             </span>
             <div className="min-w-0 flex-1">
-              <p className={cn("text-[14px] font-bold leading-6", i === 0 ? "text-ink" : "text-ink-soft")}>{s.title}</p>
+              <p className={cn("text-[14px] font-semibold leading-6", i === 0 ? "text-ink" : "text-ink-soft")}>{s.title}</p>
               {i === 0 && s.action && <div className="mt-2">{s.action}</div>}
             </div>
           </li>
@@ -204,7 +204,7 @@ function GettingStarted({ needRecovery, extra }: { needRecovery: boolean; extra:
         <div className="mt-4 flex items-center gap-3 rounded-xl bg-canvas px-3.5 py-3">
           <KeyRound className="size-5 shrink-0 text-brand-600" />
           <div className="min-w-0 flex-1">
-            <p className="text-[13px] font-bold leading-snug text-ink">{t("復旧コードを作る")}</p>
+            <p className="text-[13px] font-semibold leading-snug text-ink">{t("復旧コードを作る")}</p>
             <p className="text-[12px] leading-[1.5] text-muted">{t("パスワードを忘れたとき用")}</p>
           </div>
           <Button size="sm" variant="secondary" onClick={() => navigate("/settings?to=recovery")}>
@@ -214,7 +214,7 @@ function GettingStarted({ needRecovery, extra }: { needRecovery: boolean; extra:
       )}
       {extra && (
         <div className="mt-4 border-t border-line pt-3">
-          <p className="mb-2 text-[12.5px] font-bold text-ink-soft">{t("ほかにやること")}</p>
+          <p className="mb-2 text-[12px] font-semibold text-ink-soft">{t("ほかにやること")}</p>
           {extra}
         </div>
       )}
@@ -250,9 +250,9 @@ function TodoCard({
           {icon}
         </span>
         <div className="min-w-0 flex-1">
-          <div className="text-[14px] font-bold leading-[1.5] text-ink">{title}</div>
+          <div className="text-[14px] font-semibold leading-[1.5] text-ink">{title}</div>
           {amount}
-          {body && <p className="mt-0.5 text-[12.5px] leading-[1.6] text-ink-soft">{body}</p>}
+          {body && <p className="mt-0.5 text-[12px] leading-[1.6] text-ink-soft">{body}</p>}
         </div>
       </div>
       <div className="mt-2.5 flex flex-wrap justify-end gap-2">{action}</div>
@@ -343,8 +343,8 @@ function ActionTile({ icon, title, onClick, badge }: { icon: ReactNode; title: s
       className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-line bg-white px-3.5 py-3 text-left shadow-card [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-brand-600"
     >
       {icon}
-      <span className="min-w-0 flex-1 break-words text-[14px] font-bold leading-snug text-ink">{title}</span>
-      {badge ? <span className="rounded-full bg-brand-50 px-1.5 text-[12px] font-bold leading-5 text-brand-700 num">{badge}</span> : null}
+      <span className="min-w-0 flex-1 break-words text-[14px] font-semibold leading-snug text-ink">{title}</span>
+      {badge ? <span className="rounded-full bg-brand-50 px-1.5 text-[12px] font-semibold leading-5 text-brand-700 num">{badge}</span> : null}
     </button>
   );
 }
@@ -363,7 +363,7 @@ function BudgetSummary({ month }: { month: string }) {
     <>
       <SectionTitle
         action={
-          <button className="-my-2 -mr-1 rounded-lg px-1.5 py-2.5 text-[12.5px] font-semibold text-brand-700" onClick={() => navigate("/budget")}>
+          <button className="-my-2 -mr-1 rounded-lg px-1.5 py-2.5 text-[13px] font-semibold text-brand-700" onClick={() => navigate("/budget")}>
             {t("詳細")}
           </button>
         }

@@ -279,7 +279,7 @@ function BalanceRow({
             </div>
           </dl>
           {linkable && (
-            <button onClick={() => navigate(`/expenses?who=${r.userId}`)} className="mt-1 flex min-h-10 w-full items-center gap-1 text-[12.5px] font-semibold text-brand-700">
+            <button onClick={() => navigate(`/expenses?who=${r.userId}`)} className="mt-1 flex min-h-10 w-full items-center gap-1 text-[13px] font-semibold text-brand-700">
               {r.userId === me ? t("自分の記録を見る") : t("{name}の記録を見る", { name: nameOf(r.userId) })}
               <ChevronRight className="ml-auto size-4" />
             </button>

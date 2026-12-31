@@ -91,7 +91,7 @@ export function Dialog({
               {title}
             </h2>
             {description && (
-              <p id={descId} className="mt-1.5 text-[13.5px] leading-[1.75] text-muted">
+              <p id={descId} className="mt-1.5 text-[13px] leading-[1.75] text-muted">
                 {ph(description)}
               </p>
             )}

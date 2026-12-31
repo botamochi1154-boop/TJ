@@ -76,7 +76,7 @@ export function SettlePage() {
         ) : (
           <>
             {plan.length === 0 ? (
-              <p className="py-3 text-[14px] font-bold text-ink">{tt("貸し借りはありません")}</p>
+              <p className="py-3 text-[14px] font-semibold text-ink">{tt("貸し借りはありません")}</p>
             ) : (
               <div className="mt-1 divide-y divide-line">
                 {plan.map((tr) => (
@@ -207,7 +207,7 @@ function DeletionLogList() {
                 <Undo2 className="size-4" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-[13.5px] font-semibold leading-[1.5] text-ink">{t("第{0}回の精算", { 0: r.seq })}</p>
+                <p className="text-[13px] font-semibold leading-[1.5] text-ink">{t("第{0}回の精算", { 0: r.seq })}</p>
                 <p className="mt-0.5 text-[12px] leading-[1.6] text-muted">
                   {who(r.reopened_by)} {nw(formatDay(r.reopened_at))}
                 </p>
@@ -220,7 +220,7 @@ function DeletionLogList() {
                 <Trash2 className="size-4" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-[13.5px] font-semibold leading-[1.5] text-ink">
+                <p className="text-[13px] font-semibold leading-[1.5] text-ink">
                   {d.kind === "transfer"
                     ? `${nameOf(d.paid_by)} → ${nameOf(d.to_user)}`
                     : d.memo || CATEGORIES[d.category].label}

@@ -68,7 +68,7 @@ export function Shell({ children }: { children: ReactNode }) {
               className="flex min-w-0 items-center gap-1.5 rounded-full border border-line bg-white py-1.5 pl-2.5 pr-2 shadow-[0_1px_2px_rgb(16_40_30/0.05)] active:bg-canvas"
             >
               <Users className="hidden size-4 shrink-0 text-brand-600 min-[360px]:block" />
-              <span className="truncate text-[14px] font-bold text-ink">{data.house.name}</span>
+              <span className="truncate text-[14px] font-semibold text-ink">{data.house.name}</span>
               <span className="sr-only">{t("（グループを切り替える・作る）")}</span>
               <ChevronDown className="size-4 shrink-0 text-muted" />
             </button>
@@ -135,7 +135,7 @@ export function Shell({ children }: { children: ReactNode }) {
               {h.id === data.house.id ? (
                 <Check className="size-5 text-brand-600" />
               ) : (
-                <span className="-my-2 -mr-1 rounded-lg px-1.5 py-2.5 text-[12.5px] font-semibold text-brand-700">{t("切り替える")}</span>
+                <span className="-my-2 -mr-1 rounded-lg px-1.5 py-2.5 text-[13px] font-semibold text-brand-700">{t("切り替える")}</span>
               )}
             </button>
           ))}

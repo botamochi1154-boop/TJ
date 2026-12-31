@@ -63,7 +63,7 @@ export function BudgetPage() {
         <div className="text-center">
           <p className="text-[15px] font-bold text-ink">{monthLabel(month)}</p>
           {month !== thisMonth && (
-            <button className="-my-2 -mr-1 rounded-lg px-1.5 py-2.5 text-[12.5px] font-semibold text-brand-700" onClick={() => setMonth(thisMonth)}>
+            <button className="-my-2 -mr-1 rounded-lg px-1.5 py-2.5 text-[13px] font-semibold text-brand-700" onClick={() => setMonth(thisMonth)}>
               {t("今月に戻る")}
             </button>
           )}
