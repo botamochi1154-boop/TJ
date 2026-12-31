@@ -36,7 +36,7 @@ export function ModeSwitch({ className, compact }: { className?: string; compact
     setLang(v);
     void ensureRate();
     // 何が変わったか（表示だけで、記録は変わらない）を伝える。訳は切り替えたあとの言語で出る
-    toast.success(v === "fr" ? t("フランス語・ユーロの表示にしました（記録はそのまま）") : t("日本語・円の表示にしました（記録はそのまま）"));
+    toast.success(v === "fr" ? t("フランス語・ユーロで表示") : t("日本語・円で表示"));
   };
   if (compact) {
     // ヘッダー用：切り替え先だけを示す1つのボタン（グループ名の場所を取らないように）
@@ -290,12 +290,9 @@ export function YenInput({
         />
       </div>
       {decimalInYen ? (
-        <p className="mt-1 text-[12.5px] font-semibold text-minus">{t("円は小数なしで入力します（例：4250）")}</p>
+        <p className="mt-1 text-[12.5px] font-semibold text-minus">{t("円は整数で入力")}</p>
       ) : hint ? (
         <p className={cn("mt-1 text-right text-muted num", large ? "text-[13px]" : "text-[12px]")}>{hint}</p>
-      ) : !noHint && mismatch && !value.trim() ? (
-        // まだ何も入れていないとき：画面はユーロでも、入れるのは円（またはその逆）だと伝える
-        <p className="mt-1 text-right text-[12px] font-semibold text-ink-soft">{euro ? t("ユーロで入力します") : t("円で入力します")}</p>
       ) : null}
     </div>
   );

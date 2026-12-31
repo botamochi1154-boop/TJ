@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Copy, EyeOff, RefreshCw, Save, ShieldCheck } from "lucide-react";
+import { Copy, EyeOff, Save, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Points } from "@/components/bits";
 import { Dialog } from "@/components/ui/dialog";
@@ -25,8 +25,8 @@ export function RecoveryCodeDialog({ onDone }: { onDone?: () => void }) {
       dismissible={false}
       onClose={close}
       title={t("復旧コード")}
-      description={t("パスワードを忘れたときに使います。表示は今だけです")}
-      footer={<Button onClick={close}>{t("保存しました")}</Button>}
+      description={t("今だけ表示されます")}
+      footer={<Button onClick={close}>{t("保存した")}</Button>}
     >
       <div className="rounded-2xl bg-brand-50 px-4 py-5 text-center">
         <ShieldCheck className="mx-auto mb-2 size-6 text-brand-700" />
@@ -43,7 +43,7 @@ export function RecoveryCodeDialog({ onDone }: { onDone?: () => void }) {
             setCopied(true);
             toast.success(t("コピーしました"));
           } catch {
-            toast.error(t("コピーできませんでした。書き写してください"));
+            toast.error(t("コピーできませんでした"));
           }
         }}
       >
@@ -52,9 +52,8 @@ export function RecoveryCodeDialog({ onDone }: { onDone?: () => void }) {
       <Points
         className="mt-4"
         items={[
-          { icon: <Save />, text: t("パスワード管理アプリやメモに保存（スクショでもOK）") },
-          { icon: <EyeOff />, text: t("人に見せない（パスワードを変えられてしまいます）") },
-          { icon: <RefreshCw />, text: t("1回使うと無効。設定から作り直せます") },
+          { icon: <Save />, text: t("スクショかメモで保存") },
+          { icon: <EyeOff />, text: t("人に見せない") },
         ]}
       />
     </Dialog>

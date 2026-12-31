@@ -32,7 +32,7 @@ export function ExpenseFormPage({ expenseId, query }: { expenseId?: string; quer
     return (
       <>
         <PageHeader title={t("支出")} back="/expenses" />
-        <Alert tone="warn">{tt("見つかりません。削除されたか、1年以上前の精算済みの記録です。")}</Alert>
+        <Alert tone="warn">{tt("見つかりません")}</Alert>
       </>
     );
   }
@@ -42,13 +42,13 @@ export function ExpenseFormPage({ expenseId, query }: { expenseId?: string; quer
 
   return (
     <div className="space-y-4">
-      <PageHeader title={mode === "expense" ? t("立て替えを記録") : t("直接返したお金を記録")} back="/" />
+      <PageHeader title={mode === "expense" ? t("立て替えを記録") : t("返済を記録")} back="/" />
       <Segmented
         value={mode}
         onChange={setMode}
         options={[
           { value: "expense", label: t("立て替え") },
-          { value: "transfer", label: t("直接返した") },
+          { value: "transfer", label: t("返済") },
         ]}
       />
       {mode === "expense" ? (
@@ -94,7 +94,7 @@ function ExpenseForm({ existing, recurringId, recurringMonth }: { existing?: Exp
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    if (!amount) return setError(t("金額を入れてください"));
+    if (!amount) return setError(t("金額を入力してください"));
     if (!result?.ok) return setError(result ? splitError(result.error) : t("入力を確かめてください"));
     setBusy(true);
     try {
@@ -113,7 +113,7 @@ function ExpenseForm({ existing, recurringId, recurringMonth }: { existing?: Exp
         p_recurring_id: !existing && rec && recMonth ? rec.id : null,
         p_recurring_month: !existing && rec && recMonth ? recMonth : null,
       });
-      toast.success(existing ? t("支出を更新しました") : t("{0} を記録しました", { 0: formatMoney(amount) }));
+      toast.success(existing ? t("更新しました") : t("{0} を記録しました", { 0: formatMoney(amount) }));
       navigate(existing ? `/expenses` : "/", { replace: true });
     } catch (err) {
       setError(/duplicate key/i.test(String((err as Error)?.message)) ? t("この月の分はすでに記録されています。") : toMessage(err));
@@ -127,7 +127,7 @@ function ExpenseForm({ existing, recurringId, recurringMonth }: { existing?: Exp
     setBusy(true);
     try {
       await call("delete_expense", { p_expense_id: existing.id });
-      toast.success(existing.recurring_id ? t("削除しました（この月の固定費は「なし」になります）") : t("支出を削除しました"));
+      toast.success(existing.recurring_id ? t("削除しました") : t("削除しました"));
       navigate("/expenses", { replace: true });
     } catch (err) {
       setError(toMessage(err));
@@ -151,20 +151,18 @@ function ExpenseForm({ existing, recurringId, recurringMonth }: { existing?: Exp
         />
       )}
       {error && <Alert tone="danger">{error}</Alert>}
-      {offline && <Alert tone="warn">{tt("オフラインです。つながってから保存してください。")}</Alert>}
+      {offline && <Alert tone="warn">{tt("オフラインのため保存できません。")}</Alert>}
       {/* 1人のうちに記録すると、あとから入った人には割り振られない（初めての人が「先に入れておこう」として困らないように） */}
       {!existing && data.members.length < 2 && (
         <Alert
           tone="info"
-          title={t("先にメンバーを招待しませんか？")}
+          title={t("メンバーがまだいません")}
           action={
             <Button type="button" size="sm" variant="secondary" onClick={() => navigate("/settings?to=invite")}>
               {t("招待する")}
             </Button>
           }
-        >
-          {t("今はあなた1人なので、あとから入る人には割り振られません。")}
-        </Alert>
+        />
       )}
       {(rec || existing?.recurring_id) && (
         <button
@@ -174,7 +172,7 @@ function ExpenseForm({ existing, recurringId, recurringMonth }: { existing?: Exp
         >
           <Repeat className="size-4 shrink-0" />{" "}
           <span className="min-w-0">
-            {tt("毎月の固定費「{title}」の記録です", {
+            {tt("固定費「{title}」", {
               title: (rec ?? data.recurrings.find((r) => r.id === existing?.recurring_id))?.title ?? t("固定費"),
             })}
           </span>
@@ -191,7 +189,7 @@ function ExpenseForm({ existing, recurringId, recurringMonth }: { existing?: Exp
             <Input id="date" type="date" value={spentOn} onChange={(e) => setSpentOn(e.target.value)} required />
           </Field>
           <Field label={t("メモ")} htmlFor="memo" optional>
-            <Input id="memo" value={memo} onChange={(e) => setMemo(e.target.value)} maxLength={200} placeholder={t("スーパーで食材など")} />
+            <Input id="memo" value={memo} onChange={(e) => setMemo(e.target.value)} maxLength={200} placeholder={t("例：スーパーで食材")} />
           </Field>
         </div>
       </Card>
@@ -216,8 +214,8 @@ function ExpenseForm({ existing, recurringId, recurringMonth }: { existing?: Exp
         title={t("この支出を削除しますか？")}
         description={
           existing?.recurring_id
-            ? t("この月の固定費は「なし」になります。元に戻せません。")
-            : t("貸し借りからも外れます。元に戻せません。")
+            ? t("この月の固定費は「なし」になります")
+            : t("元に戻せません")
         }
         footer={
           <>
@@ -286,12 +284,12 @@ function TransferForm({ presetFrom, presetTo, presetAmount }: { presetFrom?: str
   const amount = parseMoney(amountText);
   const preview = amount && to && from !== to ? afterRepayment(rows, from, to, amount) : null;
   const netLabel = (v: number) =>
-    v > 0 ? t("受け取る {amount}", { amount: formatMoney(v) }) : v < 0 ? t("支払う {amount}", { amount: formatMoney(-v) }) : t("精算なし");
+    v > 0 ? t("受け取る {amount}", { amount: formatMoney(v) }) : v < 0 ? t("支払う {amount}", { amount: formatMoney(-v) }) : t("貸し借りなし");
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    if (!amount) return setError(t("金額を入れてください"));
+    if (!amount) return setError(t("金額を入力してください"));
     if (!to || from === to) return setError(t("払った人と受け取った人を別にしてください"));
     setBusy(true);
     try {
@@ -353,7 +351,7 @@ function TransferForm({ presetFrom, presetTo, presetAmount }: { presetFrom?: str
           <YenInput id="tamount" large value={amountText} onChange={setAmountText} invalid={!!amountText && !amount} />
           {/* 全額を最初から入れているので、一部だけ返した人が直し忘れないように */}
           {prefilled && amountText === prefilled && (
-            <p className="mt-1.5 text-[12px] leading-[1.6] text-muted">{t("全額を入れてあります。一部だけなら直してください。")}</p>
+            <p className="mt-1.5 text-[12px] leading-[1.6] text-muted">{t("全額を入力済み")}</p>
           )}
         </Field>
         {/* 記録したあとの2人の残高（向きの間違い・返しすぎに気づけるように） */}
@@ -364,7 +362,7 @@ function TransferForm({ presetFrom, presetTo, presetAmount }: { presetFrom?: str
               preview.overpaid ? "bg-warn-soft text-warn" : "bg-canvas text-ink-soft",
             )}
           >
-            <p className="mb-1 font-semibold text-ink">{t("記録すると")}</p>
+            <p className="mb-1 font-semibold text-ink">{t("記録後")}</p>
             {[
               [from, preview.fromBefore, preview.fromAfter],
               [to, preview.toBefore, preview.toAfter],
@@ -378,7 +376,7 @@ function TransferForm({ presetFrom, presetTo, presetAmount }: { presetFrom?: str
                 </p>
               </div>
             ))}
-            {preview.overpaid && <p className="mt-1 font-semibold">{t("返しすぎです。向きと金額を確かめてください。")}</p>}
+            {preview.overpaid && <p className="mt-1 font-semibold">{t("返しすぎです")}</p>}
           </div>
         )}
         <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0">
@@ -386,16 +384,13 @@ function TransferForm({ presetFrom, presetTo, presetAmount }: { presetFrom?: str
             <Input id="tdate" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
           </Field>
           <Field label={t("メモ")} htmlFor="tmemo" optional>
-            <Input id="tmemo" value={memo} onChange={(e) => setMemo(e.target.value)} maxLength={200} placeholder={t("先月の家賃の立替分など")} />
+            <Input id="tmemo" value={memo} onChange={(e) => setMemo(e.target.value)} maxLength={200} placeholder={t("例：先月の家賃")} />
           </Field>
         </div>
       </Card>
-      <p className="px-1 text-[12px] leading-relaxed text-muted">
-        {tt("精算を待たずに、現金や送金アプリで返したときに記録します。")}
-      </p>
       <StickyActions>
         <Button type="submit" size="lg" className="w-full" loading={busy} disabled={offline}>
-          {t("返したお金を記録する")}
+          {t("返済を記録")}
         </Button>
       </StickyActions>
     </form>
@@ -413,7 +408,7 @@ function TransferView({ e }: { e: Expense }) {
     setBusy(true);
     try {
       await call("delete_expense", { p_expense_id: e.id });
-      toast.success(t("「直接返した」記録を削除しました"));
+      toast.success(t("削除しました"));
       navigate("/expenses", { replace: true });
     } catch (err) {
       toast.error(toMessage(err));
@@ -424,7 +419,7 @@ function TransferView({ e }: { e: Expense }) {
   return (
     <>
       <PageHeader
-        title={t("直接返したお金")}
+        title={t("返済")}
         back="/expenses"
         action={
           !e.closing_id && (
@@ -442,7 +437,7 @@ function TransferView({ e }: { e: Expense }) {
           <PersonLink id={to} size={44} />
         </div>
         <p className="mt-2 text-center text-[14px] font-semibold text-ink">
-          {tt("{from} が {to} に払いました", { from: person(e.paid_by).display_name, to: person(to).display_name })}
+          {tt("{from} → {to}", { from: person(e.paid_by).display_name, to: person(to).display_name })}
         </p>
         <Money dual value={e.amount} currency={e.currency} className="mt-1 block text-center text-[28px] font-extrabold text-ink" />
         <p className="mt-1 text-center text-[12px] text-muted">
@@ -453,8 +448,8 @@ function TransferView({ e }: { e: Expense }) {
       <Dialog
         open={confirm}
         onClose={() => setConfirm(false)}
-        title={t("この「直接返した」記録を削除しますか？")}
-        description={t("貸し借りが、返す前の状態に戻ります。")}
+        title={t("この返済を削除しますか？")}
+        description={t("元に戻せません")}
         footer={
           <>
             <Button variant="outline" onClick={() => setConfirm(false)}>
@@ -493,7 +488,7 @@ function ClosingNote({ seq, id }: { seq: number; id: string }) {
       className="mb-4 flex w-full items-center gap-2 rounded-xl border border-[#D6E3F3] bg-[#EEF4FB] px-4 py-3 text-left text-[13px] text-[#244E7E]"
     >
       <Lock className="size-4 shrink-0" />
-      <span className="flex-1">{tt("第{n}回で精算済みのため、変更できません。", { n: seq })}</span>
+      <span className="flex-1">{tt("第{n}回で精算済み・変更できません", { n: seq })}</span>
       <span className="shrink-0 font-semibold">{t("第{n}回を見る", { n: seq })}</span>
       <ArrowRight className="size-4 shrink-0" />
     </button>
@@ -517,14 +512,14 @@ function ClosedExpense({ e }: { e: Expense }) {
             <p className="text-[12px] text-muted">
               {formatDateLong(e.spent_on)}
               {dot()}
-              {t("{name}が立替", { name: person(e.paid_by).display_name })}
+              {t("{name}が立て替え", { name: person(e.paid_by).display_name })}
             </p>
           </div>
           <Money dual value={e.amount} currency={e.currency} className="text-right text-[18px] font-extrabold" />
         </div>
         {e.recurring_id && (
           <Badge className="mt-3" tone="brand">
-            <Repeat className="size-3" /> {t("毎月の固定費")}
+            <Repeat className="size-3" /> {t("固定費")}
           </Badge>
         )}
         <div className="mt-4 divide-y divide-line border-t border-line">

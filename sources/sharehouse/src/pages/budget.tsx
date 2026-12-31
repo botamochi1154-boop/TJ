@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, CopyCheck, Pencil, UserMinus } from "lucide-react";
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CopyCheck, Pencil, UserMinus } from "lucide-react";
 import { CategoryBadge, Money, PageHeader, Points, ProgressBar, YenInput } from "@/components/bits";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -55,7 +55,7 @@ export function BudgetPage() {
 
   return (
     <div>
-      <PageHeader title={t("共同予算")} />
+      <PageHeader title={t("予算")} />
       <div className="mb-4 flex items-center justify-between rounded-2xl bg-white px-2 py-1.5 shadow-card">
         <button className="rounded-xl p-2 text-ink-soft hover:bg-canvas" onClick={() => setMonth(shiftMonth(month, -1))} aria-label={t("前の月")}>
           <ChevronLeft className="size-5" />
@@ -73,9 +73,7 @@ export function BudgetPage() {
         </button>
       </div>
       {staleCount > 0 && (
-        <Alert tone="warn" className="mb-4" title={t("予算を入れ直してください")}>
-          {t("通貨を変えたため、入れ直してください。")}
-        </Alert>
+        <Alert tone="warn" className="mb-4" title={t("予算を入れ直してください")} />
       )}
       <div className="space-y-3">
         {BUDGET_SCOPES.map((scope) => {
@@ -93,7 +91,7 @@ export function BudgetPage() {
                 {scope !== "total" && <CategoryBadge category={scope} size={34} />}
                 <div className="min-w-0 flex-1">
                   <p className={big ? "text-[15px] font-bold text-ink" : "text-[14px] font-semibold text-ink"}>{scopeLabel(scope)}</p>
-                  {inherited && <p className="text-[12px] text-muted">{tt("{month}の設定を引き継ぎ", { month: monthLabel(eff.from) })}</p>}
+                  {inherited && <p className="text-[12px] text-muted">{tt("{month}から継続", { month: monthLabel(eff.from) })}</p>}
                 </div>
                 <button
                   onClick={() => open(scope)}
@@ -138,20 +136,27 @@ export function BudgetPage() {
           );
         })}
       </div>
-      <Points
-        tone="muted"
-        className="mt-5 px-1"
-        items={[
-          { icon: <CalendarDays />, text: t("立て替えた日の月に数えます（精算済みも含む）") },
-          { icon: <UserMinus />, text: t("個人立替と「直接返した」は数えません") },
-          { icon: <CopyCheck />, text: t("設定がない月は、前の月を引き継ぎます") },
-        ]}
-      />
+      {/* 数え方は常に出さず、畳んでおく */}
+      <details className="group mt-5 rounded-xl px-1">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-[13px] font-semibold text-ink-soft [&::-webkit-details-marker]:hidden">
+          {t("数え方")}
+          <ChevronDown className="size-4 text-muted transition group-open:rotate-180" />
+        </summary>
+        <Points
+          tone="muted"
+          className="pb-2"
+          items={[
+            { icon: <CalendarDays />, text: t("立て替えた日の月に数えます（精算済みも含む）") },
+            { icon: <UserMinus />, text: t("1人だけの支出と返済は数えません") },
+            { icon: <CopyCheck />, text: t("設定がない月は、前の月を引き継ぎます") },
+          ]}
+        />
+      </details>
       <Dialog
         open={editing !== null}
         onClose={() => setEditing(null)}
         title={editing ? t("{0}の予算（{1}〜）", { 0: scopeLabel(editing), 1: monthLabel(month) }) : ""}
-        description={t("翌月以降も、変えるまでこの金額を引き継ぎます。")}
+        description={t("翌月以降も続きます")}
         footer={
           <>
             {editing && ownRow(editing) && (
@@ -165,7 +170,7 @@ export function BudgetPage() {
             <Button
               onClick={() => {
                 const n = parseMoney(amountText);
-                if (!n) return setError(t("金額を入れてください"));
+                if (!n) return setError(t("金額を入力してください"));
                 save(n);
               }}
               loading={busy}

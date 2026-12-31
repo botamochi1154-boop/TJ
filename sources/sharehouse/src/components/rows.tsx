@@ -30,7 +30,7 @@ export function ExpenseRow({ e, showDate }: { e: Expense; showDate?: boolean }) 
           </p>
           <p className="mt-0.5 break-words text-[12px] leading-[1.5] text-muted">
             {showDate && `${formatDate(e.spent_on)}${dot()}`}
-            {t("直接返した")}
+            {t("返済")}
             {e.memo && `${dot()}${e.memo}`}
           </p>
         </div>
@@ -45,7 +45,7 @@ export function ExpenseRow({ e, showDate }: { e: Expense; showDate?: boolean }) 
   const mine = e.expense_shares.find((s) => s.user_id === me)?.share ?? 0;
   const who =
     n === 1
-      ? t("{0}の個人立替", { 0: person(e.expense_shares.find((s) => s.share > 0)?.user_id ?? "").display_name })
+      ? t("{0}だけの支出", { 0: person(e.expense_shares.find((s) => s.share > 0)?.user_id ?? "").display_name })
       : t("{0}人で{1}", { 0: n, 1: SPLIT_METHODS[e.split_method].label });
   return (
     <button onClick={() => navigate(`/edit/${e.id}`)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-canvas/60">
@@ -54,10 +54,10 @@ export function ExpenseRow({ e, showDate }: { e: Expense; showDate?: boolean }) 
         {/* 見切れないよう、タイトルは2行まで・説明は折り返す */}
         <p className="flex items-start gap-1 text-[14px] font-semibold leading-snug text-ink">
           {e.recurring_id && <Repeat className="mt-[3px] size-3.5 shrink-0 text-brand-600" aria-label={t("固定費")} />}
-          <span className="line-clamp-2 min-w-0 break-words">{expenseTitle(e)}</span>
+          <span className="min-w-0 break-words">{expenseTitle(e)}</span>
         </p>
         <p className="mt-0.5 break-words text-[12px] leading-[1.5] text-muted">
-          {t("{name}が立替", { name: person(e.paid_by).display_name })}
+          {t("{name}が立て替え", { name: person(e.paid_by).display_name })}
           {showDate && `${dot()}${formatDate(e.spent_on)}`}
           {dot()}
           {who}
@@ -68,7 +68,11 @@ export function ExpenseRow({ e, showDate }: { e: Expense; showDate?: boolean }) 
         {e.closing_id ? (
           <Badge className="mt-0.5">{t("精算済み")}</Badge>
         ) : (
-          <span className="text-[12px] text-muted num">{t("自分の分 {amount}", { amount: formatMoney(mine, { currency: e.currency }) })}</span>
+          // 狭い画面では「自分の分」と金額を2行に分けて、右の列を細くする（左のタイトルが途中で切れないように）
+          <span className="flex max-w-16 flex-wrap justify-end gap-x-1 text-[12px] leading-[1.45] text-muted num min-[400px]:max-w-none">
+            <span className="whitespace-nowrap">{t("自分の分")}</span>
+            <span className="whitespace-nowrap">{formatMoney(mine, { currency: e.currency })}</span>
+          </span>
         )}
       </div>
     </button>
@@ -146,21 +150,21 @@ export function TransferRow({ t: tr, linkToClosing = true }: { t: Transfer; link
       <div className="mt-2.5 flex items-center justify-between gap-2">
         {status === "done" ? (
           <Badge tone="brand">
-            <Check className="size-3" /> {t("完了")} {formatDateTime(tr.received_at!)}
+            <Check className="size-3" /> {t("受け取り済み")} {formatDateTime(tr.received_at!)}
           </Badge>
         ) : status === "sent" ? (
           <Badge tone="info">
-            <Clock className="size-3" /> {t("払った・受け取り待ち")}
+            <Clock className="size-3" /> {t("受け取り待ち")}
           </Badge>
         ) : (
           <Badge tone="warn">
-            {t("まだ払っていない")}
+            {t("未払い")}
             {linkToClosing && seq ? `${dot()}${t("第{n}回", { n: seq })}` : ""}
           </Badge>
         )}
         <div className="flex gap-1.5">
           {me === tr.from_user && status === "todo" && (
-            <Button size="sm" onClick={() => act("sent", t("「払った」にしました。相手が受け取ったら完了です"))} loading={busy} disabled={offline}>
+            <Button size="sm" onClick={() => act("sent", t("「払った」にしました"))} loading={busy} disabled={offline}>
               {t("払った")}
             </Button>
           )}
@@ -224,7 +228,7 @@ export function BalanceTable({
             </div>
             <div className="text-right">
               <Money dual value={r.net} sign tone="auto" currency={currency} className="block text-right text-[17px] font-extrabold" />
-              <span className="text-[12px] text-muted">{r.net > 0 ? t("受け取る") : r.net < 0 ? t("支払う") : t("精算なし")}</span>
+              <span className="text-[12px] text-muted">{r.net > 0 ? t("受け取る") : r.net < 0 ? t("支払う") : t("貸し借りなし")}</span>
             </div>
           </>
         );

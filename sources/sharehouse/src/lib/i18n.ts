@@ -65,6 +65,10 @@ export const ZWSP = "\u200B";
 export const plain = (s: string) => s.replaceAll(ZWSP, "");
 let parser: ReturnType<typeof loadDefaultJapaneseParser> | null = null;
 const wrapped = new Map<string, string>();
+// 文節の判定が途中で切ってしまう複合語（「立て／替え」など）は、切れ目を入れない
+const KEEP = ["立て替え", "受け取り", "受け取る", "受け取っ", "取り消し", "取り消す", "取り消せ", "貸し借り", "割り勘", "割り方", "引き継ぎ", "入れ直", "払い待ち", "未入力", "再入力", "精算前", "精算済み"];
+const keepRe = new RegExp(KEEP.map((w) => [...w].join("\u200B?")).join("|"), "g");
+const joinKept = (s: string) => s.replace(keepRe, (m) => m.replaceAll("\u200B", ""));
 function wrapJa(tpl: string): string {
   if (tpl.length < 8) return tpl;
   let w = wrapped.get(tpl);
@@ -73,7 +77,7 @@ function wrapJa(tpl: string): string {
     const p = parser;
     w = tpl
       .split(/(\{\w+\})/)
-      .map((seg) => (!seg || /^\{\w+\}$/.test(seg) ? seg : p.parse(seg).join(ZWSP)))
+      .map((seg) => (!seg || /^\{\w+\}$/.test(seg) ? seg : joinKept(p.parse(seg).join(ZWSP))))
       .join("");
     wrapped.set(tpl, w);
   }

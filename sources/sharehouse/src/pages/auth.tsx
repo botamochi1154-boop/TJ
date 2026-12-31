@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useState } from "react";
-import { KeyRound, Users } from "lucide-react";
-import { ModeSwitch, Logo, Points } from "@/components/bits";
+import { KeyRound } from "lucide-react";
+import { ModeSwitch, Logo } from "@/components/bits";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/form";
@@ -28,7 +28,7 @@ function AuthFrame({ children, sub }: { children: React.ReactNode; sub?: React.R
       <div className="mb-6 flex flex-col items-center text-center">
         <Logo />
         <p className="mt-3 text-[13px] leading-relaxed text-muted">
-          {sub ? (typeof sub === "string" ? ph(sub) : sub) : tt("いっしょに暮らす人との、立て替えと精算に。")}
+          {sub ? (typeof sub === "string" ? ph(sub) : sub) : tt("暮らしの割り勘・精算")}
         </p>
       </div>
       <Card className="p-5">{children}</Card>
@@ -70,7 +70,7 @@ export function AuthPage({ inviteCode }: { inviteCode?: string }) {
         if (password.length < 8) throw new ShownError(t("パスワードは8文字以上にしてください。"));
         await signUp(email.trim(), password, name.trim().slice(0, 30));
       } else {
-        if (!/^(\d{6}|\d{12})$/.test(code)) throw new ShownError(t("6桁の再設定コードか、12桁の復旧コードを入れてください。"));
+        if (!/^(\d{6}|\d{12})$/.test(code)) throw new ShownError(t("6桁か12桁のコードを入力してください"));
         if (password.length < 8) throw new ShownError(t("新しいパスワードは8文字以上にしてください。"));
         await resetWithCode(email.trim(), code, password);
       }
@@ -81,33 +81,22 @@ export function AuthPage({ inviteCode }: { inviteCode?: string }) {
     }
   }
 
-  const title = mode === "login" ? t("ログイン") : mode === "signup" ? t("新しく登録") : t("パスワードを決め直す");
+  const title = mode === "login" ? t("ログイン") : mode === "signup" ? t("新しく登録") : t("パスワードの再設定");
   return (
     <AuthFrame
       sub={
         inviteCode
           ? inviteName
-            ? tt("「{name}」に招待されています。登録かログインで、そのまま入れます。", { name: inviteName })
-            : tt("招待されています。登録かログインで、そのまま入れます。")
+            ? tt("「{name}」に招待されています", { name: inviteName })
+            : tt("招待されています")
           : undefined
       }
     >
       <h1 className="mb-4 text-[17px] font-bold text-ink">{title}</h1>
       <form onSubmit={submit} className="space-y-4">
         {error && <Alert tone="danger">{error}</Alert>}
-        {mode === "forgot" && (
-          <div className="rounded-xl bg-canvas p-3.5">
-            <p className="mb-2 text-[13px] font-bold text-ink">{t("次のどちらかのコードで戻せます")}</p>
-            <Points
-              items={[
-                { icon: <KeyRound />, text: t("自分の復旧コード（12桁）") },
-                { icon: <Users />, text: t("メンバーに出してもらう再設定コード（6桁・30分）") },
-              ]}
-            />
-          </div>
-        )}
         {mode === "signup" && (
-          <Field label={t("表示名")} htmlFor="name" hint={t("グループのメンバーに表示されます")}>
+          <Field label={t("表示名")} htmlFor="name">
             <Input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} autoComplete="nickname" required />
           </Field>
         )}
@@ -115,7 +104,7 @@ export function AuthPage({ inviteCode }: { inviteCode?: string }) {
           <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
         </Field>
         {mode === "forgot" && (
-          <Field label={t("コード")} htmlFor="code" hint={t("6桁か12桁")}>
+          <Field label={t("コード")} htmlFor="code" hint={t("復旧コード（12桁）か再設定コード（6桁）")}>
             <Input
               id="code"
               inputMode="numeric"
@@ -146,10 +135,10 @@ export function AuthPage({ inviteCode }: { inviteCode?: string }) {
           {mode === "login" ? (
             t("ログイン")
           ) : mode === "signup" ? (
-            t("登録してはじめる")
+            t("登録する")
           ) : (
             <>
-              <KeyRound /> {t("パスワードを決め直す")}
+              <KeyRound /> {t("パスワードの再設定")}
             </>
           )}
         </Button>
@@ -157,17 +146,17 @@ export function AuthPage({ inviteCode }: { inviteCode?: string }) {
       <div className="mt-3 text-center text-[13px]">
         {mode !== "login" && (
           <button className="block min-h-11 w-full font-semibold text-brand-700" onClick={() => setMode("login")}>
-            {t("登録済みの方はログイン")}
+            {t("ログイン")}
           </button>
         )}
         {mode !== "signup" && (
           <button className="block min-h-11 w-full font-semibold text-brand-700" onClick={() => setMode("signup")}>
-            {t("はじめての方は新しく登録")}
+            {t("新規登録")}
           </button>
         )}
         {mode === "login" && (
           <button className="block min-h-11 w-full text-muted" onClick={() => setMode("forgot")}>
-            {t("パスワードを忘れたとき")}
+            {t("パスワードをお忘れの方")}
           </button>
         )}
       </div>
@@ -198,7 +187,7 @@ export function ResetPasswordPage() {
           <Input id="np" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required />
         </Field>
         <Button type="submit" size="lg" className="w-full" loading={busy}>
-          {t("保存してはじめる")}
+          {t("パスワードを変更")}
         </Button>
       </form>
     </AuthFrame>

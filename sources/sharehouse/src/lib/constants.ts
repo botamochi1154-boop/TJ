@@ -58,24 +58,21 @@ export const SPLIT_METHODS: Record<SplitMethod, { label: string; hint: string }>
     get label() {
       return t("均等");
     },
-    get hint() {
-      return t("選んだ人で均等に割ります");
-    },
+    // ボタン名で分かるので説明は出さない
+    hint: "",
   },
   exact: {
     get label() {
       return t("金額指定");
     },
-    get hint() {
-      return t("一人ずつ金額を指定します");
-    },
+    hint: "",
   },
   ratio: {
     get label() {
       return t("比率");
     },
     get hint() {
-      return t("部屋の広さなど、比率で割ります（例 4:3:3）");
+      return t("例：4:3:3");
     },
   },
 };

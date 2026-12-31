@@ -39,12 +39,12 @@ test("表示：言語と通貨に合わせる", () => {
 
 test("翻訳：差し込みと単数・複数", () => {
   setLang("fr");
-  assert.equal(t("支払いは{n}回だけ", { n: 1 }), "1 seul paiement nécessaire");
-  assert.equal(t("支払いは{n}回だけ", { n: 3 }), "Seulement 3 paiements nécessaires");
-  assert.equal(t("{name}が立替", { name: "Léa" }), "Avancé par Léa");
+  assert.equal(t("支払い {n}件", { n: 1 }), "1 paiement");
+  assert.equal(t("支払い {n}件", { n: 3 }), "3 paiements");
+  assert.equal(t("{name}が立て替え", { name: "Léa" }), "Avancé par Léa");
   assert.equal(t("訳のない文"), "訳のない文");
   setLang("ja");
-  assert.equal(t("支払いは{n}回だけ", { n: 3 }), "支払いは3回だけ");
+  assert.equal(plain(t("支払い {n}件", { n: 3 })), "支払い 3件");
 });
 
 test("通貨を変えたあと：前の通貨の予算は入れ直し（stale）・使用額は同じ通貨だけ・合計は通貨ごと", async () => {
@@ -124,4 +124,14 @@ test("日本語は文節の切れ目にだけ見えない区切りが入る（�
   setLang("fr");
   assert.ok(!t("{name}さんに払う", { name: "Léa" }).includes("\u200B"), "フランス語に区切りが入った");
   setLang("ja");
+});
+
+test("「立て替え」「受け取り」などの複合語は途中で切れない", () => {
+  setLang("ja");
+  for (const key of ["{name}が立て替え", "受け取り待ちの支払いがあるため変更できません", "払った人がいるため取り消せません", "貸し借りはありません"]) {
+    const s = t(key, { name: "あおと" });
+    for (const w of ["立て替え", "受け取り", "取り消せ", "貸し借り"]) {
+      if (plain(s).includes(w)) assert.ok(s.includes(w), `「${w}」が切れている: ${JSON.stringify(s)}`);
+    }
+  }
 });

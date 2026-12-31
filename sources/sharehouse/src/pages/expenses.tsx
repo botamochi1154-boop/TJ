@@ -53,7 +53,7 @@ export function ExpensesPage({ query }: { query: URLSearchParams }) {
           {who && (
             <Chip onClear={() => clear("who")}>
               <PersonAvatar p={person(who)} size={18} />
-              {t("{name}が関わる記録", { name: person(who).display_name })}
+              {t("{name}の記録", { name: person(who).display_name })}
             </Chip>
           )}
           {cat && CATEGORIES[cat] && <Chip onClear={() => clear("cat")}>{CATEGORIES[cat].label}</Chip>}
@@ -95,7 +95,7 @@ export function ExpensesPage({ query }: { query: URLSearchParams }) {
       </p>
       {list.length === 0 ? (
         <Card className="mt-2">
-          <EmptyState icon={<ReceiptText />} title={filter === "open" && !hasScope ? t("まだ精算していない記録はありません") : t("記録はありません")} />
+          <EmptyState icon={<ReceiptText />} title={filter === "open" && !hasScope ? t("精算前の記録はありません") : t("記録はありません")} />
         </Card>
       ) : (
         Object.keys(days)

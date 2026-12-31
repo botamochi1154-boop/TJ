@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { CalendarCheck, CalendarClock, ChevronRight, Pause, PenLine, Plus, Repeat, Trash2 } from "lucide-react";
-import { CategoryBadge, Money, PageHeader, Points, StickyActions, YenInput } from "@/components/bits";
+import { ChevronRight, Pause, Plus, Repeat, Trash2 } from "lucide-react";
+import { CategoryBadge, Money, PageHeader, StickyActions, YenInput } from "@/components/bits";
 import { SplitEditor, splitError, useSplit, useSplitResult } from "@/components/split-editor";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -33,7 +33,7 @@ export function RecurringListPage() {
   return (
     <div>
       <PageHeader
-        title={t("毎月の固定費")}
+        title={t("固定費")}
         back="/"
         action={
           <Button size="sm" onClick={() => navigate("/recurring/new")}>
@@ -41,19 +41,12 @@ export function RecurringListPage() {
           </Button>
         }
       />
-      <Points
-        className="mb-4 px-1"
-        items={[
-          { icon: <CalendarCheck />, text: t("支払日に自動で記録されます") },
-          { icon: <PenLine />, text: t("金額が変わるもの（光熱費など）は、その日に金額だけ入れます") },
-        ]}
-      />
       {list.length === 0 ? (
         <Card>
           <EmptyState
             icon={<Repeat />}
             title={t("固定費を登録しましょう")}
-            description={t("家賃・光熱費・ネット代・サブスクなど")}
+            description={t("家賃やネット代を毎月自動で記録")}
             action={
               <Button onClick={() => navigate("/recurring/new")}>
                 <Plus /> {t("固定費を追加")}
@@ -64,8 +57,8 @@ export function RecurringListPage() {
       ) : (
         <>
           {staleCount > 0 && (
-            <Alert tone="warn" className="mb-3" title={t("金額を入れ直してください")}>
-              {t("通貨を変えたため、入れ直すまで自動で記録されません。")}
+            <Alert tone="warn" className="mb-3" title={t("金額の再入力が必要です")}>
+              {t("再入力するまで自動記録は止まります")}
             </Alert>
           )}
           <Card className="divide-y divide-line overflow-hidden">
@@ -85,17 +78,17 @@ export function RecurringListPage() {
                   <p className="mt-0.5 break-words text-[12px] leading-[1.5] text-muted">
                     {dayLabel(r.day_of_month)}
                     {dot()}
-                    {t("{name}が立替", { name: person(r.paid_by).display_name })}
+                    {t("{name}が立て替え", { name: person(r.paid_by).display_name })}
                   </p>
                 </div>
                 <div className="shrink-0 text-right">
                   {r.amount ? (
-                    <Money value={r.amount} currency={r.currency} className={cn("block text-[15px] font-bold", isStale(r) ? "text-muted line-through" : "text-ink")} />
+                    <Money value={r.amount} currency={r.currency} className={cn("block text-[15px] font-bold", isStale(r) ? "text-muted" : "text-ink")} />
                   ) : (
                     <span className="block text-[13px] font-bold text-ink-soft">{t("毎月入力")}</span>
                   )}
                   {isStale(r) ? (
-                    <Badge tone="warn">{t("要再入力")}</Badge>
+                    <Badge tone="warn">{t("金額を再入力")}</Badge>
                   ) : (
                     r.active && <span className="text-[12px] text-muted">{t("次回 {date}", { date: formatDate(nextDue(r)) })}</span>
                   )}
@@ -106,7 +99,7 @@ export function RecurringListPage() {
           </Card>
           {monthly > 0 && (
             <p className="mt-2 px-1 text-right text-[12px] text-muted">
-              {tt("金額が決まっている固定費の合計")} <Money value={monthly} className="font-bold text-ink" /> / {t("月")}
+              {tt("毎月の合計")} <Money value={monthly} className="font-bold text-ink" /> / {t("月")}
             </p>
           )}
         </>
@@ -178,9 +171,9 @@ function RecurringForm({
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    if (!title.trim()) return setError(t("名前を入れてください（例：家賃）"));
-    if (!variable && !amount) return setError(t("金額を入れてください（毎月変わるなら「金額は毎月入力」）"));
-    if (variable && split.method === "exact") return setError(t("金額が毎月変わるときは「均等」か「比率」で割ります"));
+    if (!title.trim()) return setError(t("名前を入力してください"));
+    if (!variable && !amount) return setError(t("金額を入力してください"));
+    if (variable && split.method === "exact") return setError(t("毎月変わる金額は「均等」か「比率」で"));
     if (!result?.ok) return setError(result ? splitError(result.error) : t("入力を確かめてください"));
     setBusy(true);
     try {
@@ -211,7 +204,7 @@ function RecurringForm({
     setBusy(true);
     try {
       await call("delete_recurring", { p_id: existing.id });
-      toast.success(t("固定費を削除しました（記録済みの支出は残ります）"));
+      toast.success(t("固定費を削除しました"));
       navigate("/recurring", { replace: true });
     } catch (err) {
       setError(toMessage(err));
@@ -226,8 +219,8 @@ function RecurringForm({
   return (
     <form onSubmit={submit} className="space-y-4">
       {stale && (
-        <Alert tone="warn" title={t("金額を入れ直してください")}>
-          {t("前の金額：{amount}（換算はしません）", {
+        <Alert tone="warn" title={t("金額の再入力が必要です")}>
+          {t("前の金額：{amount}", {
             amount: existing?.amount != null ? formatMoney(existing.amount, { currency: existing.currency, exact: true }) : "—",
           })}
         </Alert>
@@ -255,7 +248,7 @@ function RecurringForm({
               if (!categoryTouched && g) setCategory(g);
             }}
             maxLength={40}
-            placeholder={t("家賃、電気代、ネット代など")}
+            placeholder={t("例：家賃")}
           />
         </Field>
         <CategoryPicker
@@ -270,7 +263,7 @@ function RecurringForm({
           <div className="mb-2 grid grid-cols-2 gap-1 rounded-xl bg-[#e9eeeb] p-1">
             {[
               { v: false, label: t("毎月同じ") },
-              { v: true, label: t("金額は毎月入力") },
+              { v: true, label: t("毎月変わる") },
             ].map((o) => (
               <button
                 key={o.label}
@@ -288,7 +281,7 @@ function RecurringForm({
           </div>
           {variable ? (
             <p className="text-[12px] leading-relaxed text-muted">
-              {tt("支払日に、ホームで金額を聞きます")}
+              {tt("支払日にホームで入力")}
             </p>
           ) : (
             <YenInput large value={amountText} onChange={setAmountText} invalid={!!amountText && !amount} ariaLabel={t("毎月の金額")} />
@@ -305,11 +298,11 @@ function RecurringForm({
               <option value={31}>{t("毎月 月末")}</option>
             </Select>
           </Field>
-          <Field label={t("いつの分から")} htmlFor="rstart">
+          <Field label={t("開始月")} htmlFor="rstart">
             <Select id="rstart" value={start} onChange={(e) => setStart(e.target.value)}>
               {months.map((m) => (
                 <option key={m} value={m}>
-                  {t("{month}分から", { month: formatMonth(m) })}
+                  {t("{month}から", { month: formatMonth(m) })}
                 </option>
               ))}
             </Select>
@@ -318,7 +311,7 @@ function RecurringForm({
         {existing && (
           <label className="flex items-center gap-2.5 text-[14px] text-ink">
             <input type="checkbox" checked={!active} onChange={(e) => setActive(!e.target.checked)} className="size-5 accent-[#1F7A55]" />
-            <Pause className="size-4 text-muted" /> {tt("いったん止める（自動で記録しない）")}
+            <Pause className="size-4 text-muted" /> {tt("一時停止")}
           </label>
         )}
       </Card>
@@ -332,20 +325,12 @@ function RecurringForm({
         expenses={data.expenses}
         category={category}
         allowExact={!variable}
-        previewNote={variable ? t("{amount}だったときの例です", { amount: formatMoney(10000) }) : undefined}
+        previewNote={variable ? t("例：{amount}の場合", { amount: formatMoney(10000) }) : undefined}
       />
-      <div className="flex items-start gap-2 rounded-xl bg-canvas px-3.5 py-3 text-[12.5px] leading-[1.7] text-ink-soft">
-        <CalendarClock className="mt-0.5 size-4 shrink-0 text-brand-600" />
-        <span>
-          {variable
-            ? tt("{day}に、ホームで金額を聞きます（{name}の立て替え）", { day: dayLabel(day), name: person(split.paidBy).display_name })
-            : tt("{day}に、{name}の立て替えとして自動で記録します", { day: dayLabel(day), name: person(split.paidBy).display_name })}
-        </span>
-      </div>
       {/* 開始月の支払日がもう過ぎていると、登録した瞬間にその月の分が記録される（手で記録済みなら二重になる） */}
       {!existing && active && pastDue && (
-        <Alert tone="warn" title={variable ? t("{date}分はすぐ入力待ちになります", { date: formatDate(pastDue) }) : t("{date}分はすぐ記録されます", { date: formatDate(pastDue) })}>
-          {t("もう記録済みなら「いつの分から」を翌月に")}
+        <Alert tone="warn" title={variable ? t("登録するとすぐ{date}分の入力が必要です", { date: formatDate(pastDue) }) : t("登録すると{date}分がすぐ記録されます", { date: formatDate(pastDue) })}>
+          {t("記録済みなら開始月を翌月に")}
         </Alert>
       )}
       <StickyActions>
@@ -380,7 +365,7 @@ function RecurringForm({
  * emphasize：やることの先頭のときだけ、塗りのボタンにする（強いボタンを1画面に並べない）
  */
 export function PendingInputCard({ items, emphasize }: { items: { recurring: Recurring; month: string; due: string }[]; emphasize?: boolean }) {
-  const { call, person, offline } = useHouse();
+  const { call, offline } = useHouse();
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
   if (!items.length) return null;
@@ -402,15 +387,11 @@ export function PendingInputCard({ items, emphasize }: { items: { recurring: Rec
             <button className="flex w-full min-w-0 items-center gap-3 text-left" onClick={() => navigate(`/new?rec=${r.id}&m=${month}`)}>
               <CategoryBadge category={r.category} size={36} />
               <div className="min-w-0">
-                <p className="break-words text-[14px] font-bold leading-snug text-ink">
-                  {t("{title}の金額を入れる", { title: wrapPhrases(r.title) })}
-                </p>
+                <p className="break-words text-[14px] font-bold leading-snug text-ink">{wrapPhrases(r.title)}</p>
                 <p className="mt-0.5 text-[12px] leading-snug text-ink-soft">
                   {months.length > 1
-                    ? t("{months}の{n}か月分", { months: months.map((m) => formatMonthShort(m.month)).join("・"), n: months.length })
-                    : t("{month}分", { month: formatMonthShort(month) })}
-                  {dot()}
-                  {t("{name}が立替", { name: person(r.paid_by).display_name })}
+                    ? t("{months}分が未入力", { months: months.map((m) => formatMonthShort(m.month)).join(dot()) })
+                    : t("{month}分が未入力", { month: formatMonthShort(month) })}
                 </p>
               </div>
             </button>

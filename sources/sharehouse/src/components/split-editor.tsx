@@ -13,7 +13,7 @@ import { tt } from "@/lib/phrase";
 /** 割り方のエラー文（言語を切り替えても追従するよう、呼ぶたびに訳す） */
 export function splitError(e: SplitError): string {
   return {
-    INVALID_AMOUNT: t("金額を入れてください"),
+    INVALID_AMOUNT: t("金額を入力してください"),
     NO_PARTICIPANTS: t("対象者を1人以上選んでください"),
     DUPLICATE_PARTICIPANT: t("対象者が重なっています"),
     INVALID_SPLIT: t("割り方の入力を確かめてください"),
@@ -114,7 +114,7 @@ export function SplitEditor({
   return (
     <>
       <Card className="p-5">
-        <p className="mb-2 text-[13px] font-semibold text-ink-soft">{t("立て替えた人")}</p>
+        <p className="mb-2 text-[13px] font-semibold text-ink-soft">{t("払った人")}</p>
         <div className={cn("grid gap-2", many ? "grid-cols-4" : "grid-cols-3")}>
           {memberIds.map((u) => {
             const p = person(u);
@@ -150,7 +150,7 @@ export function SplitEditor({
               {t("全員")}
             </button>
             <button type="button" className="rounded-lg px-2 py-2" onClick={() => setTargets(new Set(memberIds.filter((u) => u !== paidBy)))}>
-              {t("立替者以外")}
+              {t("払った人以外")}
             </button>
           </div>
         </div>
@@ -162,7 +162,11 @@ export function SplitEditor({
             .filter((m) => allowExact || m !== "exact")
             .map((m) => ({ value: m, label: SPLIT_METHODS[m].label }))}
         />
-        <p className="mb-3 mt-2 text-[12px] leading-[1.6] text-muted">{previewNote ?? SPLIT_METHODS[method].hint}</p>
+        {previewNote || SPLIT_METHODS[method].hint ? (
+          <p className="mb-3 mt-2 text-[12px] leading-[1.6] text-muted">{previewNote ?? SPLIT_METHODS[method].hint}</p>
+        ) : (
+          <div className="mb-3" />
+        )}
         <div className="space-y-2">
           {memberIds.map((u) => {
             const p = person(u);
@@ -223,7 +227,7 @@ export function SplitEditor({
         </div>
         {users.length === 1 && (
           <p className="mt-2 text-[12px] text-muted">
-            {tt("1人だけなので「{name}の個人立替」になります（予算には数えません）", { name: person(users[0]).display_name })}
+            {tt("{name}だけの支出（予算外）", { name: person(users[0]).display_name })}
           </p>
         )}
 

@@ -55,7 +55,7 @@ export function ResetNotice() {
       const { error } = await supabase.rpc("revoke_my_reset_code");
       if (error) throw error;
       dismiss();
-      toast.success(t("コードを止めました。念のためパスワードも変えましょう"));
+      toast.success(t("無効にしました"));
       void refresh();
     } catch (err) {
       toast.error(toMessage(err));
@@ -67,13 +67,13 @@ export function ResetNotice() {
     <Alert
       tone="warn"
       className="mb-4"
-      title={t("パスワードの再設定コードが出されました")}
+      title={e.used_at ? t("パスワードが変更されました") : t("再設定コードが発行されました")}
       action={
         <div className="flex flex-wrap gap-2">
           {active ? (
             <>
               <Button size="sm" onClick={revoke} loading={busy}>
-                {t("頼んでいない（コードを止める）")}
+                {t("無効にする")}
               </Button>
               <Button size="sm" variant="secondary" onClick={dismiss}>
                 {t("自分で頼んだ")}
@@ -82,10 +82,10 @@ export function ResetNotice() {
           ) : (
             <>
               <Button size="sm" variant="secondary" onClick={dismiss}>
-                {e.used_at ? t("自分で頼んだ") : t("確認した")}
+                {e.used_at ? t("自分で頼んだ") : t("閉じる")}
               </Button>
               <Button size="sm" variant="outline" onClick={toPassword}>
-                {t("パスワードを変える")}
+                {t("パスワードを変更")}
               </Button>
             </>
           )}
@@ -93,10 +93,10 @@ export function ResetNotice() {
       }
     >
       {e.used_at
-        ? t("{name}さんが出したコードで、パスワードが変わりました（{time}）。心当たりがなければ、すぐ変えてください。", { name, time })
+        ? t("{name}が発行したコードで変更・{time}", { name, time })
         : active
-          ? t("{name}さんが、あなたの再設定コードを出しました（{time}）。頼んでいなければ止めてください。", { name, time })
-          : t("{name}さんが、あなたの再設定コードを出しました（{time}）。コードはもう使えません。", { name, time })}
+          ? t("{name}・{time}", { name, time })
+          : t("{name}・{time}（無効）", { name, time })}
     </Alert>
   );
 }

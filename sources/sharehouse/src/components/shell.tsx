@@ -35,11 +35,11 @@ function FxNotice() {
   return (
     <div className="flex items-center justify-center gap-1.5 bg-brand-50 px-4 py-1 text-center text-[11.5px] font-medium text-brand-800 num">
       {r
-        ? t("≈ は目安：{rate}（{date}）", {
+        ? t("≈ 目安 {rate}（{date}）", {
             rate: to === "EUR" ? `1 € = ${formatPlainRate(r.jpyPerEur)} ¥` : `1 € = ¥${formatPlainRate(r.jpyPerEur)}`,
             date: r.date ? formatDate(r.date) : "",
           })
-        : t("レートが取れないため、記録の通貨で表示中")}
+        : t("換算できません（元の通貨で表示）")}
     </div>
   );
 }
@@ -86,7 +86,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <FxNotice />
         {offline && (
           <div className="flex items-center justify-center gap-1.5 bg-warn-soft py-1.5 text-[12px] font-semibold text-warn">
-            <WifiOff className="size-3.5" /> {tt("オフライン：前回の内容を表示中")}
+            <WifiOff className="size-3.5" /> {tt("オフライン（表示のみ）")}
           </div>
         )}
       </header>
@@ -114,7 +114,7 @@ export function Shell({ children }: { children: ReactNode }) {
           ))}
         </div>
       </nav>
-      <Dialog open={picker} onClose={() => setPicker(false)} title={t("グループ")} description={t("切り替える・新しく作る・招待コードで参加する")}>
+      <Dialog open={picker} onClose={() => setPicker(false)} title={t("グループ")}>
         <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line">
           {data.houses.map((h) => (
             <button
