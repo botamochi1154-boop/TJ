@@ -108,9 +108,9 @@ export function BudgetPage() {
                 <span className="sr-only">{t("{0}の記録を見る", { 0: scopeLabel(scope) })}</span>
                 <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-2">
                   {eff ? (
-                    <Money value={used} currency={eff.currency} className={big ? "text-[22px] font-extrabold text-ink" : "text-[16px] font-bold text-ink"} />
+                    <Money value={used} currency={eff.currency} className={big ? "text-[19px] font-bold text-ink" : "text-[15px] font-bold text-ink"} />
                   ) : (
-                    <span className={cn("num", big ? "text-[22px] font-extrabold text-ink" : "text-[16px] font-bold text-ink")}>{usedText}</span>
+                    <span className={cn("num", big ? "text-[19px] font-bold text-ink" : "text-[15px] font-bold text-ink")}>{usedText}</span>
                   )}
                   {eff ? (
                     <span className="text-[12px] text-muted num">/ {formatMoney(eff.amount, { currency: eff.currency })}</span>

@@ -5,7 +5,7 @@ import { BalanceTable, ExpenseRow, PairLine, TransferRow } from "@/components/ro
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
-import { Alert, Badge, EmptyState } from "@/components/ui/misc";
+import { Alert, Badge } from "@/components/ui/misc";
 import { useToast } from "@/components/ui/toast";
 import { openBalances, planTransfers } from "@/lib/balance";
 import { formatDate, formatDateTime } from "@/lib/dates";
@@ -18,7 +18,7 @@ import { useHouse } from "@/lib/store";
 import type { Expense } from "@/lib/types";
 
 import { dot, t } from "@/lib/i18n";
-import { tt } from "@/lib/phrase";
+import { nw, tn, tt } from "@/lib/phrase";
 export function SettlePage() {
   const { data, call, offline } = useHouse();
   const toast = useToast();
@@ -65,10 +65,14 @@ export function SettlePage() {
         </>
       )}
       {/* 精算方法（誰が誰にいくら）を先に。メンバーごとの残高はその下に、隠さずに出す */}
-      <SectionTitle>{t("精算方法")}</SectionTitle>
-      <Card className="px-5 pb-5 pt-3">
+      <SectionTitle>{open.length ? t("精算方法") : t("精算前の記録")}</SectionTitle>
+      <Card className={open.length ? "px-5 pb-5 pt-3" : "px-4 py-3.5"}>
         {open.length === 0 ? (
-          <EmptyState icon={<CircleCheck />} title={t("精算前の記録はありません")} />
+          // 何もないときは1行だけ（大きな空の箱にしない）
+          <p className="flex items-center gap-2 text-[13px] text-muted">
+            <CircleCheck className="size-4 shrink-0 text-brand-600" />
+            {t("精算前の記録はありません")}
+          </p>
         ) : (
           <>
             <p className="pt-1 text-[12.5px] text-muted">
@@ -139,18 +143,16 @@ export function SettlePage() {
                   {c.seq}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[14px] font-semibold text-ink">
-                    {t("第{n}回", { n: c.seq })} <span className="whitespace-nowrap text-[12.5px] font-normal text-muted">{formatDateTime(c.closed_at)}</span>
-                  </p>
-                  <p className="text-[12px] text-muted">
-                    {t("{from}〜{to}", { from: formatDate(c.period_from), to: formatDate(c.period_to) })}
+                  <p className="text-[14px] font-semibold text-ink">{t("第{n}回", { n: c.seq })}</p>
+                  <p className="text-[12px] leading-[1.5] text-muted">
+                    {tn("{from}〜{to}", { from: nw(formatDate(c.period_from)), to: nw(formatDate(c.period_to)) })}
                     {dot()}
-                    {t("{n}件", { n: c.expense_count })}
+                    {nw(t("{n}件", { n: c.expense_count }))}
                   </p>
                 </div>
                 <div className="shrink-0 text-right">
                   <Money value={c.total} currency={c.currency} className="block text-[14px] font-bold text-ink" />
-                  {left ? <Badge tone="warn">{t("支払い待ち {n}", { n: left })}</Badge> : <Badge tone="brand">{t("受け取り済み")}</Badge>}
+                  {left ? <Badge tone="warn">{t("未完了 {n}件", { n: left })}</Badge> : <Badge tone="brand">{t("完了")}</Badge>}
                 </div>
               </button>
             );
@@ -178,9 +180,9 @@ export function SettlePage() {
           items={[
             {
               icon: <CalendarRange />,
-              text: t("{from}〜{to}の{n}件", {
-                from: dates.length ? formatDate(dates[0]) : "",
-                to: dates.length ? formatDate(dates[dates.length - 1]) : "",
+              text: tn("{from}〜{to}の{n}件", {
+                from: nw(dates.length ? formatDate(dates[0]) : ""),
+                to: nw(dates.length ? formatDate(dates[dates.length - 1]) : ""),
                 n: open.length,
               }),
             },
@@ -223,7 +225,7 @@ function DeletionLogList() {
               <div className="min-w-0 flex-1">
                 <p className="text-[13.5px] font-semibold leading-[1.5] text-ink">{t("第{n}回の精算を取り消し", { n: r.seq })}</p>
                 <p className="mt-0.5 text-[12px] leading-[1.6] text-muted">
-                  {tt("{name}が{time}に取り消し", { name: who(r.reopened_by), time: formatDateTime(r.reopened_at) })}
+                  {tn("{name}が{time}に取り消し", { name: who(r.reopened_by), time: nw(formatDateTime(r.reopened_at)) })}
                   {dot()}
                   {t("{n}件は精算前に戻りました", { n: r.expense_count })}
                 </p>
@@ -242,11 +244,11 @@ function DeletionLogList() {
                     : d.memo || CATEGORIES[d.category].label}
                 </p>
                 <p className="mt-0.5 text-[12px] leading-[1.6] text-muted">
-                  {tt("{name}が{time}に削除", { name: who(d.deleted_by), time: formatDateTime(d.deleted_at) })}
+                  {tn("{name}が{time}に削除", { name: who(d.deleted_by), time: nw(formatDateTime(d.deleted_at)) })}
                   {d.kind === "expense" && d.paid_by ? (
                     <>
                       {dot()}
-                      {t("{date}・{name}が払った", { date: formatDate(d.spent_on), name: nameOf(d.paid_by) })}
+                      {tn("{date}・{name}が払った", { date: nw(formatDate(d.spent_on)), name: nameOf(d.paid_by) })}
                     </>
                   ) : null}
                 </p>
@@ -308,13 +310,13 @@ export function ClosingPage({ id }: { id: string }) {
       <PageHeader title={t("第{0}回の精算", { 0: closing.seq })} back="/settle" />
       <Card className="p-5">
         <p className="text-[13px] font-semibold text-ink-soft">
-          {t("{from}〜{to}", { from: formatDate(closing.period_from), to: formatDate(closing.period_to) })}
+          {tn("{from}〜{to}", { from: nw(formatDate(closing.period_from)), to: nw(formatDate(closing.period_to)) })}
           {dot()}
-          {t("{n}件", { n: closing.expense_count })}
+          {nw(t("{n}件", { n: closing.expense_count }))}
         </p>
-        <Money value={closing.total} currency={closing.currency} className="mt-0.5 block text-[26px] font-extrabold leading-tight text-ink" />
+        <Money value={closing.total} currency={closing.currency} className="mt-0.5 block text-[22px] font-bold leading-tight text-ink" />
         <p className="mt-1 text-[12px] text-muted">
-          {tt("{time}に{name}が精算しました", { time: formatDateTime(closing.closed_at), name: nameOf(closing.closed_by) })}
+          {tn("{time}に{name}が精算しました", { time: nw(formatDateTime(closing.closed_at)), name: nameOf(closing.closed_by) })}
         </p>
       </Card>
       {/* 次にすること（支払い）を先に。残高はその下に */}

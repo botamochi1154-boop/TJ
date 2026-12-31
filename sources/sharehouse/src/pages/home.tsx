@@ -288,7 +288,7 @@ function TransferTodo({ tr, role, emphasize }: { tr: Transfer; role: "pay" | "re
           </span>
         </span>
       }
-      amount={<Money dual value={tr.amount} currency={tr.currency} className="mt-1 block text-[22px] font-extrabold text-ink" />}
+      amount={<Money dual value={tr.amount} currency={tr.currency} className="mt-1 block text-[19px] font-bold text-ink" />}
       body={role === "receive" && tr.sent_at ? t("{name}が「払った」にしました", { name: other.display_name }) : undefined}
       action={
         <>
@@ -349,7 +349,7 @@ function MyBalance({
           {total > 0 ? t("受け取る予定") : total < 0 ? t("払う予定") : t("貸し借りはありません")}
         </p>
         {total !== 0 && (
-          <Money value={Math.abs(total)} className={cn("mt-0.5 block text-[34px] font-extrabold leading-tight tracking-tight", total < 0 ? "text-minus" : "text-plus")} />
+          <Money value={Math.abs(total)} className={cn("mt-0.5 block text-[28px] font-bold leading-tight tracking-tight", total < 0 ? "text-minus" : "text-plus")} />
         )}
         {pend.length > 0 && openNet === 0 && (
           <p className="mt-1 text-[12.5px] text-muted">
@@ -445,7 +445,7 @@ function BudgetSummary({ month }: { month: string }) {
             <div className="flex items-baseline justify-between">
               <p className="text-[13px] font-semibold text-ink-soft">{scopeLabel("total")}</p>
               <p className="text-[13px] text-muted num">
-                <Money value={used} currency={total.currency} className="text-[18px] font-extrabold text-ink" />
+                <Money value={used} currency={total.currency} className="text-[16px] font-bold text-ink" />
                 <span className="whitespace-nowrap"> / {formatMoney(total.amount, { currency: total.currency })}</span>
               </p>
             </div>

@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 
 import { getLang, plain, t, type Currency } from "@/lib/i18n";
 import { formatDateLong } from "@/lib/dates";
-import { tt } from "@/lib/phrase";
+import { nw, tn, tt } from "@/lib/phrase";
 import { createRecoveryCode } from "@/lib/recovery";
 export function SettingsPage() {
   const { data, me, profile, person, call, refresh, offline, switchHouse } = useHouse();
@@ -155,7 +155,7 @@ export function SettingsPage() {
             ? t("満員です（{0}人）", { 0: MAX_MEMBERS })
             : t("{0}/{1}人", { 0: data.members.length, 1: MAX_MEMBERS })}
         </p>
-        <p className="my-3 text-center text-[28px] font-extrabold tracking-[0.25em] text-ink num">{data.house.invite_code}</p>
+        <p className="my-3 text-center text-[24px] font-bold tracking-[0.2em] text-ink num">{data.house.invite_code}</p>
         <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
           <Button variant="outline" onClick={copyLink}>
             {copied ? <Check /> : <Copy />}
@@ -389,7 +389,7 @@ export function SettingsPage() {
           <ShieldCheck className={cn("mt-0.5 size-5 shrink-0", data.recoveryAt ? "text-brand-600" : "text-warn")} />
           <div className="min-w-0 flex-1 text-[13.5px] leading-[1.7]">
             {data.recoveryAt ? (
-              <p className="text-ink">{t("{date}に作りました", { date: formatDateLong(data.recoveryAt.slice(0, 10)) })}</p>
+              <p className="text-ink">{tn("{date}に作りました", { date: nw(formatDateLong(data.recoveryAt.slice(0, 10))) })}</p>
             ) : (
               <p className="font-semibold text-warn">{t("まだありません")}</p>
             )}
@@ -440,7 +440,7 @@ export function SettingsPage() {
         description={t("本人に伝えてください")}
         footer={<Button onClick={() => setResetFor(null)}>{t("閉じる")}</Button>}
       >
-        <p className="rounded-2xl bg-canvas py-4 text-center text-[34px] font-extrabold tracking-[0.3em] text-ink num">{resetFor?.code}</p>
+        <p className="rounded-2xl bg-canvas py-4 text-center text-[28px] font-bold tracking-[0.25em] text-ink num">{resetFor?.code}</p>
         <p className="mt-3 text-center text-[12.5px] text-muted">{t("30分有効・本人に通知されます")}</p>
       </Dialog>
       <Dialog

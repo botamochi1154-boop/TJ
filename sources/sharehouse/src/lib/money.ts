@@ -34,7 +34,7 @@ function formatExact(value: number, c: Currency, sign?: boolean): string {
     c === "JPY" && getLang() === "ja"
       ? `¥${new Intl.NumberFormat("ja-JP").format(abs)}`
       : new Intl.NumberFormat(locale(), { style: "currency", currency: c, currencyDisplay: "narrowSymbol", minimumFractionDigits: d, maximumFractionDigits: d }).format(abs / 10 ** d);
-  const b2 = body.replace(/\u202f/g, "\u00a0");
+  const b2 = nbsp(body);
   if (sign && value > 0) return `+${b2}`;
   if (value < 0) return `−${b2}`;
   return b2;
@@ -43,7 +43,33 @@ function formatExact(value: number, c: Currency, sign?: boolean): string {
 /** 記号なしの数字（入力欄から離れたときの表示）。1250 → "12,50"（フランス語）/ "12.50" */
 export function formatPlain(value: number, c: Currency = getCurrency()): string {
   const d = minorDigits(c);
-  return new Intl.NumberFormat(locale(), { minimumFractionDigits: d, maximumFractionDigits: d }).format(value / 10 ** d);
+  return nbsp(new Intl.NumberFormat(locale(), { minimumFractionDigits: d, maximumFractionDigits: d }).format(value / 10 ** d));
+}
+
+/** フランス語の桁区切り（U+202F）は iPhone で幅0になるので、ふつうの改行しない空白にする */
+const nbsp = (s: string) => s.replace(/\u202f/g, "\u00a0");
+
+/**
+ * 入力中の表示：打つたびに桁区切りを入れる（銀行アプリと同じ。「150000」ではなく「150,000」）。
+ * 円に小数点を打ったとき（ユーロのつもり）は、そのまま残して注意を出す。
+ */
+export function formatTyping(raw: string, c: Currency = getCurrency()): string {
+  const s = toHalfWidth(raw).replace(/[\s\u00a0\u202f¥￥円€]/g, "");
+  const fr = getLang() === "fr";
+  if (c === "JPY") {
+    // フランス語では「,」も小数点のつもりで打たれる
+    if (/[.．]/.test(s) || (fr && /,/.test(s))) return raw;
+    const digits = s.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 9);
+    return digits ? nbsp(new Intl.NumberFormat(locale()).format(Number(digits))) : "";
+  }
+  // フランス語は「,」も「.」も小数点。日本語の画面では「,」は桁区切りなので捨てる
+  const t = fr ? s : s.replace(/,/g, "");
+  const i = t.search(/[.,]/);
+  const whole = (i < 0 ? t : t.slice(0, i)).replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 7);
+  const frac = i < 0 ? null : t.slice(i + 1).replace(/\D/g, "").slice(0, 2);
+  if (!whole && frac === null) return "";
+  const head = nbsp(new Intl.NumberFormat(locale()).format(Number(whole || "0")));
+  return frac === null ? head : `${head}${fr ? "," : "."}${frac}`;
 }
 
 /** 入力 → 最小単位の整数。全角数字・桁区切り・通貨記号を許容。不正なら null */
@@ -86,9 +112,10 @@ export function toHalfWidth(s: string): string {
 /** 最小単位の整数 → 入力欄に入れる文字列（ユーロは "12.50"／フランス語なら "12,50"、円は "1200"） */
 export function moneyInputValue(value: number | null | undefined, c: Currency = getCurrency()): string {
   if (value === null || value === undefined) return "";
-  if (c !== "EUR") return String(value);
+  // 入力中と同じ見た目（桁区切りつき）で入れておく
+  if (c !== "EUR") return formatTyping(String(value), c);
   const s = (value / 100).toFixed(2).replace(/\.00$/, "");
-  return getLang() === "fr" ? s.replace(".", ",") : s;
+  return formatTyping(getLang() === "fr" ? s.replace(".", ",") : s, c);
 }
 
 /**

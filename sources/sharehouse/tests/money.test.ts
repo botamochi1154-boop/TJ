@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { formatMoney, moneyInputValue, parseMoney } from "../src/lib/money";
+import { formatMoney, formatTyping, moneyInputValue, parseMoney } from "../src/lib/money";
 import { plain, setCurrency, setLang, t } from "../src/lib/i18n";
 import type { Expense } from "../src/lib/types";
 
@@ -134,4 +134,25 @@ test("「立て替え」「受け取り」などの複合語は途中で切れ�
       if (plain(s).includes(w)) assert.ok(s.includes(w), `「${w}」が切れている: ${JSON.stringify(s)}`);
     }
   }
+});
+
+test("入力中も桁区切りを入れる（打った数字がそのまま読める）", () => {
+  setLang("ja");
+  assert.equal(formatTyping("150000", "JPY"), "150,000");
+  assert.equal(formatTyping("1,5000", "JPY"), "15,000");
+  assert.equal(formatTyping("００１２", "JPY"), "12");
+  assert.equal(formatTyping("", "JPY"), "");
+  assert.equal(formatTyping("42.5", "JPY"), "42.5"); // 円に小数点：そのまま残して注意を出す
+  assert.equal(parseMoney(formatTyping("150000", "JPY"), "JPY"), 150000);
+  assert.equal(formatTyping("1234.56", "EUR"), "1,234.56");
+  assert.equal(formatTyping("1,2345", "EUR"), "12,345");
+  assert.equal(parseMoney(formatTyping("1234.5", "EUR"), "EUR"), 123450);
+  setLang("fr");
+  assert.equal(formatTyping("1234,5", "EUR"), "1\u00a0234,5");
+  assert.equal(formatTyping("1\u00a02345", "EUR"), "12\u00a0345");
+  assert.equal(formatTyping("12.", "EUR"), "12,");
+  assert.equal(parseMoney(formatTyping("1234,56", "EUR"), "EUR"), 123456);
+  assert.equal(moneyInputValue(150000, "JPY"), "150\u00a0000");
+  setLang("ja");
+  assert.equal(moneyInputValue(150000, "JPY"), "150,000");
 });

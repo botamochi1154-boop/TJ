@@ -129,9 +129,9 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-col items-center px-6 py-10 text-center", className)}>
-      <div className="mb-3 flex size-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-600 [&_svg]:size-6">{icon}</div>
-      <p className="text-[15px] font-bold text-ink">{ph(title)}</p>
+    <div className={cn("flex flex-col items-center px-6 py-6 text-center", className)}>
+      <div className="mb-2 flex size-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600 [&_svg]:size-5">{icon}</div>
+      <p className="text-[14px] font-semibold text-ink-soft">{ph(title)}</p>
       {description && <p className="mt-1.5 max-w-xs text-[13.5px] leading-[1.75] text-muted">{ph(description)}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>

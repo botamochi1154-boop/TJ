@@ -4,6 +4,7 @@ import { Alert } from "@/components/ui/misc";
 import { STORAGE_PREFIX } from "@/lib/config";
 import { formatDateTime } from "@/lib/dates";
 import { t } from "@/lib/i18n";
+import { nw, tn } from "@/lib/phrase";
 import { toMessage } from "@/lib/errors";
 import { navigate } from "@/lib/router";
 import { useHouse } from "@/lib/store";
@@ -34,7 +35,7 @@ export function ResetNotice() {
   if (!fresh.length) return null;
   const e = fresh[0];
   const name = e.issued_by_name ?? t("メンバー");
-  const time = formatDateTime(e.issued_at);
+  const time = nw(formatDateTime(e.issued_at));
   const active = !e.used_at && !e.revoked_at && e.code_active !== false;
   const dismiss = () => {
     const next = [...seen, ...fresh.map((x) => x.id)];
@@ -93,10 +94,10 @@ export function ResetNotice() {
       }
     >
       {e.used_at
-        ? t("{name}が発行したコードで変更・{time}", { name, time })
+        ? tn("{name}が発行したコードで変更・{time}", { name, time })
         : active
-          ? t("{name}・{time}", { name, time })
-          : t("{name}・{time}（無効）", { name, time })}
+          ? tn("{name}・{time}", { name, time })
+          : tn("{name}・{time}（無効）", { name, time })}
     </Alert>
   );
 }

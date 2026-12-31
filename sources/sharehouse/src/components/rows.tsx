@@ -127,7 +127,7 @@ export function PairLine({
       <span className={cn("min-w-0 flex-1 break-words font-semibold leading-snug text-ink", big ? "text-[14px]" : "text-[13px]")}>
         {to === me ? t("{name}から受け取る", { name: nameOf(from) }) : from === me ? t("{name}に払う", { name: nameOf(to) }) : `${nameOf(from)} → ${nameOf(to)}`}
       </span>
-      <Money dual value={amount} currency={currency} className={cn("shrink-0 text-right font-extrabold text-ink", big ? "text-[17px]" : "text-[15px]")} />
+      <Money dual value={amount} currency={currency} className={cn("shrink-0 text-right font-bold text-ink", big ? "text-[15px]" : "text-[14px]")} />
     </>
   );
 }
@@ -175,7 +175,7 @@ export function TransferRow({ t: tr, linkToClosing = true }: { t: Transfer; link
   const head = (
     <>
       {toMe || fromMe ? (
-        <PersonAvatar p={person(toMe ? tr.from_user : tr.to_user)} size={36} />
+        <PersonAvatar p={person(toMe ? tr.from_user : tr.to_user)} size={32} />
       ) : (
         <span className="flex shrink-0 items-center gap-1">
           <PersonAvatar p={person(tr.from_user)} size={28} />
@@ -183,8 +183,8 @@ export function TransferRow({ t: tr, linkToClosing = true }: { t: Transfer; link
           <PersonAvatar p={person(tr.to_user)} size={28} />
         </span>
       )}
-      <span className="min-w-0 flex-1 break-words text-left text-[14px] font-bold leading-snug text-ink">{title}</span>
-      <Money dual value={tr.amount} currency={tr.currency} className="shrink-0 text-right text-[17px] font-extrabold text-ink" />
+      <span className="min-w-0 flex-1 break-words text-left text-[14px] font-semibold leading-snug text-ink">{title}</span>
+      <Money dual value={tr.amount} currency={tr.currency} className="shrink-0 text-right text-[15px] font-bold text-ink" />
     </>
   );
   return (
@@ -269,9 +269,9 @@ function BalanceRow({
     <div className="py-3">
       <button onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center gap-3 text-left">
         <PersonAvatar p={person(r.userId)} size={32} />
-        <span className="min-w-0 flex-1 break-words text-[14px] font-bold leading-snug text-ink">{nameOf(r.userId)}</span>
+        <span className="min-w-0 flex-1 break-words text-[14px] font-semibold leading-snug text-ink">{nameOf(r.userId)}</span>
         <span className="shrink-0 text-right">
-          <Money value={r.net} sign tone="auto" currency={currency} className="block text-[16px] font-extrabold" />
+          <Money value={r.net} sign tone="auto" currency={currency} className="block text-[15px] font-bold" />
           <span className="block text-[12px] leading-tight text-muted">
             {r.net > 0 ? t("受け取る") : r.net < 0 ? t("払う") : t("貸し借りなし")}
           </span>
@@ -304,7 +304,7 @@ function BalanceRow({
             <div className="flex justify-between gap-3 border-t border-line pt-1.5">
               <dt className="font-bold text-ink">{t("差し引き")}</dt>
               <dd className="whitespace-nowrap">
-                <Money value={r.net} sign tone="auto" currency={currency} className="font-extrabold" />
+                <Money value={r.net} sign tone="auto" currency={currency} className="font-bold" />
               </dd>
             </div>
           </dl>

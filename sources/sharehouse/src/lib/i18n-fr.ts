@@ -68,7 +68,6 @@ export const fr: Record<string, string> = {
   "第{n}回": "Comptes n°{n}",
   "第{n}回を見る": "Voir les comptes n°{n}",
   "第{0}回の精算": "Comptes n°{0}",
-  "受け取り済み": "Reçu",
   "受け取り待ち": "Pas encore reçu",
   "未払い": "Non payé",
   "「払った」にしました": "C'est noté : payé",
@@ -78,7 +77,6 @@ export const fr: Record<string, string> = {
   "受け取りを記録しました": "Réception enregistrée",
   "受け取った": "J'ai reçu",
   "受け取りを取り消しました": "Réception annulée",
-  "支払い待ち {n}": "{n} en attente",
   "払う人はいませんでした": "Aucun paiement n'était nécessaire.",
 
   // ── 割り勘の入力 ──
@@ -468,4 +466,5 @@ export const fr: Record<string, string> = {
   "{n}人から受け取り待ち": "À recevoir de {n} personne|À recevoir de {n} personnes",
   "{n}人に払う": "À payer à {n} personne|À payer à {n} personnes",
   "自分の記録を見る": "Voir mes dépenses",
+  "未完了 {n}件": "{n} en attente",
 };

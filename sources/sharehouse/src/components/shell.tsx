@@ -44,7 +44,7 @@ function FxNotice() {
   );
 }
 
-const formatPlainRate = (v: number) => new Intl.NumberFormat(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
+const formatPlainRate = (v: number) => new Intl.NumberFormat(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v).replace(/\u202f/g, "\u00a0");
 
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePath();

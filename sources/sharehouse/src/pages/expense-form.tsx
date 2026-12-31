@@ -439,7 +439,7 @@ function TransferView({ e }: { e: Expense }) {
         <p className="mt-2 text-center text-[14px] font-semibold text-ink">
           {tt("{from} → {to}", { from: nameOf(e.paid_by), to: nameOf(to) })}
         </p>
-        <Money dual value={e.amount} currency={e.currency} className="mt-1 block text-center text-[28px] font-extrabold text-ink" />
+        <Money dual value={e.amount} currency={e.currency} className="mt-1 block text-center text-[24px] font-bold text-ink" />
         <p className="mt-1 text-center text-[12px] text-muted">
           {formatDateLong(e.spent_on)}
           {e.memo && `${dot()}${e.memo}`}
@@ -515,7 +515,7 @@ function ClosedExpense({ e }: { e: Expense }) {
               {t("{name}が払った", { name: nameOf(e.paid_by) })}
             </p>
           </div>
-          <Money dual value={e.amount} currency={e.currency} className="text-right text-[18px] font-extrabold" />
+          <Money dual value={e.amount} currency={e.currency} className="text-right text-[16px] font-bold" />
         </div>
         {e.recurring_id && (
           <Badge className="mt-3" tone="brand">

@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 import { CategoryPicker } from "@/pages/expense-form";
 
 import { dot, t, wrapPhrases } from "@/lib/i18n";
-import { tt } from "@/lib/phrase";
+import { nw, tn, tt } from "@/lib/phrase";
 const dayLabel = (d: number) => (d >= 31 ? t("毎月 月末") : t("毎月 {0}日", { 0: d }));
 
 export function RecurringListPage() {
@@ -90,7 +90,7 @@ export function RecurringListPage() {
                   {isStale(r) ? (
                     <Badge tone="warn">{t("金額を再入力")}</Badge>
                   ) : (
-                    r.active && <span className="text-[12px] text-muted">{t("次回 {date}", { date: formatDate(nextDue(r)) })}</span>
+                    r.active && <span className="text-[12px] text-muted">{tn("次回 {date}", { date: nw(formatDate(nextDue(r))) })}</span>
                   )}
                 </div>
                 <ChevronRight className="size-4 shrink-0 text-line" />

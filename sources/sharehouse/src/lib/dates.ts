@@ -47,7 +47,7 @@ const FR_MONTH = ["janvier", "février", "mars", "avril", "mai", "juin", "juille
  * 画面用の日付は途中で折り返さない（「12/30(水」と「)」に分かれないように）。
  * 文字の間に見えない「つなぎ」（U+2060）を入れる。表示専用なので、保存するときは plain() で消える。
  */
-const glue = (s: string) => [...s].join("\u2060").replace(/\u2060 \u2060/g, "\u00a0");
+const glue = (s: string) => s.replace(/ /g, "\u00a0");
 
 export function formatDate(s: string): string {
   const d = dateOnly(s);

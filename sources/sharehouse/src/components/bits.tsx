@@ -3,7 +3,7 @@ import { ChevronLeft } from "lucide-react";
 import { APP_NAME, CATEGORIES, scopeLabel } from "@/lib/constants";
 
 const scopeLabelTotal = () => scopeLabel("total");
-import { currencySymbol, formatMoney, formatPlain, parseMoney } from "@/lib/money";
+import { currencySymbol, formatMoney, formatPlain, formatTyping, parseMoney } from "@/lib/money";
 import { useToast } from "@/components/ui/toast";
 import { ensureRate } from "@/lib/fx";
 import { getCurrency, getDisplayCurrency, setLang, t, useLang } from "@/lib/i18n";
@@ -167,7 +167,7 @@ export function PageHeader({ title, back, action }: { title: ReactNode; back?: s
           <ChevronLeft className="size-5" />
         </button>
       )}
-      <h1 className="min-w-0 flex-1 line-clamp-2 break-words text-[20px] leading-snug font-extrabold tracking-tight text-ink">{title}</h1>
+      <h1 className="min-w-0 flex-1 line-clamp-2 break-words text-[18px] leading-snug font-bold tracking-tight text-ink">{title}</h1>
       {action}
     </div>
   );
@@ -273,7 +273,7 @@ export function YenInput({
     <div>
       <div className="relative">
         <span
-          className={cn("pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-muted", large ? "text-xl" : "text-[15px]")}
+          className={cn("pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-muted", large ? "text-[18px]" : "text-[15px]")}
         >
           {currencySymbol()}
         </span>
@@ -285,16 +285,12 @@ export function YenInput({
           aria-invalid={invalid || undefined}
           placeholder={placeholder}
           value={shown}
-          onFocus={() => {
-            setFocus(true);
-            // 編集中は桁区切りを外した素の数字にする（ユーロは小数点を残す）
-            if (n !== null && value.trim() !== "") onChange(euro ? (n / 100).toFixed(2).replace(/\.00$/, "") : String(n));
-          }}
+          onFocus={() => setFocus(true)}
           onBlur={() => setFocus(false)}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => onChange(formatTyping(e.target.value))}
           className={cn(
             "w-full rounded-xl border border-line bg-white pl-8 pr-3.5 text-ink placeholder:text-muted/60 num focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/10 aria-[invalid=true]:border-minus",
-            large ? "h-16 text-[28px] font-extrabold" : "h-11 text-[15px] font-semibold",
+            large ? "h-14 text-[24px] font-bold" : "h-11 text-[15px] font-semibold",
           )}
         />
       </div>
