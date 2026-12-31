@@ -138,16 +138,17 @@ export function Money({
 }) {
   const color = tone === "auto" && (value > 0 ? "text-plus" : value < 0 ? "text-minus" : "text-ink-soft");
   if (dual) {
+    // 表示の通貨（換算した額）を大きく、記録の通貨（実際に払う額）は小さく下に。同じなら1つだけ
     const exact = formatMoney(value, { sign, currency, exact: true });
     const shown = formatMoney(value, { sign, currency });
     return (
       <span className={cn("inline-block num", color, className)}>
-        <span className="block">{exact}</span>
-        {shown !== exact && <span className="block text-[0.72em] font-semibold text-muted">{shown}</span>}
+        <span className="block whitespace-nowrap">{shown}</span>
+        {shown !== exact && <span className="block whitespace-nowrap text-[0.7em] font-semibold text-muted">{exact}</span>}
       </span>
     );
   }
-  return <span className={cn("num", color, className)}>{formatMoney(value, { sign, currency })}</span>;
+  return <span className={cn("whitespace-nowrap num", color, className)}>{formatMoney(value, { sign, currency })}</span>;
 }
 
 export function PersonAvatar({ p, size = 32 }: { p: Profile; size?: number }) {

@@ -41,7 +41,7 @@ test("翻訳：差し込みと単数・複数", () => {
   setLang("fr");
   assert.equal(t("支払い {n}件", { n: 1 }), "1 paiement");
   assert.equal(t("支払い {n}件", { n: 3 }), "3 paiements");
-  assert.equal(t("{name}が立て替え", { name: "Léa" }), "Avancé par Léa");
+  assert.equal(t("{name}が払った", { name: "Léa" }), "Payé par Léa");
   assert.equal(t("訳のない文"), "訳のない文");
   setLang("ja");
   assert.equal(plain(t("支払い {n}件", { n: 3 })), "支払い 3件");
@@ -128,7 +128,7 @@ test("日本語は文節の切れ目にだけ見えない区切りが入る（�
 
 test("「立て替え」「受け取り」などの複合語は途中で切れない", () => {
   setLang("ja");
-  for (const key of ["{name}が立て替え", "受け取り待ちの支払いがあるため変更できません", "払った人がいるため取り消せません", "貸し借りはありません"]) {
+  for (const key of ["立て替えを記録", "受け取り待ちの支払いがあるため変更できません", "払った人がいるため取り消せません", "貸し借りはありません"]) {
     const s = t(key, { name: "あおと" });
     for (const w of ["立て替え", "受け取り", "取り消せ", "貸し借り"]) {
       if (plain(s).includes(w)) assert.ok(s.includes(w), `「${w}」が切れている: ${JSON.stringify(s)}`);

@@ -34,9 +34,10 @@ function formatExact(value: number, c: Currency, sign?: boolean): string {
     c === "JPY" && getLang() === "ja"
       ? `¥${new Intl.NumberFormat("ja-JP").format(abs)}`
       : new Intl.NumberFormat(locale(), { style: "currency", currency: c, currencyDisplay: "narrowSymbol", minimumFractionDigits: d, maximumFractionDigits: d }).format(abs / 10 ** d);
-  if (sign && value > 0) return `+${body}`;
-  if (value < 0) return `−${body}`;
-  return body;
+  const b2 = body.replace(/\u202f/g, "\u00a0");
+  if (sign && value > 0) return `+${b2}`;
+  if (value < 0) return `−${b2}`;
+  return b2;
 }
 
 /** 記号なしの数字（入力欄から離れたときの表示）。1250 → "12,50"（フランス語）/ "12.50" */

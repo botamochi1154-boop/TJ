@@ -91,7 +91,7 @@ export function ExpensesPage({ query }: { query: URLSearchParams }) {
       <p className="mt-3 px-1 text-right text-[12px] text-muted">
         {t("{n}件", { n: list.length })}
         {dot()}
-        {t("立て替え合計")} <b className="font-bold text-ink num">{total}</b>
+        {t("合計")} <b className="font-bold text-ink num">{total}</b>
       </p>
       {list.length === 0 ? (
         <Card className="mt-2">

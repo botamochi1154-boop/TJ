@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CalendarRange, ChevronDown, ChevronRight, CircleCheck, History, Lock, Send, Trash2, Undo2, Wallet } from "lucide-react";
+import { CalendarRange, ChevronRight, CircleCheck, History, Lock, Send, Trash2, Undo2, Wallet } from "lucide-react";
 import { Money, PageHeader, Points, SectionTitle } from "@/components/bits";
 import { BalanceTable, ExpenseRow, PairLine, TransferRow } from "@/components/rows";
 import { Button } from "@/components/ui/button";
@@ -56,7 +56,7 @@ export function SettlePage() {
       <PageHeader title={t("精算")} />
       {pending.length > 0 && (
         <>
-          <SectionTitle>{t("支払い待ち")}</SectionTitle>
+          <SectionTitle>{t("未完了の支払い")}</SectionTitle>
           <div className="space-y-2">
             {pending.map((tr) => (
               <TransferRow key={tr.id} t={tr} />
@@ -64,26 +64,29 @@ export function SettlePage() {
           </div>
         </>
       )}
-      <SectionTitle>{tt("精算前の記録 {n}件", { n: open.length })}</SectionTitle>
+      {/* 精算方法（誰が誰にいくら）を先に。メンバーごとの残高はその下に、隠さずに出す */}
+      <SectionTitle>{t("精算方法")}</SectionTitle>
       <Card className="px-5 pb-5 pt-3">
         {open.length === 0 ? (
-          <EmptyState
-            icon={<CircleCheck />}
-            title={t("精算前の記録はありません")}
-          />
+          <EmptyState icon={<CircleCheck />} title={t("精算前の記録はありません")} />
         ) : (
           <>
-            {/* 答え（誰が誰にいくら）を先に。一人ずつの内訳は畳んでおく */}
-            <p className="pt-1 text-[13px] font-semibold text-ink-soft">
-              {plan.length === 0 ? tt("貸し借りはありません") : t("支払い {n}件", { n: plan.length })}
+            <p className="pt-1 text-[12.5px] text-muted">
+              {tt("精算前の記録 {n}件", { n: open.length })}
+              {dot()}
+              {t("合計 {amount}", { amount: formatMoney(total) })}
             </p>
-            <div className="mt-1 divide-y divide-line">
-              {plan.map((tr) => (
-                <div key={`${tr.from}-${tr.to}`} className="flex items-center gap-2 py-2.5">
-                  <PairLine from={tr.from} to={tr.to} amount={tr.amount} big />
-                </div>
-              ))}
-            </div>
+            {plan.length === 0 ? (
+              <p className="py-3 text-[14px] font-bold text-ink">{tt("貸し借りはありません")}</p>
+            ) : (
+              <div className="mt-1 divide-y divide-line">
+                {plan.map((tr) => (
+                  <div key={`${tr.from}-${tr.to}`} className="flex items-center gap-2 py-3">
+                    <PairLine from={tr.from} to={tr.to} amount={tr.amount} big />
+                  </div>
+                ))}
+              </div>
+            )}
             {/* 払う人がいないときは、強いボタンにしない（記録を精算済みにするだけ） */}
             <Button
               size="lg"
@@ -99,22 +102,21 @@ export function SettlePage() {
                 onClick={() => navigate("/new?mode=transfer")}
                 className="mx-auto mt-1 flex min-h-11 items-center gap-1 rounded-lg px-3 text-[12.5px] font-semibold text-brand-700"
               >
-                {t("返済を記録")}
+                {t("精算せずに返済だけ記録")}
                 <ChevronRight className="size-4" />
               </button>
             )}
-            <details className="group mt-2 rounded-xl bg-canvas">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 px-3.5 text-[13px] font-semibold text-ink-soft [&::-webkit-details-marker]:hidden">
-                {t("内訳")}
-                <ChevronDown className="ml-auto size-4 text-muted transition group-open:rotate-180" />
-              </summary>
-              <div className="px-3.5 pb-2">
-                <BalanceTable rows={rows} />
-              </div>
-            </details>
           </>
         )}
       </Card>
+      {open.length > 0 && (
+        <>
+          <SectionTitle>{t("メンバーの残高")}</SectionTitle>
+          <Card className="px-4 py-1">
+            <BalanceTable rows={rows} />
+          </Card>
+        </>
+      )}
       <SectionTitle>
         <span className="inline-flex items-center gap-1">
           <History className="size-3.5" /> {t("これまでの精算")}
@@ -182,7 +184,7 @@ export function SettlePage() {
                 n: open.length,
               }),
             },
-            { icon: <Wallet />, text: t("立て替え合計 {total}", { total: formatMoney(total) }) },
+            { icon: <Wallet />, text: t("合計 {amount}", { amount: formatMoney(total) }) },
             { icon: <Send />, text: t("支払い {n}件", { n: plan.length }) },
           ]}
         />
@@ -244,7 +246,7 @@ function DeletionLogList() {
                   {d.kind === "expense" && d.paid_by ? (
                     <>
                       {dot()}
-                      {t("{date}・{name}が立て替え", { date: formatDate(d.spent_on), name: nameOf(d.paid_by) })}
+                      {t("{date}・{name}が払った", { date: formatDate(d.spent_on), name: nameOf(d.paid_by) })}
                     </>
                   ) : null}
                 </p>
@@ -305,22 +307,18 @@ export function ClosingPage({ id }: { id: string }) {
     <div>
       <PageHeader title={t("第{0}回の精算", { 0: closing.seq })} back="/settle" />
       <Card className="p-5">
-        <p className="text-[12px] text-muted">
+        <p className="text-[13px] font-semibold text-ink-soft">
+          {t("{from}〜{to}", { from: formatDate(closing.period_from), to: formatDate(closing.period_to) })}
+          {dot()}
+          {t("{n}件", { n: closing.expense_count })}
+        </p>
+        <Money value={closing.total} currency={closing.currency} className="mt-0.5 block text-[26px] font-extrabold leading-tight text-ink" />
+        <p className="mt-1 text-[12px] text-muted">
           {tt("{time}に{name}が精算しました", { time: formatDateTime(closing.closed_at), name: nameOf(closing.closed_by) })}
         </p>
-        <div className="mt-1 flex items-baseline justify-between">
-          <p className="text-[13px] text-ink-soft">
-            {t("{from}〜{to}", { from: formatDate(closing.period_from), to: formatDate(closing.period_to) })}
-            {dot()}
-            {t("{n}件", { n: closing.expense_count })}
-          </p>
-          <Money dual value={closing.total} currency={closing.currency} className="text-right text-[20px] font-extrabold text-ink" />
-        </div>
-        <div className="mt-2 border-t border-line">
-          <BalanceTable rows={rows} linkable={false} currency={closing.currency} />
-        </div>
       </Card>
-      <SectionTitle>{t("支払い")}</SectionTitle>
+      {/* 次にすること（支払い）を先に。残高はその下に */}
+      <SectionTitle>{t("精算方法")}</SectionTitle>
       {ts.length === 0 ? (
         <p className="px-1 text-[13px] text-muted">{t("払う人はいませんでした")}</p>
       ) : (
@@ -330,6 +328,10 @@ export function ClosingPage({ id }: { id: string }) {
           ))}
         </div>
       )}
+      <SectionTitle>{t("メンバーの残高")}</SectionTitle>
+      <Card className="px-4 py-1">
+        <BalanceTable rows={rows} linkable={false} currency={closing.currency} />
+      </Card>
       {canReopen && (
         <Button variant="outline" className="mt-4 w-full" disabled={offline} onClick={() => setConfirmReopen(true)}>
           <Undo2 /> {t("この精算を取り消す")}
@@ -372,7 +374,7 @@ export function ClosingPage({ id }: { id: string }) {
         {items === null ? (
           <p className="px-4 py-6 text-center text-[13px] text-muted">{t("読み込み中…")}</p>
         ) : (
-          items.map((e) => <ExpenseRow key={e.id} e={e} showDate />)
+          items.map((e) => <ExpenseRow key={e.id} e={e} showDate inClosing />)
         )}
       </Card>
     </div>

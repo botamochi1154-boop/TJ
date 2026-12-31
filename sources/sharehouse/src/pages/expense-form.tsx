@@ -512,7 +512,7 @@ function ClosedExpense({ e }: { e: Expense }) {
             <p className="text-[12px] text-muted">
               {formatDateLong(e.spent_on)}
               {dot()}
-              {t("{name}が立て替え", { name: nameOf(e.paid_by) })}
+              {t("{name}が払った", { name: nameOf(e.paid_by) })}
             </p>
           </div>
           <Money dual value={e.amount} currency={e.currency} className="text-right text-[18px] font-extrabold" />

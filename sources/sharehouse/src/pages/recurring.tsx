@@ -78,7 +78,7 @@ export function RecurringListPage() {
                   <p className="mt-0.5 break-words text-[12px] leading-[1.5] text-muted">
                     {dayLabel(r.day_of_month)}
                     {dot()}
-                    {t("{name}が立て替え", { name: nameOf(r.paid_by) })}
+                    {t("{name}が払う", { name: nameOf(r.paid_by) })}
                   </p>
                 </div>
                 <div className="shrink-0 text-right">
