@@ -21,6 +21,7 @@ import { CategoryPicker } from "@/pages/expense-form";
 
 import { dot, t, wrapPhrases } from "@/lib/i18n";
 import { tt } from "@/lib/phrase";
+import { ListRow } from "@/components/list";
 const dayLabel = (d: number) => (d >= 31 ? t("毎月 月末") : t("毎月 {0}日", { 0: d }));
 
 export function RecurringListPage() {
@@ -360,68 +361,35 @@ function RecurringForm({
  * いつもの作業なので警告の黄色は使わない（黄色は本当の注意だけ）。
  * emphasize：やることの先頭のときだけ、塗りのボタンにする（強いボタンを1画面に並べない）
  */
-export function PendingInputCard({ items, emphasize }: { items: { recurring: Recurring; month: string; due: string }[]; emphasize?: boolean }) {
-  const { call, offline } = useHouse();
-  const toast = useToast();
-  const [busy, setBusy] = useState<string | null>(null);
-  if (!items.length) return null;
-  const groups = new Map<string, { recurring: Recurring; months: { month: string; due: string }[] }>();
+/** 固定費の金額待ち（ホームの「やること」の行）。1つの固定費につき1行、右は「入力」だけ。「なし」は入力画面の中 */
+export function PendingInputRows({ items, emphasize }: { items: { recurring: Recurring; month: string; due: string }[]; emphasize?: boolean }) {
+  const groups = new Map<string, { recurring: Recurring; months: string[] }>();
   for (const it of items) {
     const g = groups.get(it.recurring.id) ?? { recurring: it.recurring, months: [] };
-    g.months.push({ month: it.month, due: it.due });
+    g.months.push(it.month);
     groups.set(it.recurring.id, g);
   }
-  return (
-    <div className="space-y-2">
-      {[...groups.values()].map(({ recurring: r, months }, gi) => {
-        months.sort((a, b) => (a.month < b.month ? -1 : 1));
-        const { month } = months[0];
-        const key = `${r.id}:${month}`;
-        const strong = emphasize && gi === 0;
-        return (
-          <div key={r.id} className="rounded-2xl border border-line bg-white px-4 py-3 shadow-card">
-            <button className="flex w-full min-w-0 items-center gap-3 text-left" onClick={() => navigate(`/new?rec=${r.id}&m=${month}`)}>
-              <CategoryBadge category={r.category} size={36} />
-              <div className="min-w-0">
-                <p className="break-words text-[14px] font-semibold leading-snug text-ink">{wrapPhrases(r.title)}</p>
-                <p className="mt-0.5 text-[12px] leading-snug text-muted">
-                  {t("{month}分", { month: formatMonthShort(month) })}
-                  {months.length > 1 && ` +${months.length - 1}`}
-                </p>
-              </div>
-            </button>
-            <div className="mt-2.5 flex flex-row-reverse flex-wrap items-center gap-x-1 gap-y-2">
-              <Button size="sm" variant={strong ? "primary" : "secondary"} onClick={() => navigate(`/new?rec=${r.id}&m=${month}`)}>
-                {t("金額を入力")}
-              </Button>
-              {/* どの月をなしにするかを書く。元に戻せる */}
-              <Button
-                size="sm"
-                variant="ghost"
-                className="px-2.5 text-[12px] text-ink-soft"
-                disabled={busy === key || offline}
-                onClick={async () => {
-                  setBusy(key);
-                  try {
-                    await call("skip_recurring", { p_id: r.id, p_month: month });
-                    toast.success(t("{title}（{month}分）はなしにしました", { title: r.title, month: formatMonthShort(month) }), {
-                      run: () => {
-                        call("unskip_recurring", { p_id: r.id, p_month: month }).catch((err) => toast.error(toMessage(err)));
-                      },
-                    });
-                  } catch (err) {
-                    toast.error(toMessage(err));
-                  } finally {
-                    setBusy(null);
-                  }
-                }}
-              >
-                {t("なし")}
-              </Button>
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
+  return [...groups.values()].map(({ recurring: r, months }, gi) => {
+    months.sort();
+    const open = () => navigate(`/new?rec=${r.id}&m=${months[0]}`);
+    return (
+      <ListRow
+        key={`rec-${r.id}`}
+        onClick={open}
+        leading={<CategoryBadge category={r.category} size={32} />}
+        title={wrapPhrases(r.title)}
+        subtitle={
+          <>
+            {t("{month}分", { month: formatMonthShort(months[0]) })}
+            {months.length > 1 && ` +${months.length - 1}`}
+          </>
+        }
+        trailing={
+          <Button size="sm" variant={emphasize && gi === 0 ? "primary" : "secondary"} onClick={open}>
+            {t("入力")}
+          </Button>
+        }
+      />
+    );
+  });
 }

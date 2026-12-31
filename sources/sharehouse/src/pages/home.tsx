@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { ArrowLeftRight, ChevronRight, Clock, KeyRound, PiggyBank, Plus, Repeat, Scale, UserPlus } from "lucide-react";
+import { ArrowLeftRight, ChevronRight, Clock, KeyRound, PiggyBank, Plus, Repeat, UserPlus } from "lucide-react";
 import { Money, PersonAvatar, ProgressBar, SectionTitle } from "@/components/bits";
 import { ExpenseRow } from "@/components/rows";
 import { Button } from "@/components/ui/button";
@@ -7,9 +7,9 @@ import { Card } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/misc";
 import { useToast } from "@/components/ui/toast";
 import { CATEGORIES, CATEGORY_KEYS, scopeLabel } from "@/lib/constants";
-import { openBalances, planTransfers } from "@/lib/balance";
+import { openBalances } from "@/lib/balance";
 import { effectiveBudget, monthKey, spentInMonth } from "@/lib/budget";
-import { formatMonthShort, todayJST } from "@/lib/dates";
+import { todayJST } from "@/lib/dates";
 import { toMessage } from "@/lib/errors";
 import { pendingInputs } from "@/lib/recurring";
 import { formatMoney } from "@/lib/money";
@@ -18,7 +18,8 @@ import { useHouse } from "@/lib/store";
 import type { Transfer } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { ResetNotice } from "@/components/reset-notice";
-import { PendingInputCard } from "@/pages/recurring";
+import { PendingInputRows } from "@/pages/recurring";
+import { ListGroup, ListRow } from "@/components/list";
 
 import { t } from "@/lib/i18n";
 import { nw, tn } from "@/lib/phrase";
@@ -35,7 +36,6 @@ export function HomePage() {
   const { data, me } = useHouse();
   const open = data.expenses.filter((e) => !e.closing_id);
   const rows = openBalances(data.expenses, data.members);
-  const plan = planTransfers(rows);
   const today = todayJST();
   const month = monthKey(today);
   const ym = month.slice(0, 7);
@@ -53,21 +53,8 @@ export function HomePage() {
   const todos: ReactNode[] = [];
   for (const tr of toPay) todos.push(<TransferTodo key={tr.id} tr={tr} role="pay" emphasize={todos.length === 0} />);
   for (const tr of toReceive) todos.push(<TransferTodo key={tr.id} tr={tr} role="receive" emphasize={todos.length === 0} />);
-  if (waiting.length) todos.push(<PendingInputCard key="waiting" items={waiting} emphasize={todos.length === 0} />);
-  if (settleSuggest)
-    todos.push(
-      <TodoCard
-        key="settle"
-        icon={<Scale />}
-        title={t("{month}から未精算", { month: formatMonthShort(oldest!) })}
-        action={
-          <Button size="sm" variant={todos.length === 0 ? "primary" : "secondary"} onClick={() => navigate("/settle")}>
-            {t("精算する")}
-          </Button>
-        }
-      />,
-    );
-  const todoCount = toPay.length + toReceive.length + new Set(waiting.map((w) => w.recurring.id)).size + (settleSuggest ? 1 : 0);
+  if (waiting.length) todos.push(...PendingInputRows({ items: waiting, emphasize: todos.length === 0 }));
+  const todoCount = todos.length;
 
   const staleRecurring = data.recurrings.filter(
     (r) => r.active && r.currency !== data.house.currency && (r.amount !== null || r.split_method === "exact"),
@@ -103,23 +90,18 @@ export function HomePage() {
       )}
 
       {/* 自分の残高：いちばん上に大きく（銀行アプリの残高と同じ位置） */}
-      {!starting && <MyBalance rows={rows} plan={plan} openCount={open.length} />}
+      {!starting && <MyBalance rows={rows} openCount={open.length} settle={settleSuggest} />}
 
       {/* はじめて：使い方の流れをチェックリストで。ほかのやることも同じカードの中に（流れを1つにする） */}
-      {starting && <GettingStarted needRecovery={needRecovery} extra={todos.length ? <div className="space-y-2">{todos}</div> : null} />}
+      {starting && <GettingStarted needRecovery={needRecovery} extra={todos.length ? <div className="-mx-4 divide-y divide-line">{todos}</div> : null} />}
 
-      {/* やること：自分が押すべきものだけ */}
-      {!starting && todoCount > 0 && (
-        <>
-          <SectionTitle>{t("やること {n}", { n: todoCount })}</SectionTitle>
-          <div className="space-y-2">{todos}</div>
-        </>
-      )}
+      {/* やること：自分が押すべきものだけ。1つの箱に行で（同じ仲間は同じ箱に） */}
+      {!starting && <ListGroup title={t("やること {n}", { n: todoCount })}>{todos}</ListGroup>}
 
-      {/* 下のメニューにない2つだけ（記録・精算・予算はメニューにある） */}
-      <div className="mt-6 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
-        <ActionTile icon={<ArrowLeftRight />} title={t("返済を記録")} onClick={() => navigate("/new?mode=transfer")} />
-        <ActionTile icon={<Repeat />} title={t("固定費")} badge={data.recurrings.filter((r) => r.active).length || undefined} onClick={() => navigate("/recurring")} />
+      {/* 下のメニューにない2つだけ。小さく横並び（記録・精算・予算はメニューにある） */}
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        <Shortcut icon={<ArrowLeftRight />} title={t("返済を記録")} onClick={() => navigate("/new?mode=transfer")} />
+        <Shortcut icon={<Repeat />} title={t("固定費")} badge={data.recurrings.filter((r) => r.active).length || undefined} onClick={() => navigate("/recurring")} />
       </div>
 
       {data.expenses.length > 0 && (
@@ -222,44 +204,6 @@ function GettingStarted({ needRecovery, extra }: { needRecovery: boolean; extra:
   );
 }
 
-/** やることの1件。左にアイコン、文、右下に動詞のボタン。money＝お金のやりとり（薄い緑）、それ以外は白 */
-function TodoCard({
-  icon,
-  money,
-  title,
-  body,
-  amount,
-  action,
-}: {
-  icon: ReactNode;
-  money?: boolean;
-  title: ReactNode;
-  body?: ReactNode;
-  amount?: ReactNode;
-  action: ReactNode;
-}) {
-  return (
-    <div className={cn("rounded-2xl border px-4 py-3", money ? "border-brand-100 bg-brand-50" : "border-line bg-white shadow-card")}>
-      <div className="flex items-start gap-3">
-        <span
-          className={cn(
-            "mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-xl text-brand-700 [&_svg]:size-[18px]",
-            money ? "bg-white" : "bg-brand-50",
-          )}
-        >
-          {icon}
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="text-[14px] font-semibold leading-[1.5] text-ink">{title}</div>
-          {amount}
-          {body && <p className="mt-0.5 text-[12px] leading-[1.6] text-ink-soft">{body}</p>}
-        </div>
-      </div>
-      <div className="mt-2.5 flex flex-wrap justify-end gap-2">{action}</div>
-    </div>
-  );
-}
-
 /** 精算で決まった支払い：自分が払う／受け取るものを、文とボタンで */
 function TransferTodo({ tr, role, emphasize }: { tr: Transfer; role: "pay" | "receive"; emphasize?: boolean }) {
   const { call, person, nameOf, offline } = useHouse();
@@ -278,23 +222,23 @@ function TransferTodo({ tr, role, emphasize }: { tr: Transfer; role: "pay" | "re
     }
   };
   return (
-    <div className="rounded-2xl border border-brand-100 bg-brand-50 px-4 py-3">
-      <button onClick={() => navigate(`/closing/${tr.closing_id}`)} className="flex w-full items-center gap-2.5 text-left">
-        <PersonAvatar p={person(otherId)} size={32} />
-        <span className="min-w-0 flex-1 break-words text-[14px] font-semibold leading-snug text-ink">
-          {role === "pay" ? t("{name}に払う", { name: nameOf(otherId) }) : t("{name}から受け取る", { name: nameOf(otherId) })}
+    <ListRow
+      onClick={() => navigate(`/closing/${tr.closing_id}`)}
+      leading={<PersonAvatar p={person(otherId)} size={32} />}
+      title={role === "pay" ? t("{name}に払う", { name: nameOf(otherId) }) : t("{name}から受け取る", { name: nameOf(otherId) })}
+      subtitle={
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <Money dual value={tr.amount} currency={tr.currency} className="text-[13px] font-semibold text-ink" />
+          {role === "receive" && tr.sent_at && (
+            <Badge tone="info">
+              <Clock className="size-3" /> {t("払ったと連絡あり")}
+            </Badge>
+          )}
         </span>
-        <Money dual value={tr.amount} currency={tr.currency} className="shrink-0 text-right text-[15px] font-bold text-ink" />
-      </button>
-      <div className="mt-2 flex items-center gap-2">
-        {role === "receive" && tr.sent_at && (
-          <Badge tone="info">
-            <Clock className="size-3" /> {t("払ったと連絡あり")}
-          </Badge>
-        )}
+      }
+      trailing={
         <Button
           size="sm"
-          className="ml-auto"
           variant={emphasize ? "primary" : "secondary"}
           onClick={() => (role === "pay" ? act("sent", t("「払った」にしました")) : act("received", t("受け取りを記録しました")))}
           loading={busy}
@@ -302,20 +246,13 @@ function TransferTodo({ tr, role, emphasize }: { tr: Transfer; role: "pay" | "re
         >
           {role === "pay" ? t("払った") : t("受け取った")}
         </Button>
-      </div>
-    </div>
+      }
+    />
   );
 }
 
 /** いまの貸し借り（精算前）：自分が誰にいくら払う／受け取る予定かを文で。全員の表は精算画面へ */
-function MyBalance({
-  rows,
-  openCount,
-}: {
-  rows: { userId: string; net: number }[];
-  plan?: unknown;
-  openCount: number;
-}) {
+function MyBalance({ rows, openCount, settle }: { rows: { userId: string; net: number }[]; openCount: number; settle?: boolean }) {
   const { me, data } = useHouse();
   // 銀行アプリの残高と同じく、最終的に受け取る（払う）金額を1つだけ大きく。誰といくらかは下の「やること」と精算画面に
   const pendNet = data.transfers
@@ -323,28 +260,39 @@ function MyBalance({
     .reduce((s, tr) => s + (tr.to_user === me ? tr.amount : -tr.amount), 0);
   const total = pendNet + (openCount ? (rows.find((r) => r.userId === me)?.net ?? 0) : 0);
   return (
-    <button onClick={() => navigate("/settle")} className="mb-1 block w-full rounded-2xl border border-line bg-white px-5 py-4 text-left shadow-card">
-      <span className="flex items-center text-[13px] font-semibold text-ink-soft">
-        {total > 0 ? t("受け取る予定") : total < 0 ? t("払う予定") : t("貸し借りはありません")}
-        <ChevronRight className="ml-auto size-4 text-muted" />
-      </span>
-      {total !== 0 && (
-        <Money value={Math.abs(total)} className={cn("mt-0.5 block text-[28px] font-bold leading-tight tracking-tight", total < 0 ? "text-minus" : "text-plus")} />
+    <div className="mb-1 flex flex-wrap items-end gap-x-3 gap-y-2 rounded-2xl border border-line bg-white px-5 py-4 shadow-card">
+      {/* 金額は縮めない。ボタンが横に入らなければ下の行へ */}
+      <button onClick={() => navigate("/settle")} className="min-w-max flex-1 text-left">
+        <span className="flex items-center gap-1 text-[13px] font-semibold text-ink-soft">
+          {total > 0 ? t("受け取る予定") : total < 0 ? t("払う予定") : t("貸し借りはありません")}
+          <ChevronRight className="size-4 text-muted" />
+        </span>
+        {total !== 0 && (
+          <Money value={Math.abs(total)} className={cn("mt-0.5 block text-[28px] font-bold leading-tight tracking-tight", total < 0 ? "text-minus" : "text-plus")} />
+        )}
+      </button>
+      {/* 前の月の記録が残っているときだけ（ほかのときは出さない） */}
+      {settle && (
+        <Button size="sm" className="mb-1 shrink-0" onClick={() => navigate("/settle")}>
+          {t("精算する")}
+        </Button>
       )}
-    </button>
+    </div>
   );
 }
 
 /** ホームの小さな入口：アイコンと名前だけ */
-function ActionTile({ icon, title, onClick, badge }: { icon: ReactNode; title: string; onClick: () => void; badge?: number }) {
+function Shortcut({ icon, title, onClick, badge }: { icon: ReactNode; title: string; onClick: () => void; badge?: number }) {
   return (
     <button
       onClick={onClick}
-      className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-line bg-white px-3.5 py-3 text-left shadow-card [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-brand-600"
+      className="flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl border border-line bg-white px-2 py-2.5 text-center shadow-card [&>svg]:size-[18px] [&>svg]:shrink-0 [&>svg]:text-brand-600"
     >
       {icon}
-      <span className="min-w-0 flex-1 break-words text-[14px] font-semibold leading-snug text-ink">{title}</span>
-      {badge ? <span className="rounded-full bg-brand-50 px-1.5 text-[12px] font-semibold leading-5 text-brand-700 num">{badge}</span> : null}
+      <span className="text-[13px] font-semibold leading-tight text-ink">
+        {title}
+        {badge ? <span className="ml-1 rounded-full bg-brand-50 px-1.5 text-[12px] font-semibold text-brand-700 num">{badge}</span> : null}
+      </span>
     </button>
   );
 }

@@ -1,5 +1,4 @@
 import { Children, type ReactNode } from "react";
-import { SectionTitle } from "@/components/bits";
 import { cn } from "@/lib/utils";
 
 /*
@@ -22,8 +21,13 @@ export function ListGroup({
   const items = Children.toArray(children).filter(Boolean);
   if (!items.length) return null;
   return (
-    <section className={className}>
-      {title && <SectionTitle action={action}>{title}</SectionTitle>}
+    <section className={cn("mt-6 first:mt-0", className)}>
+      {title && (
+        <div className="mb-2 flex items-center justify-between px-1">
+          <h2 className="text-[13px] font-semibold text-muted">{title}</h2>
+          {action}
+        </div>
+      )}
       <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white shadow-card">{items}</div>
     </section>
   );
