@@ -329,6 +329,8 @@ export const fr: Record<string, string> = {
   "復旧コードを作り直しますか？": "Créer un nouveau code de secours ?",
   "いまのコードは使えなくなります": "Le code actuel ne fonctionnera plus.",
   "削除・取り消しの記録": "Suppressions et annulations",
+  "削除・取り消し": "Suppressions et annulations",
+  "{n}件": "{n}",
   "たたむ": "Réduire",
   "すべて見る（{n}件）": "Tout voir ({n})",
   "コードが違うか、期限切れです": "Code incorrect ou expiré",

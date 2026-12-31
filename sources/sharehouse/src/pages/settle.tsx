@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CalendarRange, CircleCheck, History, Lock, Send, Trash2, Undo2, Wallet } from "lucide-react";
+import { CalendarRange, ChevronRight, CircleCheck, History, Lock, Send, Trash2, Undo2, Wallet } from "lucide-react";
 import { Money, PageHeader, Points, SectionTitle } from "@/components/bits";
 import { BalanceTable, ExpenseRow, PairLine, TransferRow } from "@/components/rows";
 import { Button } from "@/components/ui/button";
@@ -107,41 +107,39 @@ export function SettlePage() {
           </Card>
         </>
       )}
-      <SectionTitle>
-        <span className="inline-flex items-center gap-1">
-          <History className="size-3.5" /> {t("これまでの精算")}
-        </span>
-      </SectionTitle>
-      {data.closings.length === 0 ? (
-        <p className="px-1 text-[13px] text-muted">{t("まだありません")}</p>
-      ) : (
-        <Card className="divide-y divide-line overflow-hidden">
-          {data.closings.map((c) => {
-            const ts = data.transfers.filter((tr) => tr.closing_id === c.id);
-            const left = ts.filter((tr) => !tr.received_at).length;
-            return (
-              <button
-                key={c.id}
-                onClick={() => navigate(`/closing/${c.id}`)}
-                className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-canvas/60"
-              >
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-[13px] font-extrabold text-brand-700">
-                  {c.seq}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[14px] font-semibold text-ink">{t("第{n}回", { n: c.seq })}</p>
-                  <p className="text-[12px] text-muted">
-                    {nw(`${formatDateShort(c.period_from)}〜${formatDateShort(c.period_to)}`)}
-                  </p>
-                </div>
-                <div className="shrink-0 text-right">
-                  <Money value={c.total} currency={c.currency} className="block text-[14px] font-bold text-ink" />
-                  {left ? <Badge tone="warn">{t("未完了 {n}件", { n: left })}</Badge> : null}
-                </div>
-              </button>
-            );
-          })}
-        </Card>
+      {data.closings.length > 0 && (
+        <>
+          <SectionTitle>
+            <span className="inline-flex items-center gap-1">
+              <History className="size-3.5" /> {t("これまでの精算")}
+            </span>
+          </SectionTitle>
+          <Card className="divide-y divide-line overflow-hidden">
+            {data.closings.map((c) => {
+              const ts = data.transfers.filter((tr) => tr.closing_id === c.id);
+              const left = ts.filter((tr) => !tr.received_at).length;
+              return (
+                <button
+                  key={c.id}
+                  onClick={() => navigate(`/closing/${c.id}`)}
+                  className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-canvas/60"
+                >
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-[13px] font-extrabold text-brand-700">
+                    {c.seq}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[14px] font-semibold text-ink">{t("第{n}回", { n: c.seq })}</p>
+                    <p className="text-[12px] text-muted">{nw(`${formatDateShort(c.period_from)}〜${formatDateShort(c.period_to)}`)}</p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <Money value={c.total} currency={c.currency} className="block text-[14px] font-bold text-ink" />
+                    {left ? <Badge tone="warn">{t("未完了 {n}件", { n: left })}</Badge> : null}
+                  </div>
+                </button>
+              );
+            })}
+          </Card>
+        </>
       )}
       <DeletionLogList />
       <Dialog
@@ -174,7 +172,11 @@ export function SettlePage() {
             { icon: <Send />, text: t("支払い {n}件", { n: plan.length }) },
           ]}
         />
-        {error && <Alert tone="danger" className="mt-3">{error}</Alert>}
+        {error && (
+          <Alert tone="danger" className="mt-3">
+            {error}
+          </Alert>
+        )}
       </Dialog>
     </div>
   );
@@ -184,6 +186,7 @@ export function SettlePage() {
 function DeletionLogList() {
   const { data, nameOf } = useHouse();
   const [all, setAll] = useState(false);
+  const [open, setOpen] = useState(false);
   // 前の版で端末に残したデータには reopens が無いことがある
   const rows = [
     ...data.deletions.map((d) => ({ at: d.deleted_at, d, r: null })),
@@ -192,6 +195,18 @@ function DeletionLogList() {
   if (!rows.length) return null;
   const list = all ? rows : rows.slice(0, 5);
   const who = (id: string | null) => nameOf(id);
+  // めったに見ないので、最初は1行だけ（押すと開く）
+  if (!open)
+    return (
+      <Card className="mt-6 overflow-hidden">
+        <button onClick={() => setOpen(true)} className="flex min-h-12 w-full items-center gap-2 px-4 py-3 text-left">
+          <Trash2 className="size-4 shrink-0 text-muted" />
+          <span className="flex-1 text-[14px] font-semibold text-ink">{t("削除・取り消し")}</span>
+          <span className="text-[13px] text-muted num">{t("{n}件", { n: rows.length })}</span>
+          <ChevronRight className="size-4 text-muted" />
+        </button>
+      </Card>
+    );
   return (
     <>
       <SectionTitle>
@@ -221,9 +236,7 @@ function DeletionLogList() {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-[13px] font-semibold leading-[1.5] text-ink">
-                  {d.kind === "transfer"
-                    ? `${nameOf(d.paid_by)} → ${nameOf(d.to_user)}`
-                    : d.memo || CATEGORIES[d.category].label}
+                  {d.kind === "transfer" ? `${nameOf(d.paid_by)} → ${nameOf(d.to_user)}` : d.memo || CATEGORIES[d.category].label}
                 </p>
                 <p className="mt-0.5 text-[12px] leading-[1.6] text-muted">
                   {who(d.deleted_by)} {nw(formatDay(d.deleted_at))}
