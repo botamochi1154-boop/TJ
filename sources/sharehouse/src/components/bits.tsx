@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { ChevronLeft, Languages } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { APP_NAME, CATEGORIES, scopeLabel } from "@/lib/constants";
 
 const scopeLabelTotal = () => scopeLabel("total");
@@ -39,22 +39,30 @@ export function ModeSwitch({ className, compact }: { className?: string; compact
     toast.success(v === "fr" ? t("フランス語・ユーロで表示") : t("日本語・円で表示"));
   };
   if (compact) {
-    // ヘッダー用：切り替え先だけを示す1つのボタン（グループ名の場所を取らないように）
-    const next = lang === "ja" ? "fr" : "ja";
+    // ヘッダー用：今の設定が分かるよう、2つ並べて今のほうを白く（押すともう一方に切り替わる）
     return (
-      <button
-        type="button"
-        lang={next}
-        onClick={() => switchTo(next)}
-        className={cn(
-          "relative inline-flex h-9 shrink-0 items-center gap-1 rounded-full border border-line bg-white px-2.5 text-[12px] font-bold text-ink-soft after:absolute after:-inset-1 after:content-['']",
-          className,
-        )}
+      <div
+        role="group"
+        aria-label={lang === "fr" ? "Langue et devise" : "言語と通貨"}
+        className={cn("inline-flex h-9 shrink-0 items-center rounded-full bg-[#e9eeeb] p-0.5 text-[12px] font-bold", className)}
       >
-        <Languages className="size-3.5 text-brand-600" aria-hidden />
-        {next === "fr" ? "FR €" : "JP ¥"}
-        <span className="sr-only">{next === "fr" ? " Français · euro" : " 日本語・円"}</span>
-      </button>
+        {(["ja", "fr"] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            lang={v}
+            aria-pressed={lang === v}
+            onClick={() => switchTo(v)}
+            className={cn(
+              "relative h-8 rounded-full px-2.5 transition after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-['']",
+              lang === v ? "bg-white text-ink shadow-sm" : "text-ink-soft",
+            )}
+          >
+            {v === "ja" ? "JP ¥" : "FR €"}
+            <span className="sr-only">{v === "ja" ? " 日本語・円" : " Français · euro"}</span>
+          </button>
+        ))}
+      </div>
     );
   }
   const options = [

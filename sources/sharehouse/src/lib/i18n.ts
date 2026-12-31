@@ -62,7 +62,7 @@ export function useLang(): Lang {
  * 保存・共有・コピーするときは plain() で取り除く（store の call() は自動で取り除く）。
  */
 export const ZWSP = "\u200B";
-export const plain = (s: string) => s.replaceAll(ZWSP, "");
+export const plain = (s: string) => s.replace(/[\u200B\u2060]/g, "").replaceAll("\u00a0", " ");
 let parser: ReturnType<typeof loadDefaultJapaneseParser> | null = null;
 const wrapped = new Map<string, string>();
 // 文節の判定が途中で切ってしまう複合語（「立て／替え」など）は、切れ目を入れない

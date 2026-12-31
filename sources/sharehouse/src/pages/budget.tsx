@@ -44,7 +44,7 @@ export function BudgetPage() {
     setBusy(true);
     try {
       await call("set_budget", { p_house: data.house.id, p_month: month, p_scope: editing, p_amount: amount });
-      toast.success(amount === null ? t("この月の設定を消しました") : amount === 0 ? t("この月は予算なしにしました") : t("予算を保存しました"));
+      toast.success(amount === null ? t("この月の設定を削除しました") : amount === 0 ? t("この月は予算なしにしました") : t("予算を保存しました"));
       setEditing(null);
     } catch (err) {
       setError(toMessage(err));
@@ -73,7 +73,7 @@ export function BudgetPage() {
         </button>
       </div>
       {staleCount > 0 && (
-        <Alert tone="warn" className="mb-4" title={t("予算を入れ直してください")} />
+        <Alert tone="warn" className="mb-4" title={t("予算を入力し直してください")} />
       )}
       <div className="space-y-3">
         {BUDGET_SCOPES.map((scope) => {
@@ -115,7 +115,7 @@ export function BudgetPage() {
                   {eff ? (
                     <span className="text-[12px] text-muted num">/ {formatMoney(eff.amount, { currency: eff.currency })}</span>
                   ) : stale ? (
-                    <span className="text-[12px] font-semibold text-warn">{t("入れ直してください")}</span>
+                    <span className="text-[12px] font-semibold text-warn">{t("入力し直してください")}</span>
                   ) : (
                     <span className="text-[12px] text-muted">{t("予算なし")}</span>
                   )}
@@ -161,7 +161,7 @@ export function BudgetPage() {
           <>
             {editing && ownRow(editing) && (
               <Button variant="ghost" onClick={() => save(null)} loading={busy}>
-                {t("この月の設定を消す")}
+                {t("この月の設定を削除")}
               </Button>
             )}
             <Button variant="outline" onClick={() => save(0)} loading={busy} disabled={offline}>

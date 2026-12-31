@@ -16,7 +16,7 @@ export function splitError(e: SplitError): string {
     INVALID_AMOUNT: t("金額を入力してください"),
     NO_PARTICIPANTS: t("対象者を1人以上選んでください"),
     DUPLICATE_PARTICIPANT: t("対象者が重なっています"),
-    INVALID_SPLIT: t("割り方の入力を確かめてください"),
+    INVALID_SPLIT: t("割り方の入力を確認してください"),
     SPLIT_SUM_MISMATCH: t("金額指定の合計が支出額と合っていません"),
   }[e];
 }
@@ -195,7 +195,7 @@ export function SplitEditor({
                     {on && <Check className="size-4" strokeWidth={3} />}
                   </span>
                   <PersonAvatar p={p} size={28} />
-                  <span className={cn("break-words text-[14px] font-semibold leading-snug", on ? "text-ink" : "text-muted")}>{p.display_name}</span>
+                  <span className={cn("break-words text-[14px] font-semibold leading-snug", on ? "text-ink" : "text-muted")}>{u === me ? t("自分") : p.display_name}</span>
                 </button>
                 {on && (
                   <div className="ml-auto flex shrink-0 items-center gap-3">
@@ -204,7 +204,7 @@ export function SplitEditor({
                         <YenInput
                           value={exact[u] ?? ""}
                           onChange={(v) => setExact((x) => ({ ...x, [u]: v }))}
-                          ariaLabel={t("{0}の金額", { 0: p.display_name })}
+                          ariaLabel={t("{0}の金額", { 0: u === me ? t("自分") : p.display_name })}
                           noHint
                         />
                       </div>
@@ -214,7 +214,7 @@ export function SplitEditor({
                         inputMode="numeric"
                         value={ratio[u] ?? ""}
                         onChange={(e) => setRatio((x) => ({ ...x, [u]: e.target.value.replace(/\D/g, "").slice(0, 6) }))}
-                        aria-label={t("{0}の比率", { 0: p.display_name })}
+                        aria-label={t("{0}の比率", { 0: u === me ? t("自分") : p.display_name })}
                         className="h-11 w-16 rounded-xl border border-line bg-white text-center text-[15px] font-semibold num focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/10"
                       />
                     )}
@@ -227,7 +227,7 @@ export function SplitEditor({
         </div>
         {users.length === 1 && (
           <p className="mt-2 text-[12px] text-muted">
-            {tt("{name}だけの支出（予算外）", { name: person(users[0]).display_name })}
+            {t("{name}の個人支出（共有予算の対象外）", { name: users[0] === me ? t("自分") : person(users[0]).display_name })}
           </p>
         )}
 

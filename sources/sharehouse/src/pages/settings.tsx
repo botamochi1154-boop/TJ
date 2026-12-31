@@ -237,7 +237,7 @@ export function SettingsPage() {
           className="flex gap-2"
           onSubmit={(e) => {
             e.preventDefault();
-            run("house", () => call("update_house", { p_house: data.house.id, p_name: houseName }), t("グループの名前を変えました"));
+            run("house", () => call("update_house", { p_house: data.house.id, p_name: houseName }), t("グループ名を変更しました"));
           }}
         >
           <Input value={houseName} onChange={(e) => setHouseName(e.target.value)} maxLength={40} aria-label={t("グループの名前")} />
@@ -410,7 +410,7 @@ export function SettingsPage() {
         open={recreate}
         onClose={() => setRecreate(false)}
         title={t("復旧コードを作り直しますか？")}
-        description={t("いまのコードは使えなくなります。")}
+        description={t("いまのコードは使えなくなります")}
         footer={
           <>
             <Button variant="ghost" onClick={() => setRecreate(false)}>

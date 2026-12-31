@@ -66,12 +66,12 @@ export function AuthPage({ inviteCode }: { inviteCode?: string }) {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
       } else if (mode === "signup") {
-        if (!name.trim()) throw new ShownError(t("表示名を入力してください。"));
-        if (password.length < 8) throw new ShownError(t("パスワードは8文字以上にしてください。"));
+        if (!name.trim()) throw new ShownError(t("表示名を入力してください"));
+        if (password.length < 8) throw new ShownError(t("パスワードは8文字以上にしてください"));
         await signUp(email.trim(), password, name.trim().slice(0, 30));
       } else {
         if (!/^(\d{6}|\d{12})$/.test(code)) throw new ShownError(t("6桁か12桁のコードを入力してください"));
-        if (password.length < 8) throw new ShownError(t("新しいパスワードは8文字以上にしてください。"));
+        if (password.length < 8) throw new ShownError(t("新しいパスワードは8文字以上にしてください"));
         await resetWithCode(email.trim(), code, password);
       }
     } catch (err) {
@@ -171,7 +171,7 @@ export function ResetPasswordPage() {
   const [error, setError] = useState<string | null>(null);
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (password.length < 8) return setError(t("パスワードは8文字以上にしてください。"));
+    if (password.length < 8) return setError(t("パスワードは8文字以上にしてください"));
     setBusy(true);
     const { error } = await supabase.auth.updateUser({ password });
     setBusy(false);

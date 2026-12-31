@@ -24,7 +24,7 @@ import { tt } from "@/lib/phrase";
 const dayLabel = (d: number) => (d >= 31 ? t("毎月 月末") : t("毎月 {0}日", { 0: d }));
 
 export function RecurringListPage() {
-  const { data, person } = useHouse();
+  const { data, nameOf } = useHouse();
   const list = data.recurrings;
   // 通貨を変えたあと金額を入れ直していない固定費（前の通貨のまま）
   const isStale = (r: Recurring) => r.currency !== data.house.currency && (r.amount !== null || r.split_method === "exact");
@@ -45,7 +45,7 @@ export function RecurringListPage() {
         <Card>
           <EmptyState
             icon={<Repeat />}
-            title={t("固定費を登録しましょう")}
+            title={t("固定費はまだありません")}
             description={t("家賃やネット代を毎月自動で記録")}
             action={
               <Button onClick={() => navigate("/recurring/new")}>
@@ -78,7 +78,7 @@ export function RecurringListPage() {
                   <p className="mt-0.5 break-words text-[12px] leading-[1.5] text-muted">
                     {dayLabel(r.day_of_month)}
                     {dot()}
-                    {t("{name}が立て替え", { name: person(r.paid_by).display_name })}
+                    {t("{name}が立て替え", { name: nameOf(r.paid_by) })}
                   </p>
                 </div>
                 <div className="shrink-0 text-right">
@@ -116,7 +116,7 @@ export function RecurringFormPage({ id }: { id?: string }) {
     return (
       <>
         <PageHeader title={t("固定費")} back="/recurring" />
-        <Alert tone="warn">{tt("この固定費は見つかりませんでした。")}</Alert>
+        <Alert tone="warn">{tt("この固定費は見つかりませんでした")}</Alert>
       </>
     );
   }
@@ -174,7 +174,7 @@ function RecurringForm({
     if (!title.trim()) return setError(t("名前を入力してください"));
     if (!variable && !amount) return setError(t("金額を入力してください"));
     if (variable && split.method === "exact") return setError(t("毎月変わる金額は「均等」か「比率」で"));
-    if (!result?.ok) return setError(result ? splitError(result.error) : t("入力を確かめてください"));
+    if (!result?.ok) return setError(result ? splitError(result.error) : t("入力内容を確認してください"));
     setBusy(true);
     try {
       await call("save_recurring", {

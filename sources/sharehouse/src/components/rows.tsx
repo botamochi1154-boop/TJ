@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { ArrowRight, Check, ChevronRight, Clock, Repeat } from "lucide-react";
 import { CategoryBadge, Money, PersonAvatar } from "@/components/bits";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,7 @@ import { cn, expenseTitle } from "@/lib/utils";
 
 import { dot, t } from "@/lib/i18n";
 export function ExpenseRow({ e, showDate }: { e: Expense; showDate?: boolean }) {
-  const { person, me } = useHouse();
+  const { me, nameOf } = useHouse();
   if (e.kind === "transfer") {
     const to = e.expense_shares[0]?.user_id ?? "";
     return (
@@ -26,10 +26,15 @@ export function ExpenseRow({ e, showDate }: { e: Expense; showDate?: boolean }) 
         <div className="min-w-0 flex-1">
           {/* 見切れないよう、名前も説明も折り返す */}
           <p className="break-words text-[14px] font-semibold leading-snug text-ink">
-            {person(e.paid_by).display_name} → {person(to).display_name}
+            {nameOf(e.paid_by)} → {nameOf(to)}
           </p>
           <p className="mt-0.5 break-words text-[12px] leading-[1.5] text-muted">
-            {showDate && `${formatDate(e.spent_on)}${dot()}`}
+            {showDate && (
+              <>
+                <span className="whitespace-nowrap">{formatDate(e.spent_on)}</span>
+                {dot()}
+              </>
+            )}
             {t("返済")}
             {e.memo && `${dot()}${e.memo}`}
           </p>
@@ -41,12 +46,18 @@ export function ExpenseRow({ e, showDate }: { e: Expense; showDate?: boolean }) 
       </button>
     );
   }
-  const n = e.expense_shares.filter((s) => s.share > 0).length;
+  const targets = e.expense_shares.filter((s) => s.share > 0).map((s) => s.user_id);
+  const n = targets.length;
   const mine = e.expense_shares.find((s) => s.user_id === me)?.share ?? 0;
-  const who =
-    n === 1
-      ? t("{0}だけの支出", { 0: person(e.expense_shares.find((s) => s.share > 0)?.user_id ?? "").display_name })
-      : t("{0}人で{1}", { 0: n, 1: SPLIT_METHODS[e.split_method].label });
+  // 1行目の説明：個人支出なら「〇〇が支払い・個人支出」（「立て替え」と「〇〇だけの支出」が並ぶと不自然なため）
+  const parts: ReactNode[] =
+    n === 1 && targets[0] === e.paid_by
+      ? [t("{name}が支払い", { name: nameOf(e.paid_by) }), t("個人支出")]
+      : n === 1
+        ? [t("{name}が立て替え", { name: nameOf(e.paid_by) }), t("{name}の分", { name: nameOf(targets[0]) })]
+        : [t("{name}が立て替え", { name: nameOf(e.paid_by) }), t("{0}人で{1}", { 0: n, 1: SPLIT_METHODS[e.split_method].label })];
+  // 日付は途中で折り返さない（「12/30(水」と「)」に分かれないように）
+  if (showDate) parts.splice(1, 0, <span className="whitespace-nowrap">{formatDate(e.spent_on)}</span>);
   return (
     <button onClick={() => navigate(`/edit/${e.id}`)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-canvas/60">
       <CategoryBadge category={e.category} />
@@ -57,10 +68,12 @@ export function ExpenseRow({ e, showDate }: { e: Expense; showDate?: boolean }) 
           <span className="min-w-0 break-words">{expenseTitle(e)}</span>
         </p>
         <p className="mt-0.5 break-words text-[12px] leading-[1.5] text-muted">
-          {t("{name}が立て替え", { name: person(e.paid_by).display_name })}
-          {showDate && `${dot()}${formatDate(e.spent_on)}`}
-          {dot()}
-          {who}
+          {parts.map((x, i) => (
+            <Fragment key={i}>
+              {i > 0 && dot()}
+              {x}
+            </Fragment>
+          ))}
         </p>
       </div>
       <div className="shrink-0 text-right">
@@ -95,7 +108,7 @@ export function PairLine({
   big?: boolean;
   currency?: Currency;
 }) {
-  const { person } = useHouse();
+  const { person, nameOf } = useHouse();
   return (
     <>
       <span className="flex min-w-0 flex-1 flex-col gap-1 text-left">
@@ -105,7 +118,7 @@ export function PairLine({
           <PersonAvatar p={person(to)} size={size} />
         </span>
         <span className={cn("break-words font-semibold leading-snug text-ink-soft", big ? "text-[13px]" : "text-[12px]")}>
-          {person(from).display_name} → {person(to).display_name}
+          {nameOf(from)} → {nameOf(to)}
         </span>
       </span>
       <Money dual value={amount} currency={currency} className={cn("shrink-0 text-right font-extrabold text-ink", big ? "text-[17px]" : "text-[15px]")} />
@@ -200,7 +213,7 @@ export function BalanceTable({
   /** 過去の精算回など、いまのグループの通貨と違うかもしれないとき */
   currency?: Currency;
 }) {
-  const { person, me } = useHouse();
+  const { person, nameOf } = useHouse();
   return (
     <div className="divide-y divide-line">
       {rows.map((r) => {
@@ -209,13 +222,12 @@ export function BalanceTable({
             <PersonAvatar p={person(r.userId)} size={36} />
             <div className="min-w-0 flex-1 text-left">
               <p className="break-words text-[14px] font-bold leading-snug text-ink">
-                {person(r.userId).display_name}
-                {r.userId === me && <span className="ml-1 text-[12px] font-normal text-muted">{t("（自分）")}</span>}
+                {nameOf(r.userId)}
               </p>
               {/* 「立替 ¥75,000」などはひとかたまりで折り返す（金額だけ次の行に落ちないように） */}
               <p className="mt-0.5 flex flex-wrap gap-x-2.5 text-[12.5px] leading-[1.6] text-muted num">
-                <span className="whitespace-nowrap">{t("立て替えた {amount}", { amount: formatMoney(r.paid, { currency }) })}</span>
-                <span className="whitespace-nowrap">{t("自分の分 {amount}", { amount: formatMoney(r.owed, { currency }) })}</span>
+                <span className="whitespace-nowrap">{t("立て替え {amount}", { amount: formatMoney(r.paid, { currency }) })}</span>
+                <span className="whitespace-nowrap">{t("割り勘分 {amount}", { amount: formatMoney(r.owed, { currency }) })}</span>
                 {r.transfer ? (
                   // 1行に収まらないほど長いとき（仏語など）だけ中で折り返し、右の列に重ならないようにする
                   <span className="min-w-0">
@@ -237,7 +249,7 @@ export function BalanceTable({
             key={r.userId}
             onClick={() => navigate(`/expenses?who=${r.userId}`)}
             className="flex w-full items-center gap-3 py-3"
-            aria-label={t("{0}の支出を見る", { 0: person(r.userId).display_name })}
+            aria-label={t("{0}の支出を見る", { 0: nameOf(r.userId) })}
           >
             {inner}
           </button>

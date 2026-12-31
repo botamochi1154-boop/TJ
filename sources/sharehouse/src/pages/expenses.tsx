@@ -18,7 +18,7 @@ type Filter = "open" | "month" | "all";
 
 /** 支出一覧。?who=人 / ?cat=カテゴリ / ?month=YYYY-MM / ?f=all で絞り込める（ホームや予算からタップで来る） */
 export function ExpensesPage({ query }: { query: URLSearchParams }) {
-  const { data, person } = useHouse();
+  const { data, person, nameOf } = useHouse();
   const who = query.get("who");
   const cat = query.get("cat") as Category | null;
   const month = query.get("month");
@@ -53,7 +53,7 @@ export function ExpensesPage({ query }: { query: URLSearchParams }) {
           {who && (
             <Chip onClear={() => clear("who")}>
               <PersonAvatar p={person(who)} size={18} />
-              {t("{name}の記録", { name: person(who).display_name })}
+              {t("{name}の記録", { name: nameOf(who) })}
             </Chip>
           )}
           {cat && CATEGORIES[cat] && <Chip onClear={() => clear("cat")}>{CATEGORIES[cat].label}</Chip>}
@@ -75,7 +75,7 @@ export function ExpensesPage({ query }: { query: URLSearchParams }) {
           <option value="">{t("全員")}</option>
           {data.members.map((m) => (
             <option key={m.user_id} value={m.user_id}>
-              {person(m.user_id).display_name}
+              {nameOf(m.user_id)}
             </option>
           ))}
         </Select>

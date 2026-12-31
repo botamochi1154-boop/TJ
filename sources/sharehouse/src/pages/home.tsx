@@ -61,7 +61,7 @@ export function HomePage() {
         title={t("{month}から未精算", { month: formatMonthShort(oldest!) })}
         action={
           <Button size="sm" variant={todos.length === 0 ? "primary" : "secondary"} onClick={() => navigate("/settle")}>
-            {t("精算へ")}
+            {t("精算する")}
           </Button>
         }
       />,
@@ -88,12 +88,12 @@ export function HomePage() {
             <div className="flex flex-wrap gap-2">
               {staleRecurring.length > 0 && (
                 <Button size="sm" variant="secondary" onClick={() => navigate("/recurring")}>
-                  {t("固定費へ")}
+                  {t("固定費を直す")}
                 </Button>
               )}
               {budgetStale && (
                 <Button size="sm" variant="secondary" onClick={() => navigate("/budget")}>
-                  {t("予算へ")}
+                  {t("予算を直す")}
                 </Button>
               )}
             </div>
@@ -368,7 +368,7 @@ function MyBalance({
           onClick={() => navigate("/settle")}
           className="flex min-h-11 w-full items-center gap-1 border-t border-line px-4 py-2.5 text-left text-[13px] font-semibold text-brand-700"
         >
-          {t("精算へ")}
+          {t("詳細")}
           <ChevronRight className="ml-auto size-4" />
         </button>
       </Card>
@@ -405,7 +405,7 @@ function BudgetSummary({ month }: { month: string }) {
       <SectionTitle
         action={
           <button className="-my-2 -mr-1 rounded-lg px-1.5 py-2.5 text-[12.5px] font-semibold text-brand-700" onClick={() => navigate("/budget")}>
-            {t("予算へ")}
+            {t("詳細")}
           </button>
         }
       >
@@ -431,7 +431,7 @@ function BudgetSummary({ month }: { month: string }) {
         ) : (
           <div className="flex items-center justify-between gap-3">
             <button onClick={() => navigate(`/expenses?month=${ym}`)} className="text-left text-[13px] text-muted">
-              {t("今月の支出")} <Money value={used} className="font-bold text-ink" />
+              {t("今月の共有支出")} <Money value={used} className="font-bold text-ink" />
             </button>
             <Button size="sm" variant="secondary" onClick={() => navigate("/budget")}>
               <PiggyBank /> {t("予算を設定")}

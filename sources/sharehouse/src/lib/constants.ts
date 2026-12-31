@@ -51,7 +51,7 @@ export const CATEGORIES: Record<Category, { label: string; icon: LucideIcon; col
 };
 export const CATEGORY_KEYS = Object.keys(CATEGORIES) as Category[];
 export const BUDGET_SCOPES: BudgetScope[] = ["total", ...CATEGORY_KEYS];
-export const scopeLabel = (s: BudgetScope) => (s === "total" ? t("共同費全体") : CATEGORIES[s].label);
+export const scopeLabel = (s: BudgetScope) => (s === "total" ? t("共有支出の合計") : CATEGORIES[s].label);
 
 export const SPLIT_METHODS: Record<SplitMethod, { label: string; hint: string }> = {
   equal: {

@@ -314,5 +314,8 @@ export function useHouse() {
   if (!s.data || !s.userId) throw new Error(t("グループのデータがありません"));
   const { data } = s;
   const person = (id: string): Profile => data.people[id] ?? { id, display_name: t("退去した人"), avatar_color: "#9aa5a0" };
-  return { ...s, data, me: s.userId, person };
+  const me = s.userId;
+  /** 画面での呼び方：自分は「自分」、ほかの人は表示名（同じ人が「自分」と「智也」で混ざらないように、記録まわりは全部これを使う） */
+  const nameOf = (id: string | null | undefined): string => (!id ? t("退去した人") : id === me ? t("自分") : person(id).display_name);
+  return { ...s, data, me, person, nameOf };
 }

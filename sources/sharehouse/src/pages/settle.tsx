@@ -194,7 +194,7 @@ export function SettlePage() {
 
 /** 削除・取り消しの記録：支出・直接返した記録の削除と、締めの取り消しを、誰が・いつ（新しい順） */
 function DeletionLogList() {
-  const { data, person } = useHouse();
+  const { data, nameOf } = useHouse();
   const [all, setAll] = useState(false);
   // 前の版で端末に残したデータには reopens が無いことがある
   const rows = [
@@ -203,7 +203,7 @@ function DeletionLogList() {
   ].sort((x, y) => (x.at < y.at ? 1 : x.at > y.at ? -1 : 0));
   if (!rows.length) return null;
   const list = all ? rows : rows.slice(0, 5);
-  const who = (id: string | null) => (id ? person(id).display_name : t("退去した人"));
+  const who = (id: string | null) => nameOf(id);
   return (
     <>
       <SectionTitle>
@@ -236,7 +236,7 @@ function DeletionLogList() {
               <div className="min-w-0 flex-1">
                 <p className="text-[13.5px] font-semibold leading-[1.5] text-ink">
                   {d.kind === "transfer"
-                    ? tt("返済：{from} → {to}", { from: d.paid_by ? person(d.paid_by).display_name : "?", to: d.to_user ? person(d.to_user).display_name : "?" })
+                    ? tt("返済：{from} → {to}", { from: nameOf(d.paid_by), to: nameOf(d.to_user) })
                     : d.memo || CATEGORIES[d.category].label}
                 </p>
                 <p className="mt-0.5 text-[12px] leading-[1.6] text-muted">
@@ -244,7 +244,7 @@ function DeletionLogList() {
                   {d.kind === "expense" && d.paid_by ? (
                     <>
                       {dot()}
-                      {t("{date}・{name}が立て替え", { date: formatDate(d.spent_on), name: person(d.paid_by).display_name })}
+                      {t("{date}・{name}が立て替え", { date: formatDate(d.spent_on), name: nameOf(d.paid_by) })}
                     </>
                   ) : null}
                 </p>
@@ -264,7 +264,7 @@ function DeletionLogList() {
 }
 
 export function ClosingPage({ id }: { id: string }) {
-  const { data, person, call, offline } = useHouse();
+  const { data, nameOf, call, offline } = useHouse();
   const toast = useToast();
   const closing = data.closings.find((c) => c.id === id);
   const [items, setItems] = useState<Expense[] | null>(null);
@@ -288,7 +288,7 @@ export function ClosingPage({ id }: { id: string }) {
     return (
       <>
         <PageHeader title={t("精算")} back="/settle" />
-        <Alert tone="warn">{tt("この精算は見つかりませんでした。")}</Alert>
+        <Alert tone="warn">{tt("この精算は見つかりませんでした")}</Alert>
       </>
     );
   }
@@ -306,7 +306,7 @@ export function ClosingPage({ id }: { id: string }) {
       <PageHeader title={t("第{0}回の精算", { 0: closing.seq })} back="/settle" />
       <Card className="p-5">
         <p className="text-[12px] text-muted">
-          {tt("{time}に{name}が精算しました", { time: formatDateTime(closing.closed_at), name: person(closing.closed_by).display_name })}
+          {tt("{time}に{name}が精算しました", { time: formatDateTime(closing.closed_at), name: nameOf(closing.closed_by) })}
         </p>
         <div className="mt-1 flex items-baseline justify-between">
           <p className="text-[13px] text-ink-soft">
@@ -322,7 +322,7 @@ export function ClosingPage({ id }: { id: string }) {
       </Card>
       <SectionTitle>{t("支払い")}</SectionTitle>
       {ts.length === 0 ? (
-        <p className="px-1 text-[13px] text-muted">{t("払う人はいませんでした。")}</p>
+        <p className="px-1 text-[13px] text-muted">{t("払う人はいませんでした")}</p>
       ) : (
         <div className="space-y-2">
           {ts.map((tr) => (

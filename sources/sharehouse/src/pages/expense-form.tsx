@@ -95,7 +95,7 @@ function ExpenseForm({ existing, recurringId, recurringMonth }: { existing?: Exp
     e.preventDefault();
     setError(null);
     if (!amount) return setError(t("金額を入力してください"));
-    if (!result?.ok) return setError(result ? splitError(result.error) : t("入力を確かめてください"));
+    if (!result?.ok) return setError(result ? splitError(result.error) : t("入力内容を確認してください"));
     setBusy(true);
     try {
       await call("save_expense", {
@@ -116,7 +116,7 @@ function ExpenseForm({ existing, recurringId, recurringMonth }: { existing?: Exp
       toast.success(existing ? t("更新しました") : t("{0} を記録しました", { 0: formatMoney(amount) }));
       navigate(existing ? `/expenses` : "/", { replace: true });
     } catch (err) {
-      setError(/duplicate key/i.test(String((err as Error)?.message)) ? t("この月の分はすでに記録されています。") : toMessage(err));
+      setError(/duplicate key/i.test(String((err as Error)?.message)) ? t("この月の分はすでに記録されています") : toMessage(err));
     } finally {
       setBusy(false);
     }
@@ -151,7 +151,7 @@ function ExpenseForm({ existing, recurringId, recurringMonth }: { existing?: Exp
         />
       )}
       {error && <Alert tone="danger">{error}</Alert>}
-      {offline && <Alert tone="warn">{tt("オフラインのため保存できません。")}</Alert>}
+      {offline && <Alert tone="warn">{tt("オフラインのため保存できません")}</Alert>}
       {/* 1人のうちに記録すると、あとから入った人には割り振られない（初めての人が「先に入れておこう」として困らないように） */}
       {!existing && data.members.length < 2 && (
         <Alert
@@ -259,7 +259,7 @@ export function CategoryPicker({ value, onChange }: { value: Category; onChange:
 
 /** 返金：from が to に直接払った（現金・送金アプリなど） */
 function TransferForm({ presetFrom, presetTo, presetAmount }: { presetFrom?: string; presetTo?: string; presetAmount?: string }) {
-  const { data, me, person, call, offline } = useHouse();
+  const { data, me, person, call, offline, nameOf } = useHouse();
   const toast = useToast();
   const memberIds = data.members.map((m) => m.user_id);
   const rows = openBalances(data.expenses, data.members);
@@ -294,7 +294,7 @@ function TransferForm({ presetFrom, presetTo, presetAmount }: { presetFrom?: str
     setBusy(true);
     try {
       await call("record_transfer", { p_house: data.house.id, p_from: from, p_to: to, p_amount: amount, p_date: date, p_memo: memo.trim() });
-      toast.success(t("{0} → {1} {2} を記録しました", { 0: person(from).display_name, 1: person(to).display_name, 2: formatMoney(amount) }));
+      toast.success(t("{0} → {1} {2} を記録しました", { 0: nameOf(from), 1: nameOf(to), 2: formatMoney(amount) }));
       navigate("/", { replace: true });
     } catch (err) {
       setError(toMessage(err));
@@ -324,7 +324,7 @@ function TransferForm({ presetFrom, presetTo, presetAmount }: { presetFrom?: str
             >
               <PersonAvatar p={person(u)} size={30} />
               <span className={cn("max-w-full line-clamp-2 break-all text-center text-[12px] font-semibold leading-tight", on ? "text-brand-800" : "text-ink-soft")}>
-                {u === me ? t("自分") : person(u).display_name}
+                {nameOf(u)}
               </span>
             </button>
           );
@@ -336,7 +336,7 @@ function TransferForm({ presetFrom, presetTo, presetAmount }: { presetFrom?: str
   return (
     <form onSubmit={submit} className="space-y-4">
       {error && <Alert tone="danger">{error}</Alert>}
-      {offline && <Alert tone="warn">{tt("オフラインのため保存できません。")}</Alert>}
+      {offline && <Alert tone="warn">{tt("オフラインのため保存できません")}</Alert>}
       <Card className="space-y-5 p-5">
         <Picker
           label={t("払った人")}
@@ -368,7 +368,7 @@ function TransferForm({ presetFrom, presetTo, presetAmount }: { presetFrom?: str
               [to, preview.toBefore, preview.toAfter],
             ].map(([u, b, a]) => (
               <div key={u as string} className="mt-1.5 num">
-                <b className="block break-words text-ink">{u === me ? t("自分") : person(u as string).display_name}</b>
+                <b className="block break-words text-ink">{nameOf(u as string)}</b>
                 <p className="flex flex-wrap items-baseline gap-x-1.5">
                   <span className="whitespace-nowrap">{netLabel(b as number)}</span>
                   <span aria-hidden>→</span>
@@ -398,7 +398,7 @@ function TransferForm({ presetFrom, presetTo, presetAmount }: { presetFrom?: str
 }
 
 function TransferView({ e }: { e: Expense }) {
-  const { data, person, call, offline } = useHouse();
+  const { data, call, offline, nameOf } = useHouse();
   const toast = useToast();
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -437,7 +437,7 @@ function TransferView({ e }: { e: Expense }) {
           <PersonLink id={to} size={44} />
         </div>
         <p className="mt-2 text-center text-[14px] font-semibold text-ink">
-          {tt("{from} → {to}", { from: person(e.paid_by).display_name, to: person(to).display_name })}
+          {tt("{from} → {to}", { from: nameOf(e.paid_by), to: nameOf(to) })}
         </p>
         <Money dual value={e.amount} currency={e.currency} className="mt-1 block text-center text-[28px] font-extrabold text-ink" />
         <p className="mt-1 text-center text-[12px] text-muted">
@@ -467,16 +467,16 @@ function TransferView({ e }: { e: Expense }) {
 
 /** アバター（＋名前）をタップすると、その人の支出一覧へ */
 function PersonLink({ id, size = 26, withName }: { id: string; size?: number; withName?: boolean }) {
-  const { person } = useHouse();
+  const { person, nameOf } = useHouse();
   return (
     <button
       type="button"
       onClick={() => navigate(`/expenses?who=${id}`)}
       className="flex min-w-0 items-center gap-3 text-left"
-      aria-label={t("{0}の支出", { 0: person(id).display_name })}
+      aria-label={t("{0}の支出", { 0: nameOf(id) })}
     >
       <PersonAvatar p={person(id)} size={size} />
-      {withName && <span className="min-w-0 break-words text-[14px] text-ink">{person(id).display_name}</span>}
+      {withName && <span className="min-w-0 break-words text-[14px] text-ink">{nameOf(id)}</span>}
     </button>
   );
 }
@@ -496,7 +496,7 @@ function ClosingNote({ seq, id }: { seq: number; id: string }) {
 }
 
 function ClosedExpense({ e }: { e: Expense }) {
-  const { person, data } = useHouse();
+  const { nameOf, data } = useHouse();
   const closing = data.closings.find((c) => c.id === e.closing_id);
   return (
     <>
@@ -512,7 +512,7 @@ function ClosedExpense({ e }: { e: Expense }) {
             <p className="text-[12px] text-muted">
               {formatDateLong(e.spent_on)}
               {dot()}
-              {t("{name}が立て替え", { name: person(e.paid_by).display_name })}
+              {t("{name}が立て替え", { name: nameOf(e.paid_by) })}
             </p>
           </div>
           <Money dual value={e.amount} currency={e.currency} className="text-right text-[18px] font-extrabold" />
