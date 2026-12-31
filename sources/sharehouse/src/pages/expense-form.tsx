@@ -9,7 +9,7 @@ import { Field, Input } from "@/components/ui/form";
 import { Alert } from "@/components/ui/misc";
 import { useToast } from "@/components/ui/toast";
 import { CATEGORIES, CATEGORY_KEYS } from "@/lib/constants";
-import { formatDate, todayJST } from "@/lib/dates";
+import { formatDate, formatMonthShort, todayJST } from "@/lib/dates";
 import { toMessage } from "@/lib/errors";
 import { formatMoney, moneyInputValue, parseMoney } from "@/lib/money";
 import { dueDate } from "@/lib/recurring";
@@ -71,6 +71,21 @@ export function ExpenseFormPage({ expenseId, query }: { expenseId?: string; quer
 function ExpenseForm({ existing, recurringId, recurringMonth }: { existing?: Expense; recurringId?: string; recurringMonth?: string }) {
   const { data, me, person, call, offline } = useHouse();
   const toast = useToast();
+  const skipMonth = async () => {
+    if (!rec || !recMonth) return;
+    const args = { p_id: rec.id, p_month: recMonth };
+    try {
+      await call("skip_recurring", args);
+      toast.success(t("{title}（{month}分）はなしにしました", { title: rec.title, month: formatMonthShort(recMonth) }), {
+        run: () => {
+          call("unskip_recurring", args).catch((err) => toast.error(toMessage(err)));
+        },
+      });
+      navigate("/", { replace: true });
+    } catch (err) {
+      toast.error(toMessage(err));
+    }
+  };
   const memberIds = data.members.map((m) => m.user_id);
   const rec = recurringId ? data.recurrings.find((r) => r.id === recurringId) : undefined;
   const recMonth = rec && recurringMonth && /^\d{4}-\d{2}-01$/.test(recurringMonth) ? recurringMonth : undefined;
@@ -178,6 +193,14 @@ function ExpenseForm({ existing, recurringId, recurringMonth }: { existing?: Exp
           </span>
           <ArrowRight className="ml-auto size-4" />
         </button>
+      )}
+      {/* 固定費の金額待ちから開いたときだけ：この月は払わない（元に戻せる） */}
+      {rec && recMonth && !existing && (
+        <div className="-mt-1 flex justify-end">
+          <Button type="button" size="sm" variant="ghost" className="text-ink-soft" disabled={offline || busy} onClick={skipMonth}>
+            {t("この月はなし")}
+          </Button>
+        </div>
       )}
       <Card className="space-y-4 p-5">
         <Field label={amountLabel()} htmlFor="amount">
