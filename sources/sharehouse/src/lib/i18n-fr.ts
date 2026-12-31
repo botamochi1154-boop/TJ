@@ -26,7 +26,6 @@ export const fr: Record<string, string> = {
   "削除する": "Supprimer",
   "やめる": "Annuler",
   "追加": "Ajouter",
-  "金額を入力": "Saisir le montant",
   "入力": "Saisir",
   "この月はなし": "Pas ce mois-ci",
   "すべて": "Tout voir",
@@ -207,7 +206,6 @@ export const fr: Record<string, string> = {
   // ── ホーム ──
   "招待": "Invitation",
   "固定費を直す": "Corriger les charges fixes",
-  "{month}から未精算": "Non réglé depuis {month}",
   "最近の記録": "Dernières dépenses",
 
   // ── グループ作成・参加 ──
@@ -410,6 +408,8 @@ export const fr: Record<string, string> = {
   "{name}に返済": "Remboursement à {name}",
   "完了": "Terminé",
   "払ったと連絡あり": "Annoncé payé",
+  "受け取る": "À recevoir",
+  "払う": "À payer",
   "確認待ち": "À confirmer",
   "払った額": "Payé",
   "負担額": "Part",
@@ -426,6 +426,5 @@ export const fr: Record<string, string> = {
   "自分の記録を見る": "Voir mes dépenses",
   "未完了 {n}件": "{n} en attente",
   "{month}分": "{month}",
-  "なし": "Passer",
   "第{n}回で精算済み": "Soldé (comptes n°{n})",
 };

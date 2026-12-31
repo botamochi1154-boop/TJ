@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from "react";
-import { ArrowLeftRight, ChevronRight, Clock, KeyRound, PiggyBank, Plus, Repeat, UserPlus } from "lucide-react";
+import { ArrowLeftRight, ChevronRight, KeyRound, PiggyBank, Plus, Repeat, UserPlus } from "lucide-react";
 import { Money, PersonAvatar, ProgressBar, SectionTitle } from "@/components/bits";
 import { ExpenseRow } from "@/components/rows";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Alert, Badge } from "@/components/ui/misc";
+import { Alert } from "@/components/ui/misc";
 import { useToast } from "@/components/ui/toast";
 import { CATEGORIES, CATEGORY_KEYS, scopeLabel } from "@/lib/constants";
 import { openBalances } from "@/lib/balance";
@@ -225,15 +225,14 @@ function TransferTodo({ tr, role, emphasize }: { tr: Transfer; role: "pay" | "re
     <ListRow
       onClick={() => navigate(`/closing/${tr.closing_id}`)}
       leading={<PersonAvatar p={person(otherId)} size={32} />}
-      title={role === "pay" ? t("{name}に払う", { name: nameOf(otherId) }) : t("{name}から受け取る", { name: nameOf(otherId) })}
+      title={nameOf(otherId)}
+      // 題は名前だけ、下の行に「受け取る ¥28,992」（右のボタンに押されて題が折れないように）
       subtitle={
-        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="flex flex-wrap items-baseline gap-x-1.5">
+          <span className={cn(role === "receive" && tr.sent_at && "font-semibold text-[#2563AB]")}>
+            {role === "pay" ? t("払う") : tr.sent_at ? t("払ったと連絡あり") : t("受け取る")}
+          </span>
           <Money dual value={tr.amount} currency={tr.currency} className="text-[13px] font-semibold text-ink" />
-          {role === "receive" && tr.sent_at && (
-            <Badge tone="info">
-              <Clock className="size-3" /> {t("払ったと連絡あり")}
-            </Badge>
-          )}
         </span>
       }
       trailing={
