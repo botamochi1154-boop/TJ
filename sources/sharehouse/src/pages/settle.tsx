@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CalendarRange, ChevronRight, CircleCheck, History, Lock, Send, Trash2, Undo2, Wallet } from "lucide-react";
+import { CalendarRange, CircleCheck, History, Lock, Send, Trash2, Undo2, Wallet } from "lucide-react";
 import { Money, PageHeader, Points, SectionTitle } from "@/components/bits";
 import { BalanceTable, ExpenseRow, PairLine, TransferRow } from "@/components/rows";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Alert, Badge } from "@/components/ui/misc";
 import { useToast } from "@/components/ui/toast";
 import { openBalances, planTransfers } from "@/lib/balance";
-import { formatDate, formatDateTime } from "@/lib/dates";
+import { formatDate, formatDateShort, formatDay } from "@/lib/dates";
 import { toMessage } from "@/lib/errors";
 import { formatMoney } from "@/lib/money";
 import { navigate } from "@/lib/router";
@@ -17,7 +17,7 @@ import { CATEGORIES } from "@/lib/constants";
 import { useHouse } from "@/lib/store";
 import type { Expense } from "@/lib/types";
 
-import { dot, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { nw, tn, tt } from "@/lib/phrase";
 export function SettlePage() {
   const { data, call, offline } = useHouse();
@@ -75,11 +75,6 @@ export function SettlePage() {
           </p>
         ) : (
           <>
-            <p className="pt-1 text-[12.5px] text-muted">
-              {tt("精算前の記録 {n}件", { n: open.length })}
-              {dot()}
-              {t("合計 {amount}", { amount: formatMoney(total) })}
-            </p>
             {plan.length === 0 ? (
               <p className="py-3 text-[14px] font-bold text-ink">{tt("貸し借りはありません")}</p>
             ) : (
@@ -101,15 +96,6 @@ export function SettlePage() {
             >
               <Lock /> {plan.length ? t("精算する") : t("精算済みにする")}
             </Button>
-            {plan.length > 0 && (
-              <button
-                onClick={() => navigate("/new?mode=transfer")}
-                className="mx-auto mt-1 flex min-h-11 items-center gap-1 rounded-lg px-3 text-[12.5px] font-semibold text-brand-700"
-              >
-                {t("精算せずに返済だけ記録")}
-                <ChevronRight className="size-4" />
-              </button>
-            )}
           </>
         )}
       </Card>
@@ -144,15 +130,13 @@ export function SettlePage() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-[14px] font-semibold text-ink">{t("第{n}回", { n: c.seq })}</p>
-                  <p className="text-[12px] leading-[1.5] text-muted">
-                    {tn("{from}〜{to}", { from: nw(formatDate(c.period_from)), to: nw(formatDate(c.period_to)) })}
-                    {dot()}
-                    {nw(t("{n}件", { n: c.expense_count }))}
+                  <p className="text-[12px] text-muted">
+                    {nw(`${formatDateShort(c.period_from)}〜${formatDateShort(c.period_to)}`)}
                   </p>
                 </div>
                 <div className="shrink-0 text-right">
                   <Money value={c.total} currency={c.currency} className="block text-[14px] font-bold text-ink" />
-                  {left ? <Badge tone="warn">{t("未完了 {n}件", { n: left })}</Badge> : <Badge tone="brand">{t("完了")}</Badge>}
+                  {left ? <Badge tone="warn">{t("未完了 {n}件", { n: left })}</Badge> : null}
                 </div>
               </button>
             );
@@ -223,11 +207,9 @@ function DeletionLogList() {
                 <Undo2 className="size-4" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-[13.5px] font-semibold leading-[1.5] text-ink">{t("第{n}回の精算を取り消し", { n: r.seq })}</p>
+                <p className="text-[13.5px] font-semibold leading-[1.5] text-ink">{t("第{0}回の精算", { 0: r.seq })}</p>
                 <p className="mt-0.5 text-[12px] leading-[1.6] text-muted">
-                  {tn("{name}が{time}に取り消し", { name: who(r.reopened_by), time: nw(formatDateTime(r.reopened_at)) })}
-                  {dot()}
-                  {t("{n}件は精算前に戻りました", { n: r.expense_count })}
+                  {who(r.reopened_by)} {nw(formatDay(r.reopened_at))}
                 </p>
               </div>
               <Money value={r.total} currency={r.currency} className="shrink-0 text-[14px] font-bold text-muted" />
@@ -240,17 +222,11 @@ function DeletionLogList() {
               <div className="min-w-0 flex-1">
                 <p className="text-[13.5px] font-semibold leading-[1.5] text-ink">
                   {d.kind === "transfer"
-                    ? tt("返済：{from} → {to}", { from: nameOf(d.paid_by), to: nameOf(d.to_user) })
+                    ? `${nameOf(d.paid_by)} → ${nameOf(d.to_user)}`
                     : d.memo || CATEGORIES[d.category].label}
                 </p>
                 <p className="mt-0.5 text-[12px] leading-[1.6] text-muted">
-                  {tn("{name}が{time}に削除", { name: who(d.deleted_by), time: nw(formatDateTime(d.deleted_at)) })}
-                  {d.kind === "expense" && d.paid_by ? (
-                    <>
-                      {dot()}
-                      {tn("{date}・{name}が払った", { date: nw(formatDate(d.spent_on)), name: nameOf(d.paid_by) })}
-                    </>
-                  ) : null}
+                  {who(d.deleted_by)} {nw(formatDay(d.deleted_at))}
                 </p>
               </div>
               <Money value={d.amount} currency={d.currency} className="shrink-0 text-[14px] font-bold text-muted" />
@@ -268,7 +244,7 @@ function DeletionLogList() {
 }
 
 export function ClosingPage({ id }: { id: string }) {
-  const { data, nameOf, call, offline } = useHouse();
+  const { data, call, offline } = useHouse();
   const toast = useToast();
   const closing = data.closings.find((c) => c.id === id);
   const [items, setItems] = useState<Expense[] | null>(null);
@@ -309,15 +285,8 @@ export function ClosingPage({ id }: { id: string }) {
     <div>
       <PageHeader title={t("第{0}回の精算", { 0: closing.seq })} back="/settle" />
       <Card className="p-5">
-        <p className="text-[13px] font-semibold text-ink-soft">
-          {tn("{from}〜{to}", { from: nw(formatDate(closing.period_from)), to: nw(formatDate(closing.period_to)) })}
-          {dot()}
-          {nw(t("{n}件", { n: closing.expense_count }))}
-        </p>
+        <p className="text-[13px] text-muted">{nw(`${formatDateShort(closing.period_from)}〜${formatDateShort(closing.period_to)}`)}</p>
         <Money value={closing.total} currency={closing.currency} className="mt-0.5 block text-[22px] font-bold leading-tight text-ink" />
-        <p className="mt-1 text-[12px] text-muted">
-          {tn("{time}に{name}が精算しました", { time: nw(formatDateTime(closing.closed_at)), name: nameOf(closing.closed_by) })}
-        </p>
       </Card>
       {/* 次にすること（支払い）を先に。残高はその下に */}
       <SectionTitle>{t("精算方法")}</SectionTitle>
@@ -376,7 +345,7 @@ export function ClosingPage({ id }: { id: string }) {
         {items === null ? (
           <p className="px-4 py-6 text-center text-[13px] text-muted">{t("読み込み中…")}</p>
         ) : (
-          items.map((e) => <ExpenseRow key={e.id} e={e} showDate inClosing />)
+          items.map((e) => <ExpenseRow key={e.id} e={e} />)
         )}
       </Card>
     </div>

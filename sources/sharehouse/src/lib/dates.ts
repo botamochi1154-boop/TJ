@@ -49,6 +49,18 @@ const FR_MONTH = ["janvier", "février", "mars", "avril", "mai", "juin", "juille
  */
 const glue = (s: string) => s.replace(/ /g, "\u00a0");
 
+/** "2026-12-31" → "12/31"（曜日なし。一覧の期間など、短くしたいところ） */
+export function formatDateShort(s: string): string {
+  const d = dateOnly(s);
+  return getLang() === "fr" ? `${d.getUTCDate()}/${d.getUTCMonth() + 1}` : `${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
+}
+
+/** 日時 → "12/31"（時刻なし） */
+export function formatDay(iso: string): string {
+  const p = parts(new Date(iso));
+  return getLang() === "fr" ? `${p.d}/${p.m}` : `${p.m}/${p.d}`;
+}
+
 export function formatDate(s: string): string {
   const d = dateOnly(s);
   if (getLang() === "fr") return glue(`${FR_WEEK[d.getUTCDay()]} ${d.getUTCDate()}/${d.getUTCMonth() + 1}`);

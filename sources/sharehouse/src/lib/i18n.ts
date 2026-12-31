@@ -90,12 +90,17 @@ export function t(key: string, vars?: Record<string, string | number | null | un
   let s = lang === "fr" ? (fr[key] ?? key) : wrapJa(key);
   // 訳に「単数|複数」があれば n で選ぶ（フランス語は 0 と 1 が単数）
   if (s.includes("|") && typeof vars?.n === "number") s = s.split("|")[vars.n > 1 ? 1 : 0];
-  if (vars) s = s.replace(/\{(\w+)\}/g, (_: string, k: string) => String(vars[k] ?? ""));
+  if (vars)
+    s = s.replace(/\{(\w+)\}/g, (_: string, k: string, at: number) => {
+      const v = String(vars[k] ?? "");
+      // 日本語：かな・漢字・閉じ括弧・〜・「・」の直後に差し込むときは、その前で改行してよい印を入れる（「第{n}回」「（{date}）」などは入れない）
+      return lang === "ja" && at > 0 && /[\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Han}ー〜・）」』]/u.test(s[at - 1]) && s[at - 1] !== "第" ? ZWSP + v : v;
+    });
   return s;
 }
 
 /** 文中の区切り。日本語は「・」、フランス語は「 · 」 */
-export const dot = () => (lang === "fr" ? " · " : "・");
+export const dot = () => (lang === "fr" ? " · " : "・" + ZWSP);
 
 /** 表示中のグループの通貨（読み込み時に store が設定する） */
 export const getCurrency = () => currency;

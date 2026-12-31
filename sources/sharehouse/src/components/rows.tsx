@@ -1,25 +1,24 @@
-import { Fragment, useState, type ReactNode } from "react";
+import { useState } from "react";
 import { ArrowRight, Check, ChevronDown, ChevronRight, Clock, Repeat } from "lucide-react";
 import { CategoryBadge, Money, PersonAvatar } from "@/components/bits";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/misc";
 import { useToast } from "@/components/ui/toast";
-import { SPLIT_METHODS } from "@/lib/constants";
-import { formatDate } from "@/lib/dates";
+import { CATEGORIES } from "@/lib/constants";
+import { formatMonthShort } from "@/lib/dates";
 import { toMessage } from "@/lib/errors";
 import { navigate } from "@/lib/router";
 import { formatMoney } from "@/lib/money";
 import { useHouse } from "@/lib/store";
 import type { Currency, Expense, Transfer } from "@/lib/types";
-import { cn, expenseTitle } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
-import { dot, t } from "@/lib/i18n";
-export function ExpenseRow({ e, showDate, inClosing }: { e: Expense; showDate?: boolean; inClosing?: boolean }) {
+import { t, wrapPhrases } from "@/lib/i18n";
+export function ExpenseRow({ e }: { e: Expense }) {
   const { me, nameOf } = useHouse();
-  const date = showDate ? <span className="whitespace-nowrap">{formatDate(e.spent_on)}</span> : null;
+  const done = !!e.closing_id;
   if (e.kind === "transfer") {
     const to = e.expense_shares[0]?.user_id ?? "";
-    // 自分の目線で書く（「みくから返済」「さくらに返済」）
     const title =
       to === me ? t("{name}から返済", { name: nameOf(e.paid_by) }) : e.paid_by === me ? t("{name}に返済", { name: nameOf(to) }) : `${nameOf(e.paid_by)} → ${nameOf(to)}`;
     return (
@@ -29,68 +28,42 @@ export function ExpenseRow({ e, showDate, inClosing }: { e: Expense; showDate?: 
         </span>
         <div className="min-w-0 flex-1">
           <p className="break-words text-[14px] font-semibold leading-snug text-ink">{title}</p>
-          <p className="mt-0.5 break-words text-[12px] leading-[1.5] text-muted">
-            {date}
-            {date && dot()}
-            {t("返済")}
-            {e.memo && `${dot()}${e.memo}`}
-          </p>
+          {e.memo && <p className="mt-0.5 break-words text-[12px] text-muted">{wrapPhrases(e.memo)}</p>}
         </div>
-        <div className="shrink-0 text-right">
-          <Money value={e.amount} currency={e.currency} className="block text-[15px] font-bold text-ink" />
-          {e.closing_id && !inClosing && <Badge className="mt-0.5">{t("精算済み")}</Badge>}
-        </div>
+        <Money value={e.amount} currency={e.currency} className="shrink-0 text-[14px] font-semibold text-ink-soft" />
       </button>
     );
   }
-  const targets = e.expense_shares.filter((s) => s.share > 0).map((s) => s.user_id);
-  const n = targets.length;
   const mine = e.expense_shares.find((s) => s.user_id === me)?.share ?? 0;
-  // 2行目：誰がいくら払い、誰で割ったか（総額はここに。右の列は「自分にとっていくらか」）
-  const paid = t("{name}が{amount}払った", { name: nameOf(e.paid_by), amount: formatMoney(e.amount, { currency: e.currency }) });
-  const how =
-    n === 1 && targets[0] === e.paid_by
-      ? t("個人の支出")
-      : n === 1
-        ? t("{name}の分", { name: nameOf(targets[0]) })
-        : t("{0}人で{1}", { 0: n, 1: SPLIT_METHODS[e.split_method].label });
-  const parts: ReactNode[] = date ? [date, paid, how] : [paid, how];
-  // 右の列：自分の貸し・借り（Splitwise と同じ考え方）。関係ない記録は「対象外」
-  const lent = e.paid_by === me ? e.amount - mine : 0;
-  const impact =
-    e.paid_by === me && lent > 0
-      ? { label: t("貸し"), value: lent, cls: e.closing_id ? "text-ink-soft" : "text-plus" }
-      : e.paid_by !== me && mine > 0
-        ? { label: t("借り"), value: mine, cls: e.closing_id ? "text-ink-soft" : "text-minus" }
-        : null;
+  // 右：自分の貸し（＋）・借り（−）だけ。関係ない記録は何も出さない
+  const impact = e.paid_by === me ? e.amount - mine : -mine;
   return (
     <button onClick={() => navigate(`/edit/${e.id}`)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-canvas/60">
       <CategoryBadge category={e.category} />
       <div className="min-w-0 flex-1">
         <p className="flex items-start gap-1 text-[14px] font-semibold leading-snug text-ink">
           {e.recurring_id && <Repeat className="mt-[3px] size-3.5 shrink-0 text-brand-600" aria-label={t("固定費")} />}
-          <span className="min-w-0 break-words">{expenseTitle(e)}</span>
+          <span className="min-w-0 break-words">
+            {e.memo ? wrapPhrases(e.memo) : CATEGORIES[e.category].label}
+            {e.recurring_month && (
+              <span className="ml-1 whitespace-nowrap text-[12px] font-normal text-muted">{t("{month}分", { month: formatMonthShort(e.recurring_month) })}</span>
+            )}
+          </span>
         </p>
-        <p className="mt-0.5 break-words text-[12px] leading-[1.5] text-muted">
-          {parts.map((x, i) => (
-            <Fragment key={i}>
-              {i > 0 && dot()}
-              {x}
-            </Fragment>
-          ))}
+        {/* 誰がいくら払ったか。金額は途中で改行させない */}
+        <p className="mt-0.5 text-[12px] text-muted">
+          {nameOf(e.paid_by)} <Money value={e.amount} currency={e.currency} />
         </p>
       </div>
-      <div className="shrink-0 text-right">
-        {impact ? (
-          <>
-            <span className={cn("block text-[11.5px] font-semibold leading-tight", impact.cls)}>{impact.label}</span>
-            <Money value={impact.value} currency={e.currency} className={cn("block text-[15px] font-bold", impact.cls)} />
-          </>
-        ) : (
-          <span className="block text-[12px] text-muted">{e.paid_by === me ? t("自分だけ") : t("対象外")}</span>
-        )}
-        {e.closing_id && !inClosing && <Badge className="mt-1">{t("精算済み")}</Badge>}
-      </div>
+      {impact !== 0 && (
+        <Money
+          value={impact}
+          sign
+          tone={done ? undefined : "auto"}
+          currency={e.currency}
+          className={cn("shrink-0 text-[15px] font-bold", done && "text-muted")}
+        />
+      )}
     </button>
   );
 }
@@ -169,8 +142,8 @@ export function TransferRow({ t: tr, linkToClosing = true }: { t: Transfer; link
       <Badge tone="info">
         <Clock className="size-3" /> {toMe ? t("払ったと連絡あり") : t("確認待ち")}
       </Badge>
-    ) : (
-      <Badge tone="warn">{toMe ? t("受け取り待ち") : t("未払い")}</Badge>
+    ) : toMe || fromMe ? null : (
+      <Badge tone="warn">{t("未払い")}</Badge>
     );
   const head = (
     <>
@@ -272,9 +245,6 @@ function BalanceRow({
         <span className="min-w-0 flex-1 break-words text-[14px] font-semibold leading-snug text-ink">{nameOf(r.userId)}</span>
         <span className="shrink-0 text-right">
           <Money value={r.net} sign tone="auto" currency={currency} className="block text-[15px] font-bold" />
-          <span className="block text-[12px] leading-tight text-muted">
-            {r.net > 0 ? t("受け取る") : r.net < 0 ? t("払う") : t("貸し借りなし")}
-          </span>
         </span>
         <ChevronDown className={cn("size-4 shrink-0 text-muted transition", open && "rotate-180")} />
       </button>

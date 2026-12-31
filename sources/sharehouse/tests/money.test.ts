@@ -41,7 +41,7 @@ test("翻訳：差し込みと単数・複数", () => {
   setLang("fr");
   assert.equal(t("支払い {n}件", { n: 1 }), "1 paiement");
   assert.equal(t("支払い {n}件", { n: 3 }), "3 paiements");
-  assert.equal(t("{name}が払った", { name: "Léa" }), "Payé par Léa");
+  assert.equal(t("{name}から受け取る", { name: "Léa" }), "Recevoir de Léa");
   assert.equal(t("訳のない文"), "訳のない文");
   setLang("ja");
   assert.equal(plain(t("支払い {n}件", { n: 3 })), "支払い 3件");

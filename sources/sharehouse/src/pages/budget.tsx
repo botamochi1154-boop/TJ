@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CopyCheck, Pencil, UserMinus } from "lucide-react";
-import { CategoryBadge, Money, PageHeader, Points, ProgressBar, YenInput } from "@/components/bits";
+import { ChevronLeft, ChevronRight, Pencil } from "lucide-react";
+import { CategoryBadge, Money, PageHeader, ProgressBar, YenInput } from "@/components/bits";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
@@ -137,21 +137,6 @@ export function BudgetPage() {
         })}
       </div>
       {/* 数え方は常に出さず、畳んでおく */}
-      <details className="group mt-5 rounded-xl px-1">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-[13px] font-semibold text-ink-soft [&::-webkit-details-marker]:hidden">
-          {t("数え方")}
-          <ChevronDown className="size-4 text-muted transition group-open:rotate-180" />
-        </summary>
-        <Points
-          tone="muted"
-          className="pb-2"
-          items={[
-            { icon: <CalendarDays />, text: t("立て替えた日の月に数えます（精算済みも含む）") },
-            { icon: <UserMinus />, text: t("1人だけの支出と返済は数えません") },
-            { icon: <CopyCheck />, text: t("設定がない月は、前の月を引き継ぎます") },
-          ]}
-        />
-      </details>
       <Dialog
         open={editing !== null}
         onClose={() => setEditing(null)}

@@ -5,7 +5,7 @@ import { ExpenseRow } from "@/components/rows";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/misc";
 import { CATEGORIES, CATEGORY_KEYS } from "@/lib/constants";
-import { formatDateLong, formatMonth, todayJST } from "@/lib/dates";
+import { formatDate, formatMonth, todayJST } from "@/lib/dates";
 import { formatTotals, sumByCurrency } from "@/lib/money";
 import { navigate } from "@/lib/router";
 import { Select } from "@/components/ui/form";
@@ -13,7 +13,7 @@ import { useHouse } from "@/lib/store";
 import type { Category, Expense } from "@/lib/types";
 import { groupBy } from "@/lib/utils";
 
-import { dot, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 type Filter = "open" | "month" | "all";
 
 /** 支出一覧。?who=人 / ?cat=カテゴリ / ?month=YYYY-MM / ?f=all で絞り込める（ホームや予算からタップで来る） */
@@ -89,9 +89,7 @@ export function ExpensesPage({ query }: { query: URLSearchParams }) {
         </Select>
       </div>
       <p className="mt-3 px-1 text-right text-[12px] text-muted">
-        {t("{n}件", { n: list.length })}
-        {dot()}
-        {t("合計")} <b className="font-bold text-ink num">{total}</b>
+        {t("合計")} <b className="whitespace-nowrap font-bold text-ink num">{total}</b>
       </p>
       {list.length === 0 ? (
         <Card className="mt-2">
@@ -102,7 +100,7 @@ export function ExpensesPage({ query }: { query: URLSearchParams }) {
           .sort((a, b) => (a < b ? 1 : -1))
           .map((day) => (
             <div key={day} className="mt-3">
-              <p className="mb-1.5 px-1 text-[12px] font-semibold text-muted">{formatDateLong(day)}</p>
+              <p className="mb-1.5 px-1 text-[12px] font-semibold text-muted">{formatDate(day)}</p>
               <Card className="divide-y divide-line overflow-hidden">
                 {days[day].map((e) => (
                   <ExpenseRow key={e.id} e={e} />

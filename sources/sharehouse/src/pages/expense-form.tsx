@@ -6,10 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/form";
-import { Alert, Badge } from "@/components/ui/misc";
+import { Alert } from "@/components/ui/misc";
 import { useToast } from "@/components/ui/toast";
-import { CATEGORIES, CATEGORY_KEYS, SPLIT_METHODS } from "@/lib/constants";
-import { formatDateLong, todayJST } from "@/lib/dates";
+import { CATEGORIES, CATEGORY_KEYS } from "@/lib/constants";
+import { formatDate, todayJST } from "@/lib/dates";
 import { toMessage } from "@/lib/errors";
 import { formatMoney, moneyInputValue, parseMoney } from "@/lib/money";
 import { dueDate } from "@/lib/recurring";
@@ -19,8 +19,8 @@ import type { Category, Expense } from "@/lib/types";
 import { cn, expenseTitle } from "@/lib/utils";
 
 import { afterRepayment, openBalances, suggestRepayment } from "@/lib/balance";
-import { dot, t } from "@/lib/i18n";
-import { tt } from "@/lib/phrase";
+import { t } from "@/lib/i18n";
+import { nw, tt } from "@/lib/phrase";
 type Mode = "expense" | "transfer";
 
 export function ExpenseFormPage({ expenseId, query }: { expenseId?: string; query?: URLSearchParams }) {
@@ -441,8 +441,8 @@ function TransferView({ e }: { e: Expense }) {
         </p>
         <Money dual value={e.amount} currency={e.currency} className="mt-1 block text-center text-[24px] font-bold text-ink" />
         <p className="mt-1 text-center text-[12px] text-muted">
-          {formatDateLong(e.spent_on)}
-          {e.memo && `${dot()}${e.memo}`}
+          {nw(formatDate(e.spent_on))}
+          {e.memo && ` ${e.memo}`}
         </p>
       </Card>
       <Dialog
@@ -488,8 +488,7 @@ function ClosingNote({ seq, id }: { seq: number; id: string }) {
       className="mb-4 flex w-full items-center gap-2 rounded-xl border border-[#D6E3F3] bg-[#EEF4FB] px-4 py-3 text-left text-[13px] text-[#244E7E]"
     >
       <Lock className="size-4 shrink-0" />
-      <span className="flex-1">{tt("第{n}回で精算済み・変更できません", { n: seq })}</span>
-      <span className="shrink-0 font-semibold">{t("第{n}回を見る", { n: seq })}</span>
+      <span className="flex-1 font-semibold">{t("第{n}回で精算済み", { n: seq })}</span>
       <ArrowRight className="size-4 shrink-0" />
     </button>
   );
@@ -510,18 +509,11 @@ function ClosedExpense({ e }: { e: Expense }) {
           <div className="min-w-0 flex-1">
             <p className="break-words text-[15px] font-bold leading-snug text-ink">{expenseTitle(e)}</p>
             <p className="text-[12px] text-muted">
-              {formatDateLong(e.spent_on)}
-              {dot()}
-              {t("{name}が払った", { name: nameOf(e.paid_by) })}
+              {nw(formatDate(e.spent_on))} {nameOf(e.paid_by)}
             </p>
           </div>
           <Money dual value={e.amount} currency={e.currency} className="text-right text-[16px] font-bold" />
         </div>
-        {e.recurring_id && (
-          <Badge className="mt-3" tone="brand">
-            <Repeat className="size-3" /> {t("固定費")}
-          </Badge>
-        )}
         <div className="mt-4 divide-y divide-line border-t border-line">
           {e.expense_shares.map((s) => (
             <div key={s.user_id} className="flex items-center gap-3 py-2.5">
@@ -532,9 +524,6 @@ function ClosedExpense({ e }: { e: Expense }) {
             </div>
           ))}
         </div>
-        <p className="mt-3 flex items-center gap-1 text-[12px] text-muted">
-          <Lock className="size-3.5" /> {t("割り方：{method}", { method: SPLIT_METHODS[e.split_method].label })}
-        </p>
       </Card>
     </>
   );

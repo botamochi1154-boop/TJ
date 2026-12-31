@@ -12,7 +12,7 @@ import { formatDate, formatMonth, formatMonthShort, todayJST } from "@/lib/dates
 import { toMessage } from "@/lib/errors";
 import { formatMoney, moneyInputValue, parseMoney } from "@/lib/money";
 import { monthKey, shiftMonth } from "@/lib/budget";
-import { firstDueIfPast, guessCategory, nextDue } from "@/lib/recurring";
+import { firstDueIfPast, guessCategory } from "@/lib/recurring";
 import { navigate } from "@/lib/router";
 import { useHouse } from "@/lib/store";
 import type { Category, Recurring } from "@/lib/types";
@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 import { CategoryPicker } from "@/pages/expense-form";
 
 import { dot, t, wrapPhrases } from "@/lib/i18n";
-import { nw, tn, tt } from "@/lib/phrase";
+import { tt } from "@/lib/phrase";
 const dayLabel = (d: number) => (d >= 31 ? t("毎月 月末") : t("毎月 {0}日", { 0: d }));
 
 export function RecurringListPage() {
@@ -78,7 +78,7 @@ export function RecurringListPage() {
                   <p className="mt-0.5 break-words text-[12px] leading-[1.5] text-muted">
                     {dayLabel(r.day_of_month)}
                     {dot()}
-                    {t("{name}が払う", { name: nameOf(r.paid_by) })}
+                    {nameOf(r.paid_by)}
                   </p>
                 </div>
                 <div className="shrink-0 text-right">
@@ -87,11 +87,7 @@ export function RecurringListPage() {
                   ) : (
                     <span className="block text-[13px] font-bold text-ink-soft">{t("毎月入力")}</span>
                   )}
-                  {isStale(r) ? (
-                    <Badge tone="warn">{t("金額を再入力")}</Badge>
-                  ) : (
-                    r.active && <span className="text-[12px] text-muted">{tn("次回 {date}", { date: nw(formatDate(nextDue(r))) })}</span>
-                  )}
+                  {isStale(r) && <Badge tone="warn">{t("金額を再入力")}</Badge>}
                 </div>
                 <ChevronRight className="size-4 shrink-0 text-line" />
               </button>
@@ -388,16 +384,15 @@ export function PendingInputCard({ items, emphasize }: { items: { recurring: Rec
               <CategoryBadge category={r.category} size={36} />
               <div className="min-w-0">
                 <p className="break-words text-[14px] font-bold leading-snug text-ink">{wrapPhrases(r.title)}</p>
-                <p className="mt-0.5 text-[12px] leading-snug text-ink-soft">
-                  {months.length > 1
-                    ? t("{months}分が未入力", { months: months.map((m) => formatMonthShort(m.month)).join(dot()) })
-                    : t("{month}分が未入力", { month: formatMonthShort(month) })}
+                <p className="mt-0.5 text-[12px] leading-snug text-muted">
+                  {t("{month}分", { month: formatMonthShort(month) })}
+                  {months.length > 1 && ` +${months.length - 1}`}
                 </p>
               </div>
             </button>
             <div className="mt-2.5 flex flex-row-reverse flex-wrap items-center gap-x-1 gap-y-2">
               <Button size="sm" variant={strong ? "primary" : "secondary"} onClick={() => navigate(`/new?rec=${r.id}&m=${month}`)}>
-                {months.length > 1 ? t("{month}分を入力", { month: formatMonthShort(month) }) : t("金額を入力")}
+                {t("金額を入力")}
               </Button>
               {/* どの月をなしにするかを書く。元に戻せる */}
               <Button
@@ -421,7 +416,7 @@ export function PendingInputCard({ items, emphasize }: { items: { recurring: Rec
                   }
                 }}
               >
-                {t("{month}分はなし", { month: formatMonthShort(month) })}
+                {t("なし")}
               </Button>
             </div>
           </div>

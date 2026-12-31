@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { Check, Copy, DoorOpen, House, KeyRound, LogOut, MessageCircle, Plus, RefreshCw, Share2, ShieldCheck, UserMinus } from "lucide-react";
-import { ModeSwitch, PageHeader, PersonAvatar, SectionTitle, Segmented } from "@/components/bits";
+import { PageHeader, PersonAvatar, SectionTitle, Segmented } from "@/components/bits";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
@@ -246,11 +246,7 @@ export function SettingsPage() {
           </Button>
         </form>
       </Card>
-      {/* 「見え方（この端末）」と「記録の通貨（全員）」は意味が違うので、カードを分ける */}
-      <SectionTitle>{t("表示（この端末）")}</SectionTitle>
-      <Card className="p-5">
-        <ModeSwitch className="w-full [&>button]:flex-1" />
-      </Card>
+      {/* 表示の言語・通貨はヘッダーの切替だけ（同じものを2か所に置かない） */}
       <SectionTitle>{t("記録の通貨（全員）")}</SectionTitle>
       <Card className="p-5">
         <Field
@@ -374,7 +370,7 @@ export function SettingsPage() {
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             autoComplete="new-password"
-            placeholder={t("新しいパスワード（8文字以上）")}
+            placeholder={t("8文字以上")}
             aria-label={t("新しいパスワード")}
           />
           <Button type="submit" variant="secondary" loading={busy === "password"} disabled={offline}>

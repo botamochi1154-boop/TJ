@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from "react";
-import { ArrowLeftRight, ChevronRight, HandCoins, KeyRound, PiggyBank, Plus, Repeat, Scale, Send, UserPlus } from "lucide-react";
+import { ArrowLeftRight, ChevronRight, Clock, KeyRound, PiggyBank, Plus, Repeat, Scale, UserPlus } from "lucide-react";
 import { Money, PersonAvatar, ProgressBar, SectionTitle } from "@/components/bits";
 import { ExpenseRow } from "@/components/rows";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Alert } from "@/components/ui/misc";
+import { Alert, Badge } from "@/components/ui/misc";
 import { useToast } from "@/components/ui/toast";
 import { CATEGORIES, CATEGORY_KEYS, scopeLabel } from "@/lib/constants";
 import { openBalances, planTransfers } from "@/lib/balance";
@@ -21,6 +21,7 @@ import { ResetNotice } from "@/components/reset-notice";
 import { PendingInputCard } from "@/pages/recurring";
 
 import { t } from "@/lib/i18n";
+import { nw, tn } from "@/lib/phrase";
 
 /*
  * ホームの考え方（分かりにくさの見直し）
@@ -139,7 +140,7 @@ export function HomePage() {
           <Card className="overflow-hidden">
             <div className="divide-y divide-line">
               {data.expenses.slice(0, 5).map((e) => (
-                <ExpenseRow key={e.id} e={e} showDate />
+                <ExpenseRow key={e.id} e={e} />
               ))}
             </div>
           </Card>
@@ -261,10 +262,10 @@ function TodoCard({
 
 /** 精算で決まった支払い：自分が払う／受け取るものを、文とボタンで */
 function TransferTodo({ tr, role, emphasize }: { tr: Transfer; role: "pay" | "receive"; emphasize?: boolean }) {
-  const { call, person, offline } = useHouse();
+  const { call, person, nameOf, offline } = useHouse();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const other = person(role === "pay" ? tr.to_user : tr.from_user);
+  const otherId = role === "pay" ? tr.to_user : tr.from_user;
   const act = async (action: string, msg: string) => {
     setBusy(true);
     try {
@@ -277,130 +278,60 @@ function TransferTodo({ tr, role, emphasize }: { tr: Transfer; role: "pay" | "re
     }
   };
   return (
-    <TodoCard
-      money
-      icon={role === "pay" ? <Send /> : <HandCoins />}
-      title={
-        <span className="flex items-center gap-2">
-          <PersonAvatar p={other} size={22} />
-          <span className="min-w-0 break-words">
-            {role === "pay" ? t("{name}に払う", { name: other.display_name }) : t("{name}から受け取る", { name: other.display_name })}
-          </span>
+    <div className="rounded-2xl border border-brand-100 bg-brand-50 px-4 py-3">
+      <button onClick={() => navigate(`/closing/${tr.closing_id}`)} className="flex w-full items-center gap-2.5 text-left">
+        <PersonAvatar p={person(otherId)} size={32} />
+        <span className="min-w-0 flex-1 break-words text-[14px] font-semibold leading-snug text-ink">
+          {role === "pay" ? t("{name}に払う", { name: nameOf(otherId) }) : t("{name}から受け取る", { name: nameOf(otherId) })}
         </span>
-      }
-      amount={<Money dual value={tr.amount} currency={tr.currency} className="mt-1 block text-[19px] font-bold text-ink" />}
-      body={role === "receive" && tr.sent_at ? t("{name}が「払った」にしました", { name: other.display_name }) : undefined}
-      action={
-        <>
-          <Button size="sm" variant="ghost" onClick={() => navigate(`/closing/${tr.closing_id}`)}>
-            {t("詳細")}
-          </Button>
-          {role === "pay" ? (
-            <Button
-              size="sm"
-              variant={emphasize ? "primary" : "secondary"}
-              onClick={() => act("sent", t("「払った」にしました"))}
-              loading={busy}
-              disabled={offline}
-            >
-              {t("払った")}
-            </Button>
-          ) : (
-            <Button
-              size="sm"
-              variant={emphasize ? "primary" : "secondary"}
-              onClick={() => act("received", t("受け取りを記録しました"))}
-              loading={busy}
-              disabled={offline}
-            >
-              {t("受け取った")}
-            </Button>
-          )}
-        </>
-      }
-    />
+        <Money dual value={tr.amount} currency={tr.currency} className="shrink-0 text-right text-[15px] font-bold text-ink" />
+      </button>
+      <div className="mt-2 flex items-center gap-2">
+        {role === "receive" && tr.sent_at && (
+          <Badge tone="info">
+            <Clock className="size-3" /> {t("払ったと連絡あり")}
+          </Badge>
+        )}
+        <Button
+          size="sm"
+          className="ml-auto"
+          variant={emphasize ? "primary" : "secondary"}
+          onClick={() => (role === "pay" ? act("sent", t("「払った」にしました")) : act("received", t("受け取りを記録しました")))}
+          loading={busy}
+          disabled={offline}
+        >
+          {role === "pay" ? t("払った") : t("受け取った")}
+        </Button>
+      </div>
+    </div>
   );
 }
 
 /** いまの貸し借り（精算前）：自分が誰にいくら払う／受け取る予定かを文で。全員の表は精算画面へ */
 function MyBalance({
   rows,
-  plan,
   openCount,
 }: {
   rows: { userId: string; net: number }[];
-  plan: { from: string; to: string; amount: number }[];
+  plan?: unknown;
   openCount: number;
 }) {
-  const { me, person, nameOf, data } = useHouse();
-  // 銀行アプリの残高と同じく「最終的にいくら受け取る（払う）か」を1つの数字で。
-  // 精算済みでまだ終わっていない支払いと、精算前の記録の分を足す
-  const pend = data.transfers.filter(
-    (tr) => !tr.received_at && tr.currency === data.house.currency && (tr.to_user === me || tr.from_user === me),
-  );
-  const pendNet = pend.reduce((s, tr) => s + (tr.to_user === me ? tr.amount : -tr.amount), 0);
-  const openNet = openCount ? (rows.find((r) => r.userId === me)?.net ?? 0) : 0;
-  const total = pendNet + openNet;
-  const mine = openNet ? plan.filter((tr) => tr.from === me || tr.to === me) : [];
+  const { me, data } = useHouse();
+  // 銀行アプリの残高と同じく、最終的に受け取る（払う）金額を1つだけ大きく。誰といくらかは下の「やること」と精算画面に
+  const pendNet = data.transfers
+    .filter((tr) => !tr.received_at && tr.currency === data.house.currency && (tr.to_user === me || tr.from_user === me))
+    .reduce((s, tr) => s + (tr.to_user === me ? tr.amount : -tr.amount), 0);
+  const total = pendNet + (openCount ? (rows.find((r) => r.userId === me)?.net ?? 0) : 0);
   return (
-    <Card className="mb-1 overflow-hidden">
-      <div className="px-5 pb-4 pt-5">
-        <p className="text-[13px] font-semibold text-ink-soft">
-          {total > 0 ? t("受け取る予定") : total < 0 ? t("払う予定") : t("貸し借りはありません")}
-        </p>
-        {total !== 0 && (
-          <Money value={Math.abs(total)} className={cn("mt-0.5 block text-[28px] font-bold leading-tight tracking-tight", total < 0 ? "text-minus" : "text-plus")} />
-        )}
-        {pend.length > 0 && openNet === 0 && (
-          <p className="mt-1 text-[12.5px] text-muted">
-            {pend.every((tr) => tr.to_user === me)
-              ? t("{n}人から受け取り待ち", { n: pend.length })
-              : pend.every((tr) => tr.from_user === me)
-                ? t("{n}人に払う", { n: pend.length })
-                : t("精算済み・未完了 {n}件", { n: pend.length })}
-          </p>
-        )}
-        {pend.length > 0 && openNet !== 0 && (
-          <dl className="mt-2 space-y-1 text-[12.5px]">
-            <div className="flex justify-between gap-3">
-              <dt className="text-muted">{t("精算済み・未完了")}</dt>
-              <dd>
-                <Money value={pendNet} sign className="font-semibold text-ink" />
-              </dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-muted">{t("精算前の記録")}</dt>
-              <dd>
-                <Money value={openNet} sign className="font-semibold text-ink" />
-              </dd>
-            </div>
-          </dl>
-        )}
-        {mine.length > 0 && (
-          <div className="mt-3 divide-y divide-line border-t border-line">
-            {mine.map((tr) => {
-              const other = tr.from === me ? tr.to : tr.from;
-              return (
-                <div key={`${tr.from}-${tr.to}`} className="flex items-center gap-2.5 py-2.5">
-                  <PersonAvatar p={person(other)} size={28} />
-                  <span className="min-w-0 flex-1 break-words text-[14px] font-semibold leading-snug text-ink">
-                    {tr.from === me ? t("{name}に払う", { name: nameOf(other) }) : t("{name}から受け取る", { name: nameOf(other) })}
-                  </span>
-                  <Money value={tr.amount} className="text-right text-[16px] font-bold text-ink" />
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-      <button
-        onClick={() => navigate("/settle")}
-        className="flex min-h-11 w-full items-center gap-1 border-t border-line px-5 py-2.5 text-left text-[13px] font-semibold text-brand-700"
-      >
-        {openNet ? t("精算方法を見る") : t("精算を見る")}
-        <ChevronRight className="ml-auto size-4" />
-      </button>
-    </Card>
+    <button onClick={() => navigate("/settle")} className="mb-1 block w-full rounded-2xl border border-line bg-white px-5 py-4 text-left shadow-card">
+      <span className="flex items-center text-[13px] font-semibold text-ink-soft">
+        {total > 0 ? t("受け取る予定") : total < 0 ? t("払う予定") : t("貸し借りはありません")}
+        <ChevronRight className="ml-auto size-4 text-muted" />
+      </span>
+      {total !== 0 && (
+        <Money value={Math.abs(total)} className={cn("mt-0.5 block text-[28px] font-bold leading-tight tracking-tight", total < 0 ? "text-minus" : "text-plus")} />
+      )}
+    </button>
   );
 }
 
@@ -443,7 +374,7 @@ function BudgetSummary({ month }: { month: string }) {
         {total ? (
           <button onClick={() => navigate(`/expenses?month=${ym}`)} className="block w-full text-left">
             <div className="flex items-baseline justify-between">
-              <p className="text-[13px] font-semibold text-ink-soft">{scopeLabel("total")}</p>
+              <p className="text-[13px] font-semibold text-ink-soft">{t("合計")}</p>
               <p className="text-[13px] text-muted num">
                 <Money value={used} currency={total.currency} className="text-[16px] font-bold text-ink" />
                 <span className="whitespace-nowrap"> / {formatMoney(total.amount, { currency: total.currency })}</span>
@@ -452,8 +383,8 @@ function BudgetSummary({ month }: { month: string }) {
             <ProgressBar value={used} max={total.amount} className="mt-2" label={scopeLabel("total")} />
             <p className="mt-1.5 text-right text-[12px] text-muted num">
               {used <= total.amount
-                ? t("残り {amount}", { amount: formatMoney(total.amount - used, { currency: total.currency }) })
-                : t("{amount} オーバー", { amount: formatMoney(used - total.amount, { currency: total.currency }) })}
+                ? tn("残り {amount}", { amount: nw(formatMoney(total.amount - used, { currency: total.currency })) })
+                : tn("{amount} オーバー", { amount: nw(formatMoney(used - total.amount, { currency: total.currency })) })}
             </p>
           </button>
         ) : (
@@ -472,7 +403,7 @@ function BudgetSummary({ month }: { month: string }) {
               <button key={k} onClick={() => navigate(`/expenses?cat=${k}&month=${ym}`)} className="block w-full text-left">
                 <div className="flex justify-between text-[12px]">
                   <span className="font-semibold text-ink-soft">{CATEGORIES[k].label}</span>
-                  <span className="text-muted num">
+                  <span className="whitespace-nowrap text-muted num">
                     {formatMoney(u, { currency: b.currency })} / {formatMoney(b.amount, { currency: b.currency })}
                   </span>
                 </div>
