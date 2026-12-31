@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Dir, State } from '../logic/types'
 import { builtin, deckOf, full, parseDeck } from '../logic/deck'
-import { backToMain, cardOf, doneToday, dueWords, fresh, isMastered, mainSession, plan, poolSize, restore, restSets, start, startFree, statusOf, streak, today, type Pool, type Status } from '../logic/engine'
+import { backToMain, cardOf, doneToday, dueWords, fresh, isMastered, mainSession, plan, poolSize, restore, restSets, setMethod, start, startFree, statusOf, streak, today, type Pool, type Status } from '../logic/engine'
 import { canSpeak, hasFrench, speak } from '../speech'
 import { Bar, Btn, Fr, Page, Say, Seg } from './parts'
 import { Conj } from './Study'
@@ -16,13 +16,13 @@ export function Home({ s, set, study, saved }: P & { saved: boolean }) {
   return <main className="mx-auto flex min-h-dvh max-w-xl flex-col px-5 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))]">
     <div className="flex items-baseline justify-between"><h1 className="text-xl font-bold">仏単<span className="font-fr">{keys.length}</span></h1><p className="text-sm">{run > 0 ? <><b className="font-fr text-lg">{run}</b>日連続</> : '今日から始めましょう'}</p></div>
     <section className="mt-7"><p className="text-sm text-mute">今日の単語</p><p className="font-fr text-7xl font-bold tabular-nums">{n}<span className="font-sans text-xl font-normal text-mute"> / {goal}語</span></p><div className="mt-3"><Bar v={n / goal} className="h-4" /></div>
-      <p className="mt-3">{over ? '今日の分は終わりました。' : <>残り {[rv && `復習 ${rv}語`, nw && `新しい単語 ${nw}語`, ea && `早めの復習 ${ea}語`].filter(Boolean).join('、')}</>}</p>
-      {!over && <p className="mt-1 text-sm text-mute">10語ずつ進みます。同じ単語の仏→日と日→仏は、間をあけて出します。</p>}</section>
+      <p className="mt-3">{over ? '今日の分は終わりました。' : !sets.length ? '今日出せる単語は、これで全部です。' : <>残り {[rv && `復習 ${rv}語`, nw && `新しい単語 ${nw}語`, ea && `早めの復習 ${ea}語`].filter(Boolean).join('、')}</>}</p>
+      {!over && sets.length > 0 && <p className="mt-1 text-sm text-mute">{s.settings.method === 'classic' ? '10語ずつ進みます。同じ単語の仏→日と日→仏は、間をあけて出します。' : '10語ずつ進みます。覚えたばかりの単語は、間をあけてから出します。'}</p>}</section>
     <dl className="mt-6 grid grid-cols-3 gap-2 text-center">{([['今日の復習', due], ['新規', fresh_], ['習得済み', got]] as const).map(([t, v]) => <div key={t} className="rounded-2xl bg-soft py-3"><dt className="text-xs text-mute">{t}</dt><dd className="font-fr text-2xl font-bold tabular-nums">{v}<span className="font-sans text-xs font-normal">語</span></dd></div>)}</dl>
     <p className="mt-3 text-sm text-mute">習得率 {Math.round(got / keys.length * 100)}%</p>
     {!saved && <p className="mt-3 text-sm font-bold text-bad">この端末では記録を保存できません。プライベートモードを解除してください。</p>}
     {Object.keys(s.log).length > 6 && today() - s.backup > 14 && <p className="mt-3 text-sm">学習履歴のバックアップを、設定から残しておくと安心です。</p>}
-    <div className="mt-auto pt-6"><Btn main onClick={go}>{ses ? 'つづける' : over ? 'もう20語やる' : 'はじめる'}</Btn></div>
+    <div className="mt-auto pt-6"><Btn main disabled={!ses && !over && !sets.length} onClick={go}>{ses ? 'つづける' : over ? 'もう20語やる' : 'はじめる'}</Btn></div>
   </main>
 }
 
@@ -34,7 +34,7 @@ export function Practice({ s, set, study }: P) {
     <section className="space-y-2"><h2 className="font-bold">出題</h2><Seg label="出題" value={q} onChange={setQ} options={type === 'card' ? [['fj', '仏→日'], ['jf', '日→仏']] : [['jf', '日本語から'], ['audio', '音声から']]} /></section>
     <section className="space-y-2"><h2 className="font-bold">単語</h2><Seg<Pool> label="単語の範囲" value={pool} onChange={setPool} options={[['weak', '苦手'], ['due', '今日の復習'], ['all', 'すべて']]} /></section>
     <div className="space-y-3"><Btn main disabled={!n} onClick={() => { set(x => startFree(x, { type, dir, audio, pool })); study() }}>{n ? `${n}問を始める` : '出せる単語がありません'}</Btn>
-      {!n && <p className="text-sm text-mute">先に「今日」で新しい単語を覚えてください。</p>}</div>
+      {!n && <p className="text-sm text-mute">{poolSize(s, 'all', 'fj') && dir === 'jf' && pool !== 'due' ? '今日覚えた単語の日→仏は、明日から練習できます。' : pool === 'due' && poolSize(s, 'all', 'fj') ? 'いま復習日が来ている単語はありません。' : '先に「今日」で新しい単語を覚えてください。'}</p>}</div>
   </Page>
 }
 
@@ -75,6 +75,7 @@ export function SettingsPage({ s, set }: P) {
   return <Page title="設定">
     <section className="space-y-2"><H t="1日の単語" /><Seg label="1日の単語" value={S.goal} onChange={v => put({ goal: v })} options={[[30, '30語'], [50, '50語'], [80, '80語']]} /><p className="text-sm text-mute">復習日が来た単語を先に入れ、残りを新しい単語で埋めます。途中のときは、次の日から変わります。</p></section>
     <section className="space-y-2"><H t="習得済みとは" /><p className="text-sm text-mute">仏→日と日→仏の両方で、復習の間隔が21日以上まで伸びた単語です。</p></section>
+    <section className="space-y-2"><H t="出題のしかた" /><Seg label="出題のしかた" value={S.method} onChange={v => { if (v !== S.method) { set(o => setMethod(o, v), 'setting'); setMsg('出題のしかたを変えました。覚えた記録はそのままです。') } }} options={[['spaced', '間をあける'], ['classic', '前の方式']]} /><p className="text-sm text-mute">「間をあける」は、新しい単語の日→仏を翌日から出します。いつでも前の方式に戻せます。</p></section>
     <section className="space-y-2"><H t="日→仏の答え方" /><Seg label="日→仏の答え方" value={S.jfMode} onChange={v => put({ jfMode: v })} options={[['step', '慣れたら入力'], ['card', 'カード'], ['type', '入力']]} /></section>
     <section className="space-y-2"><H t="発音" /><Seg label="自動再生" value={S.autoplay} onChange={v => put({ autoplay: v })} options={[[true, '自動で再生'], [false, '押したときだけ']]} /><Seg label="再生速度" value={S.rate} onChange={v => { put({ rate: v }); speak('Bonjour', v) }} options={[[1, '通常 1.0x'], [0.75, 'ゆっくり 0.75x']]} />
       {(!canSpeak || !hasFrench()) && <p className="text-sm text-mute">{canSpeak ? 'フランス語の音声が見つかりません。端末の読み上げ設定で追加できる場合があります。' : 'この端末では読み上げを使えません。'}</p>}<p className="text-sm text-mute">鳴らないときは、音量と消音（マナー）モードも確認してください。</p></section>
