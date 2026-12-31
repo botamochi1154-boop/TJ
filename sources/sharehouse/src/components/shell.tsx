@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { ArrowLeftRight, Check, ChevronDown, DoorOpen, House, PiggyBank, Plus, ReceiptText, Users, WifiOff } from "lucide-react";
+import { Check, ChevronDown, DoorOpen, House, PiggyBank, Plus, ReceiptText, Scale, Users, WifiOff } from "lucide-react";
 import { Logo, ModeSwitch, PersonAvatar } from "@/components/bits";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -16,7 +16,7 @@ const TABS = [
   { href: "/", label: tk("ホーム"), icon: House },
   { href: "/expenses", label: tk("履歴"), icon: ReceiptText },
   { href: "/budget", label: tk("予算"), icon: PiggyBank },
-  { href: "/settle", label: tk("精算"), icon: ArrowLeftRight },
+  { href: "/settle", label: tk("精算"), icon: Scale },
 ];
 
 const isActive = (path: string, href: string) => {
@@ -39,7 +39,7 @@ function FxNotice() {
             rate: to === "EUR" ? `1 € = ${formatPlainRate(r.jpyPerEur)} ¥` : `1 € = ¥${formatPlainRate(r.jpyPerEur)}`,
             date: r.date ? formatDate(r.date) : "",
           })
-        : t("レートを取得できないため、記録の通貨のまま表示しています")}
+        : t("レートが取れないため、記録の通貨で表示中")}
     </div>
   );
 }
@@ -48,6 +48,9 @@ const formatPlainRate = (v: number) => new Intl.NumberFormat(locale(), { minimum
 
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePath();
+  // 記録・固定費のフォームでは下のメニューを隠す（保存ボタンを画面の下に固定するため。
+  // 「＋ 記録する」とフォームの「記録する」が同時に見えて迷わないように）
+  const form = /^\/(new|edit\/[^/]+|recurring\/[^/]+)$/.test(path.split("?")[0]);
   const { data, profile, offline, switchHouse } = useHouse();
   const [picker, setPicker] = useState(false);
   return (
@@ -55,17 +58,18 @@ export function Shell({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-30 border-b border-line/70 bg-white/85 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-xl items-center justify-between gap-2 px-4">
           <div className="flex min-w-0 items-center gap-2">
-            <button onClick={() => navigate("/")} aria-label={t("ホーム")}>
+            {/* とても狭い画面では、グループ名が切れないようロゴを出さない（ホームへは下のメニューから） */}
+            <button onClick={() => navigate("/")} aria-label={t("ホーム")} className="hidden shrink-0 min-[360px]:block">
               <Logo compact />
             </button>
             {/* いまのグループ。押すと切り替え・新しく作る・参加ができる */}
             <button
               onClick={() => setPicker(true)}
               className="flex min-w-0 items-center gap-1.5 rounded-full border border-line bg-white py-1.5 pl-2.5 pr-2 shadow-[0_1px_2px_rgb(16_40_30/0.05)] active:bg-canvas"
-              aria-label={t("グループを切り替える・作る")}
             >
               <Users className="hidden size-4 shrink-0 text-brand-600 min-[360px]:block" />
               <span className="truncate text-[14px] font-bold text-ink">{data.house.name}</span>
+              <span className="sr-only">{t("（グループを切り替える・作る）")}</span>
               <ChevronDown className="size-4 shrink-0 text-muted" />
             </button>
           </div>
@@ -73,20 +77,24 @@ export function Shell({ children }: { children: ReactNode }) {
             {/* 日本語・円 ⇔ フランス語・ユーロ（この端末だけ。ユーロは表示だけ換算） */}
             <ModeSwitch compact />
             {/* 見た目は32pxのまま、押せる範囲は44px */}
-            <button onClick={() => navigate("/settings")} className="-m-1.5 rounded-full p-1.5" aria-label={t("設定・プロフィール")}>
+            <button onClick={() => navigate("/settings")} className="-m-1.5 rounded-full p-1.5">
               {profile && <PersonAvatar p={profile} size={32} />}
+              <span className="sr-only">{t("（設定・プロフィール）")}</span>
             </button>
           </div>
         </div>
         <FxNotice />
         {offline && (
           <div className="flex items-center justify-center gap-1.5 bg-warn-soft py-1.5 text-[12px] font-semibold text-warn">
-            <WifiOff className="size-3.5" /> {tt("オフライン：前回の内容を表示中（入力はつながってから）")}
+            <WifiOff className="size-3.5" /> {tt("オフライン：前回の内容を表示中")}
           </div>
         )}
       </header>
-      <main className="mx-auto w-full max-w-xl px-4 pb-32 pt-5">{children}</main>
-      <nav aria-label={t("メインメニュー")} className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 pb-safe backdrop-blur-md">
+      <main className={cn("mx-auto w-full max-w-xl px-4 pt-5", form ? "pb-0" : "pb-32")}>{children}</main>
+      <nav
+        aria-label={t("メインメニュー")}
+        className={cn("fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 pb-safe backdrop-blur-md", form && "hidden")}
+      >
         <div className="mx-auto grid h-16 max-w-md grid-cols-5 items-center">
           {TABS.slice(0, 2).map((tr) => (
             <Tab key={tr.href} {...tr} active={isActive(path, tr.href)} />
@@ -94,7 +102,6 @@ export function Shell({ children }: { children: ReactNode }) {
           {/* いちばん使うボタン。アイコンだけだと何が起きるか分からないので、名前を下に出す */}
           <button
             onClick={() => navigate("/new")}
-            aria-label={t("立て替え・直接返したお金を記録")}
             className="group flex h-full flex-col items-center justify-end gap-1 pb-[7px] text-[11.5px] font-bold text-brand-700"
           >
             <span className="-mt-7 flex size-[52px] items-center justify-center rounded-2xl bg-brand-600 text-white shadow-[0_8px_20px_-6px_rgb(31_122_85/0.6)] transition group-active:scale-95">
@@ -124,7 +131,7 @@ export function Shell({ children }: { children: ReactNode }) {
               <span className="inline-flex size-9 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
                 <House className="size-[18px]" />
               </span>
-              <span className="flex-1 truncate text-[14px] font-semibold text-ink">{h.name}</span>
+              <span className="min-w-0 flex-1 break-words text-[14px] font-semibold leading-snug text-ink">{h.name}</span>
               {h.id === data.house.id ? (
                 <Check className="size-5 text-brand-600" />
               ) : (

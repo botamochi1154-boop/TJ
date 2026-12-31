@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useState } from "react";
-import { KeyRound } from "lucide-react";
-import { ModeSwitch, Logo } from "@/components/bits";
+import { KeyRound, Users } from "lucide-react";
+import { ModeSwitch, Logo, Points } from "@/components/bits";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/form";
@@ -28,7 +28,7 @@ function AuthFrame({ children, sub }: { children: React.ReactNode; sub?: React.R
       <div className="mb-6 flex flex-col items-center text-center">
         <Logo />
         <p className="mt-3 text-[13px] leading-relaxed text-muted">
-          {sub ? (typeof sub === "string" ? ph(sub) : sub) : tt("いっしょに暮らすふたりや仲間の、立て替え・固定費・精算をまとめて記録。")}
+          {sub ? (typeof sub === "string" ? ph(sub) : sub) : tt("いっしょに暮らす人との、立て替えと精算に。")}
         </p>
       </div>
       <Card className="p-5">{children}</Card>
@@ -87,8 +87,8 @@ export function AuthPage({ inviteCode }: { inviteCode?: string }) {
       sub={
         inviteCode
           ? inviteName
-            ? tt("「{name}」に招待されています。登録（またはログイン）すると、そのままグループに入れます。", { name: inviteName })
-            : tt("招待されています。登録（またはログイン）すると、そのままグループに入れます。")
+            ? tt("「{name}」に招待されています。登録かログインで、そのまま入れます。", { name: inviteName })
+            : tt("招待されています。登録かログインで、そのまま入れます。")
           : undefined
       }
     >
@@ -96,9 +96,15 @@ export function AuthPage({ inviteCode }: { inviteCode?: string }) {
       <form onSubmit={submit} className="space-y-4">
         {error && <Alert tone="danger">{error}</Alert>}
         {mode === "forgot" && (
-          <Alert tone="info">
-            {tt("12桁の復旧コードを入れるか、グループのほかのメンバーに「設定 → メンバー」から6桁の再設定コード（30分有効）を出してもらってください。")}
-          </Alert>
+          <div className="rounded-xl bg-canvas p-3.5">
+            <p className="mb-2 text-[13px] font-bold text-ink">{t("次のどちらかのコードで戻せます")}</p>
+            <Points
+              items={[
+                { icon: <KeyRound />, text: t("自分の復旧コード（12桁）") },
+                { icon: <Users />, text: t("メンバーに出してもらう再設定コード（6桁・30分）") },
+              ]}
+            />
+          </div>
         )}
         {mode === "signup" && (
           <Field label={t("表示名")} htmlFor="name" hint={t("グループのメンバーに表示されます")}>
@@ -109,7 +115,7 @@ export function AuthPage({ inviteCode }: { inviteCode?: string }) {
           <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
         </Field>
         {mode === "forgot" && (
-          <Field label={t("コード")} htmlFor="code" hint={t("6桁＝メンバーが出した再設定コード／12桁＝自分の復旧コード")}>
+          <Field label={t("コード")} htmlFor="code" hint={t("6桁か12桁")}>
             <Input
               id="code"
               inputMode="numeric"

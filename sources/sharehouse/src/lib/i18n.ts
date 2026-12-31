@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { loadDefaultJapaneseParser } from "budoux";
 import { STORAGE_PREFIX } from "./config";
 import { fr } from "./i18n-fr";
 
@@ -53,8 +54,36 @@ export function useLang(): Lang {
   return useSyncExternalStore(onLangChange, getLang, getLang);
 }
 
+/**
+ * 日本語の文を「文節」で折り返すための、見えない区切り（ゼロ幅スペース）。
+ * t() が文節の切れ目にだけ入れ、CSS（index.css の word-break: keep-all）でそこ以外では折り返さない。
+ * 「いっし／ょに」「押し／てください」のような変な改行を、全画面でまとめて防ぐ（iPhone の Safari でも効く）。
+ * 名前・金額などの差し込みの中には入れないので、途中で切れない。
+ * 保存・共有・コピーするときは plain() で取り除く（store の call() は自動で取り除く）。
+ */
+export const ZWSP = "\u200B";
+export const plain = (s: string) => s.replaceAll(ZWSP, "");
+let parser: ReturnType<typeof loadDefaultJapaneseParser> | null = null;
+const wrapped = new Map<string, string>();
+function wrapJa(tpl: string): string {
+  if (tpl.length < 8) return tpl;
+  let w = wrapped.get(tpl);
+  if (w === undefined) {
+    parser ??= loadDefaultJapaneseParser();
+    const p = parser;
+    w = tpl
+      .split(/(\{\w+\})/)
+      .map((seg) => (!seg || /^\{\w+\}$/.test(seg) ? seg : p.parse(seg).join(ZWSP)))
+      .join("");
+    wrapped.set(tpl, w);
+  }
+  return w;
+}
+/** 日本語の文（差し込みのない、地の文）を文節の切れ目つきにする */
+export const wrapPhrases = (text: string) => (lang === "ja" ? wrapJa(text) : text);
+
 export function t(key: string, vars?: Record<string, string | number | null | undefined>): string {
-  let s = lang === "fr" ? (fr[key] ?? key) : key;
+  let s = lang === "fr" ? (fr[key] ?? key) : wrapJa(key);
   // 訳に「単数|複数」があれば n で選ぶ（フランス語は 0 と 1 が単数）
   if (s.includes("|") && typeof vars?.n === "number") s = s.split("|")[vars.n > 1 ? 1 : 0];
   if (vars) s = s.replace(/\{(\w+)\}/g, (_: string, k: string) => String(vars[k] ?? ""));

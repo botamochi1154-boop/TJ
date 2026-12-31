@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { Copy, ShieldCheck } from "lucide-react";
+import { Copy, EyeOff, RefreshCw, Save, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Points } from "@/components/bits";
 import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
 import { t } from "@/lib/i18n";
-import { tt } from "@/lib/phrase";
 import { clearPendingRecovery, groupDigits, usePendingRecovery } from "@/lib/recovery";
 
 /** 作ったばかりの復旧コードを1回だけ見せる（どの画面の上にも出る） */
@@ -25,7 +25,7 @@ export function RecoveryCodeDialog({ onDone }: { onDone?: () => void }) {
       dismissible={false}
       onClose={close}
       title={t("復旧コード")}
-      description={t("パスワードを忘れたとき、このコードで決め直せます。表示されるのは今だけです。")}
+      description={t("パスワードを忘れたときに使います。表示は今だけです")}
       footer={<Button onClick={close}>{t("保存しました")}</Button>}
     >
       <div className="rounded-2xl bg-brand-50 px-4 py-5 text-center">
@@ -49,11 +49,14 @@ export function RecoveryCodeDialog({ onDone }: { onDone?: () => void }) {
       >
         <Copy /> {copied ? t("コピーしました") : t("コードをコピー")}
       </Button>
-      <ul className="mt-4 list-disc space-y-1.5 pl-5 text-[12.5px] leading-[1.7] text-muted">
-        <li>{tt("パスワード管理アプリやメモに保存してください。スクリーンショットでも構いません。")}</li>
-        <li>{tt("このコードを知っている人は、あなたのパスワードを変えられます。人に見せないでください。")}</li>
-        <li>{tt("1回使うと無効になります。設定からいつでも作り直せます。")}</li>
-      </ul>
+      <Points
+        className="mt-4"
+        items={[
+          { icon: <Save />, text: t("パスワード管理アプリやメモに保存（スクショでもOK）") },
+          { icon: <EyeOff />, text: t("人に見せない（パスワードを変えられてしまいます）") },
+          { icon: <RefreshCw />, text: t("1回使うと無効。設定から作り直せます") },
+        ]}
+      />
     </Dialog>
   );
 }

@@ -18,9 +18,10 @@
   --color-line: #e4e9e6;
   --color-canvas: #f3f6f4;
   --color-plus: #1f7a55;
-  --color-minus: #c8433a;
+  --color-minus: #b5372e; /* 白 5.9:1・背景色 5.4:1 */
   --color-minus-soft: #fcefed;
-  --color-warn: #a86a12;
+  --color-warn: #8a560c; /* 黄色の背景の上の小さい字でも 4.5:1 以上（5.7:1） */
+  --color-field: #85908a; /* 入力欄の枠。白の上で 3:1 以上（どこが入力欄か見分けられる） */
   --color-warn-soft: #fdf5e4;
 
   --font-sans:
@@ -83,6 +84,11 @@
   h3 {
     text-wrap: pretty;
   }
+  /* キーボードで選んでいる場所を、どの部品でもはっきり見せる（WCAG 2.4.7） */
+  :focus-visible {
+    outline: 2px solid var(--color-brand-600);
+    outline-offset: 2px;
+  }
   input[type="date"]::-webkit-calendar-picker-indicator {
     opacity: 0.5;
   }
@@ -101,10 +107,14 @@
   }
 }
 
-/* 文節ごとに折り返す（phrase.tsx が切れ目に <wbr> を入れる）。長すぎる文節だけはどこでも折り返す */
-.phrase {
+/*
+ * 日本語は文節の切れ目（t() が入れる見えない区切り）でだけ折り返す。
+ * 1つの文節が行より長いときだけ、はみ出さないよう途中で折り返す（break-word は最小幅を縮めないので、
+ * 「縦に1文字ずつ」のような潰れ方もしない）。
+ */
+html:lang(ja) body {
   word-break: keep-all;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 @utility num {
@@ -121,5 +131,17 @@
   scrollbar-width: none;
   &::-webkit-scrollbar {
     display: none;
+  }
+}
+
+/* 「視差効果を減らす」を選んでいる人には、動きを出さない（WCAG 2.3.3 の配慮） */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

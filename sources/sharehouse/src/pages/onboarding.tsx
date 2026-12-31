@@ -156,12 +156,12 @@ export function OnboardingPage({ inviteCode, adding, mode }: { inviteCode?: stri
         <Logo />
         <p className="mt-3 text-[13px] leading-relaxed text-muted">
           {mode === "create"
-            ? tt("いっしょに暮らす人とのグループを新しく作ります。作ったあとで招待できます。")
+            ? tt("作ったあとで、メンバーを招待できます。")
             : mode === "join"
               ? tt("相手から届いた8文字の招待コードを入れてください。")
               : adding
                 ? tt("新しいグループを作るか、招待コードで入ります。")
-                : tt("ようこそ、{0}。まずグループを作るか、招待コードで入ります。", { 0: profile?.display_name ?? "" })}
+                : tt("ようこそ、{0}さん。グループを作るか、招待コードで入りましょう。", { 0: profile?.display_name ?? "" })}
         </p>
       </div>
       {error && (

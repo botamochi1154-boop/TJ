@@ -1,6 +1,6 @@
 import { CATEGORIES } from "./constants";
 import { formatMonthShort } from "./dates";
-import { t } from "./i18n";
+import { t, wrapPhrases } from "./i18n";
 import type { Category } from "./types";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
@@ -39,7 +39,8 @@ export function groupBy<T, K extends string>(items: T[], key: (tr: T) => K): Rec
 
 /** 支出の見出し。固定費から記録したものは「家賃（12月分）」のように、その言語で月を付ける */
 export function expenseTitle(e: { memo: string | null; category: Category; recurring_month?: string | null }): string {
-  const base = e.memo || CATEGORIES[e.category].label;
+  // 画面に出す用：入力されたメモも文節で折り返す（「トイレットペーパ／ー」のような切れ方を防ぐ）
+  const base = e.memo ? wrapPhrases(e.memo) : CATEGORIES[e.category].label;
   if (!e.recurring_month || /（\d{1,2}月分）$/.test(base)) return base;
   return t("{title}（{month}分）", { title: base, month: formatMonthShort(e.recurring_month) });
 }

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { formatMoney, moneyInputValue, parseMoney } from "../src/lib/money";
-import { setCurrency, setLang, t } from "../src/lib/i18n";
+import { plain, setCurrency, setLang, t } from "../src/lib/i18n";
 import type { Expense } from "../src/lib/types";
 
 test("円：入力の読み取り（全角・桁区切り・記号を許す）", () => {
@@ -109,5 +109,19 @@ test("表示だけの換算：フランス語・€ にすると円の記録を 
   setRateForTest(null);
   setLang("fr");
   assert.equal(formatMoney(75000).replace(/\s/g, " "), "75 000 ¥");
+  setLang("ja");
+});
+
+test("日本語は文節の切れ目にだけ見えない区切りが入る（名前・金額の中には入らない）", () => {
+  setLang("ja");
+  const s = t("{name}さんが「払った」を押しました。届いたら押してください。", { name: "あおと" });
+  assert.ok(s.includes("\u200B"), "区切りが入っていない");
+  assert.ok(s.startsWith("あおとさんが"), "名前と助詞が離れている");
+  assert.ok(!s.includes("押し\u200Bて"), "「押し／て」で切れる");
+  assert.equal(plain(s), "あおとさんが「払った」を押しました。届いたら押してください。");
+  const m = t("残り {amount}", { amount: "¥12,000" });
+  assert.ok(m.includes("¥12,000"), "金額の中に区切りが入った");
+  setLang("fr");
+  assert.ok(!t("{name}さんに払う", { name: "Léa" }).includes("\u200B"), "フランス語に区切りが入った");
   setLang("ja");
 });

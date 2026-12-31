@@ -131,7 +131,7 @@ export function SplitEditor({
                 )}
               >
                 <PersonAvatar p={p} size={many ? 30 : 36} />
-                <span className={cn("max-w-full truncate text-[12px] font-semibold", on ? "text-brand-800" : "text-ink-soft")}>
+                <span className={cn("max-w-full line-clamp-2 break-all text-center text-[12px] font-semibold leading-tight", on ? "text-brand-800" : "text-ink-soft")}>
                   {u === me ? t("自分") : p.display_name}
                 </span>
               </button>
@@ -191,7 +191,7 @@ export function SplitEditor({
                     {on && <Check className="size-4" strokeWidth={3} />}
                   </span>
                   <PersonAvatar p={p} size={28} />
-                  <span className={cn("truncate text-[14px] font-semibold", on ? "text-ink" : "text-muted")}>{p.display_name}</span>
+                  <span className={cn("break-words text-[14px] font-semibold leading-snug", on ? "text-ink" : "text-muted")}>{p.display_name}</span>
                 </button>
                 {on && (
                   <div className="ml-auto flex shrink-0 items-center gap-3">
@@ -223,7 +223,7 @@ export function SplitEditor({
         </div>
         {users.length === 1 && (
           <p className="mt-2 text-[12px] text-muted">
-            {tt("対象が1人なので「{name}の個人立替」として記録します（共同予算には数えません）。", { name: person(users[0]).display_name })}
+            {tt("1人だけなので「{name}の個人立替」になります（予算には数えません）", { name: person(users[0]).display_name })}
           </p>
         )}
 

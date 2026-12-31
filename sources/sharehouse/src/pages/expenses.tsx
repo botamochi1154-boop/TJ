@@ -66,7 +66,7 @@ export function ExpensesPage({ query }: { query: URLSearchParams }) {
         options={[
           { value: "open", label: t("精算前") },
           { value: "month", label: t("今月") },
-          { value: "all", label: t("すべて（1年分）") },
+          { value: "all", label: t("すべて") },
         ]}
       />
       {/* 人・カテゴリで絞り込む（記録タブから直接できるように） */}
@@ -119,7 +119,7 @@ function Chip({ children, onClear }: { children: ReactNode; onClear: () => void 
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 py-1 pl-2.5 pr-1 text-[12px] font-semibold text-brand-800">
       {children}
-      <button onClick={onClear} className="-my-1.5 rounded-full p-2 hover:bg-brand-100" aria-label={t("絞り込みを外す")}>
+      <button onClick={onClear} className="relative -my-1.5 rounded-full p-2 after:absolute after:-inset-1.5 after:content-[''] hover:bg-brand-100" aria-label={t("絞り込みを外す")}>
         <X className="size-3.5" />
       </button>
     </span>

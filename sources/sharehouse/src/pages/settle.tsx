@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { ChevronDown, ChevronRight, CircleCheck, History, Lock, Trash2, Undo2 } from "lucide-react";
-import { Money, PageHeader, SectionTitle } from "@/components/bits";
+import { CalendarRange, ChevronDown, ChevronRight, CircleCheck, History, Lock, Send, Trash2, Undo2, Wallet } from "lucide-react";
+import { Money, PageHeader, Points, SectionTitle } from "@/components/bits";
 import { BalanceTable, ExpenseRow, PairLine, TransferRow } from "@/components/rows";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -48,7 +48,7 @@ export function SettlePage() {
         pays
           ? t("精算しました。払ったら「払った」を押してください")
           : gets
-            ? t("精算しました。お金を受け取ったら「受け取った」を押してください")
+            ? t("精算しました。届いたら「受け取った」を押してください")
             : t("精算しました"),
       );
       setConfirm(false);
@@ -66,9 +66,9 @@ export function SettlePage() {
       {/* 初めての人向け：精算の流れ */}
       <ol className="mb-1 space-y-1.5 rounded-xl bg-white px-3.5 py-3 text-[12.5px] leading-[1.5] text-ink-soft shadow-[0_1px_2px_rgb(16_40_30/0.05)]">
         {[
-          [t("精算する"), t("誰が誰にいくら払うか決まる")],
-          [t("払う"), t("払う人が「払った」を押す")],
-          [t("受け取る"), t("もらう人が「受け取った」を押す")],
+          [t("精算する"), t("払う人と金額が決まる")],
+          [t("払う"), t("払ったら「払った」")],
+          [t("受け取る"), t("届いたら「受け取った」")],
         ].map(([head, sub], i) => (
           <li key={head} className="flex items-baseline gap-2">
             <span className="flex size-5 shrink-0 translate-y-[3px] items-center justify-center self-start rounded-full bg-brand-600 text-[12px] font-bold text-white">
@@ -97,7 +97,7 @@ export function SettlePage() {
           <EmptyState
             icon={<CircleCheck />}
             title={t("まだ精算していない記録はありません")}
-            description={t("立て替えを記録すると、ここに誰が誰にいくら払えばよいかが出ます。")}
+            description={t("記録すると、誰が誰にいくら払うかが出ます。")}
           />
         ) : (
           <>
@@ -116,7 +116,7 @@ export function SettlePage() {
               <Lock /> {t("この内容で精算する")}
             </Button>
             <p className="mt-2 text-center text-[12px] leading-[1.6] text-muted">
-              {tt("精算すると、ここまでの記録が確定し、貸し借りは0から再スタートします。だれも払っていなければ取り消せます。")}
+              {tt("だれも払う前なら、あとで取り消せます")}
             </p>
             {plan.length > 0 && (
               <button
@@ -133,7 +133,7 @@ export function SettlePage() {
                 <ChevronDown className="ml-auto size-4 text-muted transition group-open:rotate-180" />
               </summary>
               <div className="px-3.5 pb-2">
-                <p className="text-[12px] leading-[1.6] text-muted">{tt("立て替えた額から自分の分を引いた差が、受け取る（＋）か払う（−）額です。名前を押すとその人の記録が見られます。")}</p>
+                <p className="text-[12px] leading-[1.6] text-muted">{tt("立て替えた − 自分の分 ＝ 受け取る（＋）／払う（−）")}</p>
                 <BalanceTable rows={rows} />
               </div>
             </details>
@@ -185,18 +185,7 @@ export function SettlePage() {
         open={confirm}
         onClose={() => setConfirm(false)}
         title={t("この内容で精算しますか？")}
-        // 文節で折り返し、差し込んだ日付・金額は途中で切らない
-        description={tt(
-          "{from}〜{to}の{n}件（{sum}）を精算済みにします。精算した記録は変更できなくなり、履歴に残ります。支払いは{count}回です。",
-          {
-            from: dates.length ? formatDate(dates[0]) : "",
-            to: dates.length ? formatDate(dates[dates.length - 1]) : "",
-            n: open.length,
-            // 「立て替え合計 ¥104,200」をひとかたまりにして、途中で折り返さない
-            sum: t("立て替え合計 {total}", { total: formatMoney(total) }),
-            count: plan.length,
-          },
-        )}
+        description={t("精算した記録は、あとから変更できません")}
         footer={
           <>
             <Button variant="outline" onClick={() => setConfirm(false)}>
@@ -208,7 +197,21 @@ export function SettlePage() {
           </>
         }
       >
-        {error && <Alert tone="danger">{error}</Alert>}
+        <Points
+          items={[
+            {
+              icon: <CalendarRange />,
+              text: t("{from}〜{to}の{n}件", {
+                from: dates.length ? formatDate(dates[0]) : "",
+                to: dates.length ? formatDate(dates[dates.length - 1]) : "",
+                n: open.length,
+              }),
+            },
+            { icon: <Wallet />, text: t("立て替え合計 {total}", { total: formatMoney(total) }) },
+            { icon: <Send />, text: t("支払いは{n}回", { n: plan.length }) },
+          ]}
+        />
+        {error && <Alert tone="danger" className="mt-3">{error}</Alert>}
       </Dialog>
     </div>
   );
@@ -361,7 +364,7 @@ export function ClosingPage({ id }: { id: string }) {
         open={confirmReopen}
         onClose={() => setConfirmReopen(false)}
         title={t("この精算を取り消しますか？")}
-        description={tt("含まれる記録は精算前に戻り、支払いの予定も消えます。記録そのものは消えません。")}
+        description={tt("記録は精算前に戻り、支払いの予定は消えます（記録は消えません）")}
         footer={
           <>
             <Button variant="ghost" onClick={() => setConfirmReopen(false)}>
@@ -374,7 +377,7 @@ export function ClosingPage({ id }: { id: string }) {
                 setReopening(true);
                 try {
                   await call("reopen_closing", { p_closing: id });
-                  toast.success(t("精算を取り消しました。記録は精算前に戻りました"));
+                  toast.success(t("精算を取り消しました"));
                   navigate("/settle", { replace: true });
                 } catch (err) {
                   toast.error(toMessage(err));

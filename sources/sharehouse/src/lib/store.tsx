@@ -7,7 +7,7 @@ import { todayJST } from "./dates";
 import { shiftMonth, monthKey } from "./budget";
 import { avatarLabels } from "./utils";
 
-import { t } from "@/lib/i18n";
+import { plain, t } from "@/lib/i18n";
 export interface HouseData {
   house: House;
   /** 自分が入っているグループ（切り替え用） */
@@ -166,6 +166,14 @@ async function loadAll(uid: string): Promise<{ profile: Profile; data: HouseData
   };
 }
 
+/** 画面用の見えない区切り（文節の折り返し）を、送る値から取り除く */
+function stripZwsp(v: unknown): unknown {
+  if (typeof v === "string") return plain(v);
+  if (Array.isArray(v)) return v.map(stripZwsp);
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, stripZwsp(x)]));
+  return v;
+}
+
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [authReady, setAuthReady] = useState(false);
@@ -252,7 +260,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const call = useCallback(
     async <T,>(fn: string, args: Record<string, unknown>): Promise<T> => {
-      const { data, error } = await supabase.rpc(fn, args);
+      // 画面の文に入れている見えない区切り（文節の折り返し用）を、データベースには入れない
+      const { data, error } = await supabase.rpc(fn, stripZwsp(args) as Record<string, unknown>);
       if (error) throw error;
       if ((fn === "create_house" || fn === "join_house") && typeof data === "string" && uidRef.current) writeCurrent(uidRef.current, data);
       await refresh().catch(() => {});

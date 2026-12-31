@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from "react";
-import { ChevronLeft } from "lucide-react";
-import { APP_NAME, CATEGORIES } from "@/lib/constants";
+import { ChevronLeft, Languages } from "lucide-react";
+import { APP_NAME, CATEGORIES, scopeLabel } from "@/lib/constants";
+
+const scopeLabelTotal = () => scopeLabel("total");
 import { currencySymbol, formatMoney, formatPlain, parseMoney } from "@/lib/money";
 import { useToast } from "@/components/ui/toast";
 import { ensureRate } from "@/lib/fx";
@@ -29,13 +31,39 @@ export function LogoMark({ className }: { className?: string }) {
 export function ModeSwitch({ className, compact }: { className?: string; compact?: boolean }) {
   const lang = useLang();
   const toast = useToast();
+  const switchTo = (v: "ja" | "fr") => {
+    if (v === lang) return;
+    setLang(v);
+    void ensureRate();
+    // 何が変わったか（表示だけで、記録は変わらない）を伝える。訳は切り替えたあとの言語で出る
+    toast.success(v === "fr" ? t("フランス語・ユーロの表示にしました（記録はそのまま）") : t("日本語・円の表示にしました（記録はそのまま）"));
+  };
+  if (compact) {
+    // ヘッダー用：切り替え先だけを示す1つのボタン（グループ名の場所を取らないように）
+    const next = lang === "ja" ? "fr" : "ja";
+    return (
+      <button
+        type="button"
+        lang={next}
+        onClick={() => switchTo(next)}
+        className={cn(
+          "relative inline-flex h-9 shrink-0 items-center gap-1 rounded-full border border-line bg-white px-2.5 text-[12px] font-bold text-ink-soft after:absolute after:-inset-1 after:content-['']",
+          className,
+        )}
+      >
+        <Languages className="size-3.5 text-brand-600" aria-hidden />
+        {next === "fr" ? "FR €" : "JP ¥"}
+        <span className="sr-only">{next === "fr" ? " Français · euro" : " 日本語・円"}</span>
+      </button>
+    );
+  }
   const options = [
-    { v: "ja" as const, label: compact ? "JP ¥" : "日本語・¥", aria: "日本語・円" },
-    { v: "fr" as const, label: compact ? "FR €" : "Français · €", aria: "Français · euro" },
+    { v: "ja" as const, label: "日本語・¥", aria: "日本語・円" },
+    { v: "fr" as const, label: "Français · €", aria: "Français · euro" },
   ];
   return (
     <div
-      className={cn("inline-flex shrink-0 rounded-full bg-[#e9eeeb] p-0.5 font-semibold", compact ? "text-[11.5px]" : "text-[12px]", className)}
+      className={cn("inline-flex shrink-0 rounded-full bg-[#e9eeeb] p-0.5 text-[12.5px] font-semibold", className)}
       role="group"
       aria-label={lang === "fr" ? "Langue et devise" : "言語と通貨"}
     >
@@ -44,23 +72,10 @@ export function ModeSwitch({ className, compact }: { className?: string; compact
           key={o.v}
           type="button"
           lang={o.v}
-          onClick={() => {
-            if (o.v === lang) return;
-            setLang(o.v);
-            void ensureRate();
-            // 何が変わったか（表示だけで、記録は変わらない）を伝える。訳は切り替えたあとの言語で出る
-            toast.success(
-              o.v === "fr" ? t("フランス語・ユーロの表示にしました（記録は変わりません）") : t("日本語・円の表示にしました（記録は変わりません）"),
-            );
-          }}
+          onClick={() => switchTo(o.v)}
           aria-pressed={lang === o.v}
           aria-label={o.aria}
-          className={cn(
-            "rounded-full transition",
-            // 押しやすいよう、ヘッダーでも高さ32px・幅44px以上
-            compact ? "h-8 min-w-11 px-2" : "h-9 px-3",
-            lang === o.v ? "bg-white text-ink shadow-sm" : "text-ink-soft",
-          )}
+          className={cn("h-10 rounded-full px-3.5 transition", lang === o.v ? "bg-white text-ink shadow-sm" : "text-ink-soft")}
         >
           {o.label}
         </button>
@@ -143,20 +158,22 @@ export function PageHeader({ title, back, action }: { title: ReactNode; back?: s
           <ChevronLeft className="size-5" />
         </button>
       )}
-      <h1 className="min-w-0 flex-1 truncate text-[20px] font-extrabold tracking-tight text-ink">{title}</h1>
+      <h1 className="min-w-0 flex-1 line-clamp-2 break-words text-[20px] leading-snug font-extrabold tracking-tight text-ink">{title}</h1>
       {action}
     </div>
   );
 }
 
 /** 予算の消化率。100% を超えたら赤 */
-export function ProgressBar({ value, max, color = "#1F7A55", className }: { value: number; max: number; color?: string; className?: string }) {
+export function ProgressBar({ value, max, color = "#1F7A55", className, label }: { value: number; max: number; color?: string; className?: string; label?: string }) {
   const ratio = max > 0 ? value / max : 0;
   const over = ratio > 1;
   return (
     <div
       className={cn("h-2.5 overflow-hidden rounded-full bg-[#e8edea]", className)}
       role="progressbar"
+      aria-label={t("{0}の予算の使用率", { 0: label ?? scopeLabelTotal() })}
+      aria-valuetext={`${Math.round(ratio * 100)}%`}
       aria-valuemin={0}
       aria-valuemax={max}
       aria-valuenow={value}
@@ -195,7 +212,8 @@ export function Segmented<T extends string>({
           aria-pressed={value === o.value}
           disabled={disabled}
           className={cn(
-            "h-9 rounded-lg text-[13px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-60",
+            // 見た目は36px、押せる範囲は外枠の上下まで（44px）
+            "relative h-9 rounded-lg text-[13px] font-semibold transition after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] disabled:cursor-not-allowed disabled:opacity-60",
             value === o.value ? "bg-white text-ink shadow-sm" : "text-ink-soft hover:text-ink",
           )}
         >
@@ -288,6 +306,43 @@ export function SectionTitle({ children, action }: { children: ReactNode; action
     <div className="mb-2 mt-6 flex items-center justify-between px-1 first:mt-1">
       <h2 className="text-[13px] font-bold text-ink-soft">{children}</h2>
       {action}
+    </div>
+  );
+}
+
+/**
+ * 説明を文章で書かず、アイコンつきの短い行で並べる（1行＝1つのこと）。
+ * 「説明が文字ばかりで見づらい」への対策。text は短く（全角20字前後まで）。
+ */
+export function Points({ items, className, tone = "brand" }: { items: { icon: ReactNode; text: ReactNode }[]; className?: string; tone?: "brand" | "muted" }) {
+  return (
+    <ul className={cn("space-y-2", className)}>
+      {items.map((it, i) => (
+        <li key={i} className="flex items-start gap-2.5 text-[13px] leading-[1.55] text-ink-soft">
+          <span
+            aria-hidden
+            className={cn(
+              "inline-flex size-6 shrink-0 items-center justify-center rounded-lg [&_svg]:size-3.5",
+              tone === "brand" ? "bg-brand-50 text-brand-700" : "bg-canvas text-muted",
+            )}
+          >
+            {it.icon}
+          </span>
+          <span className="min-w-0 pt-[2px]">{it.text}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * フォームの保存ボタンを画面の下に固定する（長いフォームでもスクロールせずに押せる）。
+ * フォームの画面では下のメニューを隠すので（shell.tsx）、ここが画面のいちばん下になる。
+ */
+export function StickyActions({ children }: { children: ReactNode }) {
+  return (
+    <div className="sticky bottom-0 z-20 -mx-4 mt-1 border-t border-line bg-canvas/95 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md">
+      {children}
     </div>
   );
 }

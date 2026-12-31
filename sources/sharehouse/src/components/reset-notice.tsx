@@ -55,7 +55,7 @@ export function ResetNotice() {
       const { error } = await supabase.rpc("revoke_my_reset_code");
       if (error) throw error;
       dismiss();
-      toast.success(t("コードを止めました。念のため、パスワードも変えておくと安心です。"));
+      toast.success(t("コードを止めました。念のためパスワードも変えましょう"));
       void refresh();
     } catch (err) {
       toast.error(toMessage(err));
@@ -93,10 +93,10 @@ export function ResetNotice() {
       }
     >
       {e.used_at
-        ? t("{name}さんが{time}にあなたの再設定コードを出し、そのコードでパスワードが変更されました。心当たりがなければ、すぐにパスワードを変えてください。", { name, time })
+        ? t("{name}さんが出したコードで、パスワードが変わりました（{time}）。心当たりがなければ、すぐ変えてください。", { name, time })
         : active
-          ? t("{name}さんが{time}にあなたの再設定コードを出しました。頼んでいなければコードを止めてください（30分間は使えてしまいます）。", { name, time })
-          : t("{name}さんが{time}にあなたの再設定コードを出しました。コードはもう使えません。", { name, time })}
+          ? t("{name}さんが、あなたの再設定コードを出しました（{time}）。頼んでいなければ止めてください。", { name, time })
+          : t("{name}さんが、あなたの再設定コードを出しました（{time}）。コードはもう使えません。", { name, time })}
     </Alert>
   );
 }

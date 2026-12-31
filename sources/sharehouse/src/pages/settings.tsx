@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useState } from "react";
-import { Check, Copy, DoorOpen, House, KeyRound, LogOut, MessageCircle, Plus, RefreshCw, Share2, ShieldCheck, UserMinus } from "lucide-react";
-import { ModeSwitch, PageHeader, PersonAvatar, SectionTitle, Segmented } from "@/components/bits";
+import { Bell, Check, Clock, Copy, DoorOpen, Eye, House, KeyRound, LogIn, LogOut, MessageCircle, Plus, RefreshCw, Share2, ShieldCheck, UserMinus } from "lucide-react";
+import { ModeSwitch, PageHeader, PersonAvatar, Points, SectionTitle, Segmented } from "@/components/bits";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
@@ -15,7 +15,7 @@ import { supabase } from "@/lib/supabase";
 import { useHouse } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
-import { getLang, t, type Currency } from "@/lib/i18n";
+import { getLang, plain, t, type Currency } from "@/lib/i18n";
 import { formatDateLong } from "@/lib/dates";
 import { tt } from "@/lib/phrase";
 import { createRecoveryCode } from "@/lib/recovery";
@@ -50,7 +50,7 @@ export function SettingsPage() {
   async function shareInvite() {
     if (typeof navigator.share === "function") {
       try {
-        await navigator.share({ title: APP_NAME, text: inviteText });
+        await navigator.share({ title: APP_NAME, text: plain(inviteText) });
         return;
       } catch (err) {
         if ((err as DOMException)?.name === "AbortError") return; // 自分で閉じた
@@ -92,7 +92,7 @@ export function SettingsPage() {
     await run(
       "profile",
       async () => {
-        const { error } = await supabase.from("profiles").update({ display_name: n, avatar_color: color }).eq("id", me);
+        const { error } = await supabase.from("profiles").update({ display_name: plain(n), avatar_color: color }).eq("id", me);
         if (error) throw error;
         await refresh();
       },
@@ -102,7 +102,7 @@ export function SettingsPage() {
 
   async function copyLink() {
     try {
-      await navigator.clipboard.writeText(link);
+      await navigator.clipboard.writeText(plain(link));
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -130,7 +130,7 @@ export function SettingsPage() {
             <span className="inline-flex size-9 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
               <House className="size-[18px]" />
             </span>
-            <span className="flex-1 truncate text-[14px] font-semibold text-ink">{h.name}</span>
+            <span className="min-w-0 flex-1 break-words text-[14px] font-semibold leading-snug text-ink">{h.name}</span>
             {h.id === data.house.id ? (
               <Badge tone="brand">{t("表示中")}</Badge>
             ) : (
@@ -153,7 +153,7 @@ export function SettingsPage() {
         <p className="text-[12px] text-muted">
           {full
             ? t("満員です（{0}人まで）。", { 0: MAX_MEMBERS })
-            : tt("いま{0}人（{1}人まで）。このコードかリンクを送ってください。", { 0: data.members.length, 1: MAX_MEMBERS })}
+            : t("いま{0}人（{1}人まで）", { 0: data.members.length, 1: MAX_MEMBERS })}
         </p>
         <p className="my-3 text-center text-[28px] font-extrabold tracking-[0.25em] text-ink num">{data.house.invite_code}</p>
         <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
@@ -168,8 +168,8 @@ export function SettingsPage() {
             </Button>
           ) : (
             <a
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#06C755] text-sm font-semibold text-white"
-              href={`https://line.me/R/msg/text/?${encodeURIComponent(inviteText)}`}
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#06C755] text-sm font-bold text-ink"
+              href={`https://line.me/R/msg/text/?${encodeURIComponent(plain(inviteText))}`}
               target="_blank"
               rel="noreferrer"
             >
@@ -203,13 +203,13 @@ export function SettingsPage() {
                     : navigate(`/expenses?who=${m.user_id}`)
                 }
                 className="flex min-w-[9rem] flex-1 items-center gap-3 text-left"
-                aria-label={m.user_id === me ? t("自分のプロフィールへ") : t("{0}の記録を見る", { 0: p.display_name })}
               >
                 <PersonAvatar p={p} size={36} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[14px] font-semibold text-ink">
+                  <p className="break-words text-[14px] font-semibold leading-snug text-ink">
                     {p.display_name}
                     {m.user_id === me && <span className="ml-1 text-[12px] font-normal text-muted">{t("（自分）")}</span>}
+                    <span className="sr-only">{m.user_id === me ? t("自分のプロフィールへ") : t("{0}の記録を見る", { 0: p.display_name })}</span>
                   </p>
                   {m.role === "owner" && <Badge tone="brand">{t("作成者")}</Badge>}
                 </div>
@@ -250,7 +250,7 @@ export function SettingsPage() {
       <SectionTitle>{t("表示（この端末だけ）")}</SectionTitle>
       <Card className="p-5">
         <ModeSwitch className="w-full [&>button]:flex-1" />
-        <p className="mt-2 text-[12.5px] leading-[1.6] text-muted">{tt("見え方だけが変わります。記録の金額とほかの人の画面は変わりません。")}</p>
+        <p className="mt-2 text-[12.5px] leading-[1.6] text-muted">{t("この端末の見え方だけが変わります")}</p>
       </Card>
       <SectionTitle>{t("記録の通貨（グループの全員）")}</SectionTitle>
       <Card className="p-5">
@@ -258,7 +258,7 @@ export function SettingsPage() {
           label={t("通貨")}
           hint={
             currencyBlocked
-              ? t("まだ精算していない記録（{open}件）や受け取り待ちの支払い（{pending}件）があるあいだは変えられません。精算を済ませてから変えてください。", {
+              ? t("精算がすべて終わると変えられます（精算前 {open}件・受け取り待ち {pending}件）", {
                   open: openCount,
                   pending: pendingCount,
                 })
@@ -310,7 +310,7 @@ export function SettingsPage() {
           <ul className="list-disc space-y-1.5 pl-5">
             <li>{tt("これまでの記録と精算は、記録したときの通貨のまま残ります。")}</li>
             {fixedRecurring > 0 && (
-              <li>{tt("金額が決まっている固定費（{n}件）は、金額を入れ直すまで自動で記録されません。", { n: fixedRecurring })}</li>
+              <li>{tt("固定費{n}件は、金額を入れ直すまで自動で記録されません。", { n: fixedRecurring })}</li>
             )}
             <li>{tt("今月からの予算は入れ直してください。")}</li>
             <li>{tt("グループの全員に反映されます。")}</li>
@@ -335,7 +335,7 @@ export function SettingsPage() {
                 onClick={() => setColor(c)}
                 aria-label={t("色 {0}", { 0: c })}
                 aria-pressed={color === c}
-                className={cn("flex size-8 items-center justify-center rounded-full ring-offset-2", color === c && "ring-2 ring-ink/70")}
+                className={cn("flex size-10 items-center justify-center rounded-full ring-offset-2", color === c && "ring-2 ring-ink/70")}
                 style={{ backgroundColor: c }}
               >
                 {color === c && <Check className="size-4 text-white" strokeWidth={3} />}
@@ -369,7 +369,7 @@ export function SettingsPage() {
                 // 乗っ取られていた場合に備えて、ほかの端末のログインを切る（この端末はそのまま）
                 await supabase.auth.signOut({ scope: "others" }).catch(() => undefined);
               },
-              t("パスワードを変えました（ほかの端末はログアウトしました）"),
+              t("パスワードを変えました（ほかの端末はログアウト）"),
             );
           }}
         >
@@ -385,9 +385,14 @@ export function SettingsPage() {
             {t("変更")}
           </Button>
         </form>
-        <p className="mt-2 text-[12px] leading-[1.7] text-muted">
-          {tt("忘れたときは、ログイン画面の「パスワードを忘れたとき」から、復旧コードか、ほかのメンバーが出した再設定コードで決め直せます。")}
-        </p>
+        <Points
+          tone="muted"
+          className="mt-3"
+          items={[
+            { icon: <LogIn />, text: t("忘れたら、ログイン画面の「パスワードを忘れたとき」へ") },
+            { icon: <KeyRound />, text: t("復旧コードか、メンバーが出す再設定コードで戻せます") },
+          ]}
+        />
       </Card>
       <div id="recovery" className="scroll-mt-20" />
       <SectionTitle>{t("復旧コード")}</SectionTitle>
@@ -400,9 +405,14 @@ export function SettingsPage() {
             ) : (
               <p className="font-semibold text-warn">{t("まだありません")}</p>
             )}
-            <p className="mt-0.5 text-muted">
-              {tt("12桁のコードです。1人のときでも、これがあればパスワードを決め直せます。コードは作ったときに1回だけ表示されます。")}
-            </p>
+            <Points
+              tone="muted"
+              className="mt-2"
+              items={[
+                { icon: <KeyRound />, text: t("1人でもパスワードを戻せる、12桁のコード") },
+                { icon: <Eye />, text: t("作ったときに1回だけ表示されます") },
+              ]}
+            />
           </div>
         </div>
         <Button
@@ -441,26 +451,30 @@ export function SettingsPage() {
         <Button variant="danger-ghost" onClick={() => supabase.auth.signOut()}>
           <LogOut /> {t("ログアウト")}
         </Button>
-        <p className="text-center text-[12px] leading-relaxed text-muted">
-          {tt("データは同じグループのメンバーだけが見られます（データベースの行単位のアクセス制御で保護）。")}
-        </p>
+        <p className="text-center text-[12px] leading-relaxed text-muted">{t("記録はグループのメンバーだけが見られます")}</p>
       </div>
       <Dialog
         open={!!resetFor}
         onClose={() => setResetFor(null)}
         title={t("{0}の再設定コード", { 0: resetFor?.name })}
-        description={t(
-          "本人に伝えてください。ログイン画面の「パスワードを忘れたとき」で、このコードと新しいパスワードを入れます。30分有効で、1回使うと無効になります。あなたが出したことは本人のホームにも表示されます。",
-        )}
+        description={t("このコードを本人に伝えてください")}
         footer={<Button onClick={() => setResetFor(null)}>{t("閉じる")}</Button>}
       >
         <p className="rounded-2xl bg-canvas py-4 text-center text-[34px] font-extrabold tracking-[0.3em] text-ink num">{resetFor?.code}</p>
+        <Points
+          className="mt-4"
+          items={[
+            { icon: <LogIn />, text: t("ログイン画面の「パスワードを忘れたとき」で使います") },
+            { icon: <Clock />, text: t("30分間・1回だけ使えます") },
+            { icon: <Bell />, text: t("あなたが出したことは、本人に知らされます") },
+          ]}
+        />
       </Dialog>
       <Dialog
         open={!!removing}
         onClose={() => setRemoving(null)}
         title={removing === me ? t("このグループから抜けますか？") : t("{0}をグループから外しますか？", { 0: target?.display_name })}
-        description={t("まだ精算していない支出や、受け取りが済んでいない支払いが残っていると外せません。過去の精算の記録は残ります。")}
+        description={t("精算がすべて終わっていると外せます。過去の記録は残ります。")}
         footer={
           <>
             <Button variant="outline" onClick={() => setRemoving(null)}>

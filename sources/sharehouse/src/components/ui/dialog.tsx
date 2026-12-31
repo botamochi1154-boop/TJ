@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { t } from "@/lib/i18n";
 import { ph } from "@/lib/phrase";
@@ -28,10 +28,30 @@ export function Dialog({
   dismissible?: boolean;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const descId = useId();
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && dismissible && onClose();
+    // 閉じたら、開く前にいた場所（押したボタン）へフォーカスを戻す
+    const opener = document.activeElement as HTMLElement | null;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && dismissible) onClose();
+      // Tab でダイアログの外に出ないようにする（キーボード・読み上げ利用者向け）
+      if (e.key === "Tab" && panelRef.current) {
+        const items = [...panelRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])')];
+        if (!items.length) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (e.shiftKey && (document.activeElement === first || document.activeElement === panelRef.current)) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
     document.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -39,6 +59,7 @@ export function Dialog({
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
+      opener?.focus?.();
     };
   }, [open, onClose, dismissible]);
 
@@ -47,7 +68,7 @@ export function Dialog({
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="presentation">
       <button
         aria-label={t("閉じる")}
-        tabIndex={dismissible ? 0 : -1}
+        tabIndex={-1}
         className="absolute inset-0 bg-[#0d1a14]/40 backdrop-blur-[2px] animate-in-fade"
         onClick={() => dismissible && onClose()}
       />
@@ -56,6 +77,8 @@ export function Dialog({
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={description ? descId : undefined}
         className={cn(
           "relative w-full max-w-md rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-xl outline-none animate-in-up sm:rounded-3xl sm:pb-5",
           className,
@@ -64,8 +87,14 @@ export function Dialog({
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-line sm:hidden" />
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-[17px] font-bold text-ink">{title}</h2>
-            {description && <p className="mt-1.5 text-[13.5px] leading-[1.75] text-muted">{ph(description)}</p>}
+            <h2 id={titleId} className="text-[17px] font-bold text-ink">
+              {title}
+            </h2>
+            {description && (
+              <p id={descId} className="mt-1.5 text-[13.5px] leading-[1.75] text-muted">
+                {ph(description)}
+              </p>
+            )}
           </div>
           {dismissible && (
             <button onClick={onClose} className="-m-2 rounded-lg p-2 text-muted hover:bg-canvas" aria-label={t("閉じる")}>

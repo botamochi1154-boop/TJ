@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, Pencil } from "lucide-react";
-import { CategoryBadge, Money, PageHeader, ProgressBar, YenInput } from "@/components/bits";
+import { CalendarDays, ChevronLeft, ChevronRight, CopyCheck, Pencil, UserMinus } from "lucide-react";
+import { CategoryBadge, Money, PageHeader, Points, ProgressBar, YenInput } from "@/components/bits";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
@@ -74,7 +74,7 @@ export function BudgetPage() {
       </div>
       {staleCount > 0 && (
         <Alert tone="warn" className="mb-4" title={t("予算を入れ直してください")}>
-          {t("通貨を変えたので、前の通貨の予算は使えません。金額は換算していません。")}
+          {t("通貨を変えたため、入れ直してください。")}
         </Alert>
       )}
       <div className="space-y-3">
@@ -97,7 +97,7 @@ export function BudgetPage() {
                 </div>
                 <button
                   onClick={() => open(scope)}
-                  className="flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-semibold text-brand-700 hover:bg-brand-50"
+                  className="-my-1.5 -mr-1.5 flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-[13px] font-semibold text-brand-700 hover:bg-brand-50"
                 >
                   <Pencil className="size-3.5" />
                   {eff ? t("変更") : t("設定する")}
@@ -106,8 +106,8 @@ export function BudgetPage() {
               <button
                 className="block w-full text-left"
                 onClick={() => navigate(`/expenses?month=${month.slice(0, 7)}${scope === "total" ? "" : `&cat=${scope}`}`)}
-                aria-label={t("{0}の記録を見る", { 0: scopeLabel(scope) })}
               >
+                <span className="sr-only">{t("{0}の記録を見る", { 0: scopeLabel(scope) })}</span>
                 <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-2">
                   {eff ? (
                     <Money value={used} currency={eff.currency} className={big ? "text-[22px] font-extrabold text-ink" : "text-[16px] font-bold text-ink"} />
@@ -124,7 +124,7 @@ export function BudgetPage() {
                 </div>
                 {eff && (
                   <>
-                    <ProgressBar value={used} max={eff.amount} color={scope === "total" ? undefined : CATEGORIES[scope].color} className="mt-2" />
+                    <ProgressBar value={used} max={eff.amount} color={scope === "total" ? undefined : CATEGORIES[scope].color} className="mt-2" label={scopeLabel(scope)} />
                     <p className="mt-1 text-right text-[12px] text-muted num">
                       {Math.round((used / eff.amount) * 100)}%{dot()}
                       {used <= eff.amount
@@ -138,11 +138,15 @@ export function BudgetPage() {
           );
         })}
       </div>
-      <p className="mt-4 px-1 text-[12px] leading-relaxed text-muted">
-        {tt(
-          "使用額は立て替えた日の月で数えます（精算済みも含む）。1人だけが負担する個人立替と、直接返したお金は数えません。金額をタップすると、その月の記録が見られます。設定がない月は、前の月の予算を引き継ぎます。",
-        )}
-      </p>
+      <Points
+        tone="muted"
+        className="mt-5 px-1"
+        items={[
+          { icon: <CalendarDays />, text: t("立て替えた日の月に数えます（精算済みも含む）") },
+          { icon: <UserMinus />, text: t("個人立替と「直接返した」は数えません") },
+          { icon: <CopyCheck />, text: t("設定がない月は、前の月を引き継ぎます") },
+        ]}
+      />
       <Dialog
         open={editing !== null}
         onClose={() => setEditing(null)}

@@ -24,11 +24,11 @@ export function ExpenseRow({ e, showDate }: { e: Expense; showDate?: boolean }) 
           <ArrowRight className="size-5" />
         </span>
         <div className="min-w-0 flex-1">
-          {/* 名前が切れないよう、見出しは「誰 → 誰」だけにして「直接返した」は2行目に */}
-          <p className="truncate text-[14px] font-semibold text-ink">
+          {/* 見切れないよう、名前も説明も折り返す */}
+          <p className="break-words text-[14px] font-semibold leading-snug text-ink">
             {person(e.paid_by).display_name} → {person(to).display_name}
           </p>
-          <p className="truncate text-[12px] text-muted">
+          <p className="mt-0.5 break-words text-[12px] leading-[1.5] text-muted">
             {showDate && `${formatDate(e.spent_on)}${dot()}`}
             {t("直接返した")}
             {e.memo && `${dot()}${e.memo}`}
@@ -51,12 +51,12 @@ export function ExpenseRow({ e, showDate }: { e: Expense; showDate?: boolean }) 
     <button onClick={() => navigate(`/edit/${e.id}`)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-canvas/60">
       <CategoryBadge category={e.category} />
       <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-1 truncate text-[14px] font-semibold text-ink">
-          {e.recurring_id && <Repeat className="size-3.5 shrink-0 text-brand-600" aria-label={t("固定費")} />}
-          <span className="truncate">{expenseTitle(e)}</span>
+        {/* 見切れないよう、タイトルは2行まで・説明は折り返す */}
+        <p className="flex items-start gap-1 text-[14px] font-semibold leading-snug text-ink">
+          {e.recurring_id && <Repeat className="mt-[3px] size-3.5 shrink-0 text-brand-600" aria-label={t("固定費")} />}
+          <span className="line-clamp-2 min-w-0 break-words">{expenseTitle(e)}</span>
         </p>
-        {/* 名前が切れないよう先に置き、切れてもよい日付・割り方をあとに */}
-        <p className="truncate text-[12px] text-muted">
+        <p className="mt-0.5 break-words text-[12px] leading-[1.5] text-muted">
           {t("{name}が立替", { name: person(e.paid_by).display_name })}
           {showDate && `${dot()}${formatDate(e.spent_on)}`}
           {dot()}
@@ -100,7 +100,7 @@ export function PairLine({
           <ArrowRight className="size-3.5 shrink-0 text-muted" />
           <PersonAvatar p={person(to)} size={size} />
         </span>
-        <span className={cn("truncate font-semibold text-ink-soft", big ? "text-[13px]" : "text-[12px]")}>
+        <span className={cn("break-words font-semibold leading-snug text-ink-soft", big ? "text-[13px]" : "text-[12px]")}>
           {person(from).display_name} → {person(to).display_name}
         </span>
       </span>
@@ -134,9 +134,10 @@ export function TransferRow({ t: tr, linkToClosing = true }: { t: Transfer; link
         <button
           onClick={() => navigate(`/closing/${tr.closing_id}`)}
           className="flex w-full items-center gap-2"
-          aria-label={t("第{0}回の精算を見る", { 0: seq ?? "" })}
         >
           {head}
+          {/* 読み上げの名前は「見えている文字＋補足」にする（WCAG 2.5.3） */}
+          <span className="sr-only">{t("第{0}回の精算を見る", { 0: seq ?? "" })}</span>
           <ChevronRight className="size-4 shrink-0 text-line" />
         </button>
       ) : (
@@ -159,7 +160,7 @@ export function TransferRow({ t: tr, linkToClosing = true }: { t: Transfer; link
         )}
         <div className="flex gap-1.5">
           {me === tr.from_user && status === "todo" && (
-            <Button size="sm" onClick={() => act("sent", t("「払った」にしました。相手が「受け取った」を押すと完了です"))} loading={busy} disabled={offline}>
+            <Button size="sm" onClick={() => act("sent", t("「払った」にしました。相手が受け取ったら完了です"))} loading={busy} disabled={offline}>
               {t("払った")}
             </Button>
           )}
@@ -203,7 +204,7 @@ export function BalanceTable({
           <>
             <PersonAvatar p={person(r.userId)} size={36} />
             <div className="min-w-0 flex-1 text-left">
-              <p className="truncate text-[14px] font-bold text-ink">
+              <p className="break-words text-[14px] font-bold leading-snug text-ink">
                 {person(r.userId).display_name}
                 {r.userId === me && <span className="ml-1 text-[12px] font-normal text-muted">{t("（自分）")}</span>}
               </p>

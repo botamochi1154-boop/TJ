@@ -4,7 +4,7 @@ import { LoaderCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl font-semibold transition-[background-color,box-shadow,color,transform] duration-150 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98] [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl font-semibold transition-[background-color,box-shadow,color,transform] duration-150 select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98] [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -17,7 +17,8 @@ export const buttonVariants = cva(
         "link": "text-brand-700 underline-offset-4 hover:underline px-0 h-auto",
       },
       size: {
-        sm: "h-9 px-3 text-[13px] [&_svg]:size-4",
+        // 見た目は36px、押せる範囲は上下に4pxずつ広げて44px
+        sm: "relative h-9 px-3 text-[13px] [&_svg]:size-4 after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']",
         md: "h-11 px-4 text-sm [&_svg]:size-[18px]",
         lg: "h-12 px-5 text-[15px] [&_svg]:size-5",
         icon: "size-10 [&_svg]:size-5",

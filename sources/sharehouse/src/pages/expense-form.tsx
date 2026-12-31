@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { ArrowRight, Lock, Repeat, Trash2 } from "lucide-react";
-import { CategoryBadge, Money, PageHeader, PersonAvatar, Segmented, YenInput, amountLabel } from "@/components/bits";
+import { CategoryBadge, Money, PageHeader, PersonAvatar, Segmented, StickyActions, YenInput, amountLabel } from "@/components/bits";
 import { SplitEditor, splitError, useSplit, useSplitResult } from "@/components/split-editor";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -32,7 +32,7 @@ export function ExpenseFormPage({ expenseId, query }: { expenseId?: string; quer
     return (
       <>
         <PageHeader title={t("支出")} back="/expenses" />
-        <Alert tone="warn">{tt("この支出は見つかりませんでした。消されたか、13か月より前の精算済みの支出です。")}</Alert>
+        <Alert tone="warn">{tt("見つかりません。削除されたか、1年以上前の精算済みの記録です。")}</Alert>
       </>
     );
   }
@@ -151,7 +151,7 @@ function ExpenseForm({ existing, recurringId, recurringMonth }: { existing?: Exp
         />
       )}
       {error && <Alert tone="danger">{error}</Alert>}
-      {offline && <Alert tone="warn">{tt("オフラインのため保存できません。電波が戻ってから保存してください。")}</Alert>}
+      {offline && <Alert tone="warn">{tt("オフラインです。つながってから保存してください。")}</Alert>}
       {/* 1人のうちに記録すると、あとから入った人には割り振られない（初めての人が「先に入れておこう」として困らないように） */}
       {!existing && data.members.length < 2 && (
         <Alert
@@ -163,7 +163,7 @@ function ExpenseForm({ existing, recurringId, recurringMonth }: { existing?: Exp
             </Button>
           }
         >
-          {t("いま記録すると自分だけの立て替えになり、あとから入った人には割り振られません。")}
+          {t("今はあなた1人なので、あとから入る人には割り振られません。")}
         </Alert>
       )}
       {(rec || existing?.recurring_id) && (
@@ -205,17 +205,19 @@ function ExpenseForm({ existing, recurringId, recurringMonth }: { existing?: Exp
         expenses={data.expenses}
         category={category}
       />
-      <Button type="submit" size="lg" className="w-full" loading={busy} disabled={offline}>
-        {existing ? t("更新する") : t("記録する")}
-      </Button>
+      <StickyActions>
+        <Button type="submit" size="lg" className="w-full" loading={busy} disabled={offline}>
+          {existing ? t("更新する") : t("記録する")}
+        </Button>
+      </StickyActions>
       <Dialog
         open={confirmDelete}
         onClose={() => setConfirmDelete(false)}
         title={t("この支出を削除しますか？")}
         description={
           existing?.recurring_id
-            ? t("削除すると貸し借りから外れ、この月の固定費は「なし」になります（自動で作り直されません）。元には戻せません。")
-            : t("削除すると、貸し借りからも外れます。元には戻せません。")
+            ? t("この月の固定費は「なし」になります。元に戻せません。")
+            : t("貸し借りからも外れます。元に戻せません。")
         }
         footer={
           <>
@@ -323,7 +325,7 @@ function TransferForm({ presetFrom, presetTo, presetAmount }: { presetFrom?: str
               )}
             >
               <PersonAvatar p={person(u)} size={30} />
-              <span className={cn("max-w-full truncate text-[11.5px] font-semibold", on ? "text-brand-800" : "text-ink-soft")}>
+              <span className={cn("max-w-full line-clamp-2 break-all text-center text-[12px] font-semibold leading-tight", on ? "text-brand-800" : "text-ink-soft")}>
                 {u === me ? t("自分") : person(u).display_name}
               </span>
             </button>
@@ -351,7 +353,7 @@ function TransferForm({ presetFrom, presetTo, presetAmount }: { presetFrom?: str
           <YenInput id="tamount" large value={amountText} onChange={setAmountText} invalid={!!amountText && !amount} />
           {/* 全額を最初から入れているので、一部だけ返した人が直し忘れないように */}
           {prefilled && amountText === prefilled && (
-            <p className="mt-1.5 text-[12px] leading-[1.6] text-muted">{t("いまの貸し借りの全額を入れてあります。一部だけ返したときは、金額を直してください。")}</p>
+            <p className="mt-1.5 text-[12px] leading-[1.6] text-muted">{t("全額を入れてあります。一部だけなら直してください。")}</p>
           )}
         </Field>
         {/* 記録したあとの2人の残高（向きの間違い・返しすぎに気づけるように） */}
@@ -368,7 +370,7 @@ function TransferForm({ presetFrom, presetTo, presetAmount }: { presetFrom?: str
               [to, preview.toBefore, preview.toAfter],
             ].map(([u, b, a]) => (
               <div key={u as string} className="mt-1.5 num">
-                <b className="block truncate text-ink">{u === me ? t("自分") : person(u as string).display_name}</b>
+                <b className="block break-words text-ink">{u === me ? t("自分") : person(u as string).display_name}</b>
                 <p className="flex flex-wrap items-baseline gap-x-1.5">
                   <span className="whitespace-nowrap">{netLabel(b as number)}</span>
                   <span aria-hidden>→</span>
@@ -389,11 +391,13 @@ function TransferForm({ presetFrom, presetTo, presetAmount }: { presetFrom?: str
         </div>
       </Card>
       <p className="px-1 text-[12px] leading-relaxed text-muted">
-        {tt("立て替えてもらった分を、精算を待たずに現金や送金アプリで返したときに記録します。いまの貸し借りからすぐ差し引かれます。")}
+        {tt("精算を待たずに、現金や送金アプリで返したときに記録します。")}
       </p>
-      <Button type="submit" size="lg" className="w-full" loading={busy} disabled={offline}>
-        {t("返したお金を記録する")}
-      </Button>
+      <StickyActions>
+        <Button type="submit" size="lg" className="w-full" loading={busy} disabled={offline}>
+          {t("返したお金を記録する")}
+        </Button>
+      </StickyActions>
     </form>
   );
 }
@@ -477,7 +481,7 @@ function PersonLink({ id, size = 26, withName }: { id: string; size?: number; wi
       aria-label={t("{0}の支出", { 0: person(id).display_name })}
     >
       <PersonAvatar p={person(id)} size={size} />
-      {withName && <span className="truncate text-[14px] text-ink">{person(id).display_name}</span>}
+      {withName && <span className="min-w-0 break-words text-[14px] text-ink">{person(id).display_name}</span>}
     </button>
   );
 }
@@ -489,7 +493,7 @@ function ClosingNote({ seq, id }: { seq: number; id: string }) {
       className="mb-4 flex w-full items-center gap-2 rounded-xl border border-[#D6E3F3] bg-[#EEF4FB] px-4 py-3 text-left text-[13px] text-[#244E7E]"
     >
       <Lock className="size-4 shrink-0" />
-      <span className="flex-1">{tt("精算済み：第{n}回の精算に含まれているため、変更できません。", { n: seq })}</span>
+      <span className="flex-1">{tt("第{n}回で精算済みのため、変更できません。", { n: seq })}</span>
       <span className="shrink-0 font-semibold">{t("第{n}回を見る", { n: seq })}</span>
       <ArrowRight className="size-4 shrink-0" />
     </button>
@@ -509,7 +513,7 @@ function ClosedExpense({ e }: { e: Expense }) {
             <CategoryBadge category={e.category} size={44} />
           </button>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[15px] font-bold text-ink">{expenseTitle(e)}</p>
+            <p className="break-words text-[15px] font-bold leading-snug text-ink">{expenseTitle(e)}</p>
             <p className="text-[12px] text-muted">
               {formatDateLong(e.spent_on)}
               {dot()}
