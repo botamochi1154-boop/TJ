@@ -4,5 +4,8 @@
   "compatibility_date": "2026-12-17",
   "workers_dev": true,
   "main": "worker/index.js",
-  "assets": { "directory": "./public", "binding": "ASSETS" }
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  // ホールデムの「台」。migrations は一度公開したら書き換えない
+  "durable_objects": { "bindings": [{ "name": "HOLDEM", "class_name": "HoldemRoom" }] },
+  "migrations": [{ "tag": "holdem-v1", "new_sqlite_classes": ["HoldemRoom"] }]
 }
