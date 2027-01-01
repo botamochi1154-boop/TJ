@@ -1,0 +1,74 @@
+@import 'tailwindcss';
+
+@font-face { font-family: 'Barlow SC'; font-weight: 500; font-display: swap; src: url('./fonts/barlow-semi-condensed-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow SC'; font-weight: 600; font-display: swap; src: url('./fonts/barlow-semi-condensed-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow SC'; font-weight: 700; font-display: swap; src: url('./fonts/barlow-semi-condensed-latin-700-normal.woff2') format('woff2'); }
+
+@theme {
+  --color-ground: #080c17;
+  --color-panel: #0e1526;
+  --color-raised: #17203a;
+  --color-edge: #2b3856;
+  --color-ink: #e7e9ed;
+  --color-dim: #9babc6;
+  --color-bone: #eef2fa;
+  --color-fold: #5d7fa3;
+  --color-call: #41906d;
+  --color-raise: #bf5644;
+  --color-gold: #f0c64a;
+  --color-stack: #6ccbee;
+  --font-sans: 'Barlow SC', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, sans-serif;
+  --ease-snap: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* 文字は4段階だけ: 主要数値 / ボタン・小見出し数値 / 本文・見出し / 補足 */
+  --text-num: 24px;   --text-num--line-height: 32px;
+  --text-key: 18px;   --text-key--line-height: 24px;
+  --text-body: 15px;  --text-body--line-height: 24px;
+  --text-cap: 12px;   --text-cap--line-height: 16px;
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  html { color-scheme: dark; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--color-ground); color: var(--color-ink);
+    font-size: 15px; line-height: 24px; font-weight: 500;
+    -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+    overflow: hidden; overscroll-behavior: none;
+  }
+  * { min-width: 0; }
+  button { cursor: pointer; touch-action: manipulation; white-space: nowrap; }
+  :focus-visible { outline: 2px solid var(--color-bone); outline-offset: 2px; }
+}
+
+.num { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1; white-space: nowrap; }
+.scroller { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--color-edge) transparent; }
+
+/* 解説文。行頭に句読点や小書き文字を置かず、長い英数字でも横にはみ出さない */
+.prose-ja { line-height: 26px; line-break: strict; overflow-wrap: anywhere; text-wrap: pretty; }
+
+/* スクロール領域の上下端。文字が途中で切れて見えないよう背景色へ溶かす */
+.fade-y::before, .fade-y::after { content: ''; position: absolute; inset-inline: 0; z-index: 1; pointer-events: none; }
+.fade-y::before { top: 0; height: 16px; background: linear-gradient(var(--color-panel), transparent); }
+.fade-y::after { bottom: 0; height: 32px; background: linear-gradient(transparent, var(--color-panel)); }
+
+/* ── カード ── --cw = カード幅 */
+.card {
+  position: relative; flex: none; width: var(--cw); height: calc(var(--cw) * 1.4);
+  border-radius: calc(var(--cw) * .1);
+  background: linear-gradient(160deg, #fdfcf9, #efece4 75%, #e3dfd5);
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgb(0 0 0 / .18), 0 1px 0 #b9b4a8, 0 2px 0 #8f8b81, 0 5px 10px rgb(0 0 0 / .42);
+  user-select: none;
+}
+.card b { position: absolute; left: 9%; top: 5%; font-size: calc(var(--cw) * .56); line-height: 1; font-weight: 700; letter-spacing: -.03em; }
+.card svg.pip { position: absolute; right: 9%; bottom: 8%; width: 52%; height: auto; }
+.card svg.mini { position: absolute; left: 11%; top: 47%; width: 21%; height: auto; }
+.card-back {
+  background: #27364d;
+  background-image: repeating-linear-gradient(45deg, rgb(255 255 255 / .07) 0 2px, transparent 2px 5px), repeating-linear-gradient(-45deg, rgb(255 255 255 / .07) 0 2px, transparent 2px 5px);
+  box-shadow: inset 0 0 0 calc(var(--cw) * .07) #e8e4da, 0 1px 0 #8f8b81, 0 4px 8px rgb(0 0 0 / .4);
+}
+.slot { flex: none; width: var(--cw); height: calc(var(--cw) * 1.4); border-radius: calc(var(--cw) * .1); border: 1px solid rgb(255 255 255 / .1); background: rgb(0 0 0 / .1); }
+.table-cards { --cw: clamp(40px, min(14cqw, 12cqh), 72px); }
+.table-hero { --cw: clamp(56px, min(19cqw, 17cqh), 96px); }
+.table-back { --cw: clamp(24px, 7cqh, 38px); }
