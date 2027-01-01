@@ -9,6 +9,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-title" content="FELT">
+<meta name="claude:search" content="物理チップなしでテキサスホールデムを遊ぶためのスマホ用チップ管理アプリ。ポット、サイドポット、ブラインド、ディーラーボタンを自動で計算し、Fold・Call・Raise・All-inを大きなボタンで記録します。1台を手番の人に回すパス&プレイ、ブラインドタイマー、履歴と取り消しに対応。ダークなポーカーテーブル風の画面。">
 <style>
 :root{
   /* Layout: one column. A big felt-green card (pot + whose turn), a plain player list, and a 2x2 action pad pinned to the bottom. */
@@ -31,11 +32,16 @@
   --sab:env(safe-area-inset-bottom,0px);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
+body{color-scheme:dark}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.45;overscroll-behavior-y:none}
 body.locked{overflow:hidden}
 #app{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
 .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
-button,select{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;padding:0}
+button,select{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+main{display:contents}
+h2.flabel{margin:0}
+.sheet-title:focus,.ho-name:focus{outline:none}
 button:disabled{opacity:.3;cursor:default}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 input{font:inherit;color:inherit}
@@ -84,14 +90,13 @@ select.inp{appearance:none;-webkit-appearance:none}
 
 /* ---------- game header ---------- */
 .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;padding:calc(8px + var(--sat)) 12px 8px;background:var(--bg);border-bottom:1px solid var(--line)}
-.ib{width:58px;height:52px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:var(--card);border:1px solid var(--line);flex:none;font-size:10.5px;font-weight:700;color:var(--ink-2)}
+.ib{width:58px;height:52px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:var(--card);border:1px solid var(--line);flex:none;font-size:13px;font-weight:700;color:var(--ink-2);line-height:1.1}
 .ib svg{color:var(--ink)}
 .ib.sm{width:44px;height:44px}
 .blinds{flex:1;min-width:0;height:52px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
 .blinds b{font-size:20px;font-weight:800}
 .blinds b em{font-style:normal;font-size:14px;color:var(--ink-2)}
 .blinds span{font-size:13px;color:var(--ink-2);font-weight:700}
-.blinds .up{color:#1d1500;background:var(--raise);border-radius:5px;padding:0 5px;margin-left:4px;font-size:11px}
 .js-tmr{font-weight:800;color:var(--ink)}
 .js-tmr.warn{color:var(--raise)}
 .js-tmr.paused{color:var(--ink-2)}
@@ -101,6 +106,7 @@ select.inp{appearance:none;-webkit-appearance:none}
 .sum{margin:12px 12px 0;padding:14px 16px 16px;border-radius:22px;background:var(--felt);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
 .dealbar{margin:-2px -4px 10px;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.28);color:#ffe39c;font-weight:800;font-size:15px;text-align:center}
 .sum-top{display:flex;justify-content:space-between;align-items:center;font-weight:700;color:rgba(255,255,255,.8);font-size:14px}
+.nextup{color:#ffd58a;font-weight:800}
 .street{font-size:15px;font-weight:900;letter-spacing:.06em;color:#fff;background:rgba(0,0,0,.25);padding:2px 10px;border-radius:8px}
 .pot{text-align:center;margin:6px 0 4px}
 .pot small{display:block;font-size:14px;font-weight:700;color:rgba(255,255,255,.75)}
@@ -122,7 +128,7 @@ select.inp{appearance:none;-webkit-appearance:none}
 /* ---------- player list ---------- */
 .plist{margin:12px 12px 0;border-radius:18px;background:var(--card);border:1px solid var(--line);overflow:hidden}
 .ph,.pr{display:grid;grid-template-columns:1fr 84px 92px;align-items:center;gap:6px;padding:0 14px}
-.ph{min-height:34px;font-size:12.5px;font-weight:700;color:var(--ink-2);border-bottom:1px solid var(--line)}
+.ph{min-height:34px;font-size:13px;font-weight:700;color:var(--ink-2);border-bottom:1px solid var(--line)}
 .ph span:not(:first-child),.pr .bt,.pr .sk{text-align:right}
 .pr{min-height:52px;border-bottom:1px solid var(--line)}
 .pr:last-child{border-bottom:0}
@@ -131,15 +137,15 @@ select.inp{appearance:none;-webkit-appearance:none}
 .pr .nm small{display:block;font-size:13px;color:var(--ink-2);font-weight:700}
 .pr .nm>div{min-width:0}
 .d,.d0{width:24px;height:24px;flex:none}
-.d{border-radius:50%;background:#fff;color:#111;font-size:12px;font-weight:900;display:grid;place-items:center}
+.d{border-radius:50%;background:#fff;color:#111;font-size:13px;font-weight:900;display:grid;place-items:center}
 .pr .bt{font-size:18px;font-weight:800;line-height:1.1}
-.pr .bt small{display:block;font-size:11.5px;font-weight:800;color:#e2b7ff}
+.pr .bt small{display:block;font-size:13px;font-weight:800;color:#e2b7ff}
 .pr .sk{font-size:19px;font-weight:800;color:var(--gold)}
 .pr .st{font-size:13px;font-weight:800;color:var(--ink-2)}
 .pr .win{color:var(--gold)}
 .pr.active{background:rgba(243,201,95,.12);box-shadow:inset 4px 0 0 var(--gold)}
-.pr.folded{opacity:.45}
-.pr.out{opacity:.3}
+.pr.folded{opacity:.6}
+.pr.out{opacity:.5}
 
 /* ---------- action pad ---------- */
 .grow{flex:1;min-height:12px}
@@ -152,7 +158,7 @@ select.inp{appearance:none;-webkit-appearance:none}
 .act.check{background:#1b5e43;color:#d8fbe8}
 .act.call{background:var(--call);color:#03170d}
 .act.raise{background:var(--raise);color:#1d1200}
-.act.allin{background:var(--allin);color:#fff}
+.act.allin{background:#8b3fe0;color:#fff}
 
 /* ---------- showdown / result ---------- */
 .panel{margin:12px 12px 0;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
@@ -167,14 +173,14 @@ select.inp{appearance:none;-webkit-appearance:none}
 .wline{font-size:17px;font-weight:800}
 .wline small{display:block;color:var(--ink-2);font-weight:600;font-size:13px}
 .rrow{display:grid;grid-template-columns:1fr 90px 90px;align-items:center;gap:6px;min-height:46px;border-top:1px solid var(--line);font-size:16px}
-.rrow.h{min-height:30px;font-size:12.5px;color:var(--ink-2);font-weight:700;border-top:0}
+.rrow.h{min-height:30px;font-size:13px;color:var(--ink-2);font-weight:700;border-top:0}
 .rrow>div:not(:first-child){text-align:right}
 .rrow .num{font-size:19px;font-weight:800}
 .rrow .nm{display:flex;align-items:center;gap:8px;min-width:0}
 .rrow .nm span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .up .net{color:#8ff3bf}
 .down .net{color:#ff9d96}
-.rebuy{min-height:32px;padding:0 10px;border-radius:8px;background:var(--card-2);border:1px solid var(--line);font-size:12.5px;font-weight:800;flex:none}
+.rebuy{min-height:44px;padding:0 12px;border-radius:8px;background:var(--card-2);border:1px solid var(--line);font-size:13px;font-weight:800;flex:none}
 .champ{text-align:center;font-size:24px;font-weight:900;color:var(--gold)}
 .note{font-size:14px;color:#ffe39c;text-align:center;font-weight:700}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -183,7 +189,7 @@ select.inp{appearance:none;-webkit-appearance:none}
 .backdrop{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:40}
 .sheet{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;background:var(--card);border-radius:24px 24px 0 0;border-top:1px solid var(--line);z-index:41;max-height:92%;display:flex;flex-direction:column;animation:up .2s ease-out}
 .sheet-h{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 8px;flex:none}
-.sheet-h b{font-size:19px}
+.sheet-h b{font-size:19px;font-weight:800}
 .sheet-b{overflow-y:auto;padding:4px 16px calc(18px + var(--sab));display:flex;flex-direction:column;gap:14px}
 @keyframes up{from{transform:translateY(40px);opacity:.5}}
 
@@ -249,6 +255,21 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;bac
 #toast{position:fixed;left:50%;top:calc(72px + var(--sat));transform:translate(-50%,-14px);max-width:min(92vw,460px);background:#f6f2e6;color:#13100a;font-weight:800;font-size:15px;padding:12px 18px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 
+@media (max-height:760px){
+  .sum{padding:10px 14px 12px;margin-top:10px}
+  .dealbar{padding:7px 10px;font-size:14px;margin-bottom:8px}
+  .pot{margin:2px 0}
+  .pot small{font-size:13px}
+  .pot b{font-size:46px}
+  .turn{margin-top:8px;padding-top:8px}
+  .who b{font-size:20px}
+  .trio{margin-top:8px}
+  .trio div{padding:6px}
+  .trio b{font-size:24px}
+  .acts{gap:8px;padding-top:10px}
+  .act{min-height:58px;font-size:20px}
+  .pr{min-height:50px}
+}
 @media (max-width:370px){
   .pot b{font-size:50px}
   .trio b{font-size:23px}
@@ -526,7 +547,7 @@ const Engine = (() => {
   const LADDER = (() => {
     const out = [];
     for (let mag = 1; mag <= 1e7; mag *= 10) {
-      [1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 7.5, 8].forEach(c => { const v = c * mag; if (Number.isInteger(v) && (mag === 1 || c !== 8)) out.push(v); });
+      (mag === 1 ? [1, 2, 3, 4, 5] : [1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 7.5]).forEach(c => { const v = c * mag; if (Number.isInteger(v)) out.push(v); });
     }
     return out;
   })();
@@ -555,7 +576,8 @@ if (typeof module !== 'undefined') module.exports = Engine;
    ===================================================================== */
 if (typeof document !== 'undefined') (function UI() {
   const KEY = 'felt-holdem-v1';
-  const HIST_MAX = 150;
+  const HIST_MAX = 120;      // undo steps kept in memory
+  const HIST_SAVED = 60;     // undo steps kept in storage
   const { fmt, ST_EN } = Engine;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -577,23 +599,28 @@ if (typeof document !== 'undefined') (function UI() {
     };
   }
   let S = defaults();
-  const U = { sheet: null, raiseTo: 0, handoff: false, foldArm: false, armed: null, hint: '' };
+  const U = { sheet: null, raiseTo: 0, handoff: false, foldArm: false, armed: null, hint: '', open: {}, shownSheet: null, shownHandoff: false, saveWarned: false };
 
+  function adopt(s) {
+    if (!s || s.v !== 1) return false;
+    const d = defaults();
+    S = Object.assign(d, s, { setup: Object.assign(d.setup, s.setup || {}), prefs: Object.assign(d.prefs, s.prefs || {}) });
+    if (!Array.isArray(S.history)) S.history = [];
+    if (S.screen === 'game' && !(S.game && S.config && S.timer)) S.screen = 'setup';
+    return true;
+  }
   function load() {
-    try {
-      const s = JSON.parse(localStorage.getItem(KEY) || 'null');
-      if (s && s.v === 1) {
-        const d = defaults();
-        S = Object.assign(d, s, { setup: Object.assign(d.setup, s.setup || {}), prefs: Object.assign(d.prefs, s.prefs || {}) });
-        if (S.screen === 'game' && !S.game) S.screen = 'setup';
-      }
-    } catch (e) { /* storage unavailable: start fresh */ }
+    try { adopt(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) { /* storage unavailable: start fresh */ }
   }
   let saveT = null;
-  function save() {
-    clearTimeout(saveT);
-    saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } }, 120);
+  function flush() {
+    clearTimeout(saveT); saveT = null;
+    try { localStorage.setItem(KEY, JSON.stringify(Object.assign({}, S, { history: S.history.slice(-HIST_SAVED) }))); }
+    catch (e) { if (!U.saveWarned) { U.saveWarned = true; toast('この端末では途中経過を保存できません。画面を閉じると最初からになります', 4000); } }
   }
+  function save() { clearTimeout(saveT); saveT = setTimeout(flush, 150); }
+  // undo snapshots leave out the log (it only grows); undo trims the log back by id instead
+  const snapshot = g => JSON.stringify(Object.assign({}, g, { log: null }));
 
   /* ---------- helpers ---------- */
   function toast(msg, ms) {
@@ -650,8 +677,7 @@ if (typeof document !== 'undefined') (function UI() {
   /* ---------- state transitions ---------- */
   function commit(fn, opt) {
     opt = opt || {};
-    // 取り消し用の控えには履歴ログを入れない（入れると保存容量を超え、保存が止まる）。ログは undo で今のログから戻す
-    const before = JSON.stringify(Object.assign({}, S.game, { log: [] }));
+    const before = snapshot(S.game);
     const prev = S.game;
     const g = JSON.parse(JSON.stringify(S.game));
     if (fn(g) === false) return false;
@@ -674,8 +700,9 @@ if (typeof document !== 'undefined') (function UI() {
   function undo() {
     if (!S.history.length) return;
     const prev = S.game;
-    S.game = JSON.parse(S.history.pop());
-    if (!S.game.log.length) S.game.log = prev.log.filter(e => e.id <= S.game.logSeq);
+    const restored = JSON.parse(S.history.pop());
+    if (!Array.isArray(restored.log)) restored.log = prev.log.filter(e => e.id <= (restored.logSeq || 0));
+    S.game = restored;
     const maxId = S.game.log.length ? S.game.log[S.game.log.length - 1].id : 0;
     const removed = prev.log.filter(e => e.id > maxId);
     const shown = removed.filter(e => e.k === 'act').pop() || removed.filter(e => e.k !== 'street').pop();
@@ -687,7 +714,7 @@ if (typeof document !== 'undefined') (function UI() {
     save(); render();
   }
   function nextHand() {
-    if (Engine.eligibleCount(S.game) < 2) { toast('参加できるプレイヤーが2人以上必要です'); return; }
+    if (Engine.eligibleCount(S.game) < 2) { toast('参加できる人が2人未満です。メニューの「名前・スタック・リバイ」で参加に戻すか、リバイしてください', 4500); return; }
     commit(g => Engine.startHand(g, curBlinds()));
     window.scrollTo(0, 0);
   }
@@ -756,44 +783,48 @@ if (typeof document !== 'undefined') (function UI() {
     const h = S.game.hand;
     document.body.classList.toggle('locked', !!U.sheet || (S.prefs.mode === 'pass' && U.handoff && h.phase === 'betting'));
     if (U.sheet === 'raise') updateRaiseUI();
+    const ho = S.prefs.mode === 'pass' && U.handoff && h.phase === 'betting';
+    if (U.sheet && U.sheet !== U.shownSheet) { const t = document.querySelector('.sheet-title'); if (t) t.focus({ preventScroll: true }); }
+    else if (ho && !U.shownHandoff && !U.sheet) { const t = document.querySelector('.ho-name'); if (t) t.focus({ preventScroll: true }); }
+    U.shownSheet = U.sheet; U.shownHandoff = ho;
     tick();
   }
   function refreshUndo() { document.querySelectorAll('[data-a="undo"]').forEach(b => { b.disabled = !S.history.length; }); }
   function seg(key, items, cur, action) {
-    return `<div class="seg">${items.map(([v, l]) => `<button class="${String(cur) === String(v) ? 'on' : ''}" data-a="${action || 'set'}" data-k="${key}" data-v="${v}">${l}</button>`).join('')}</div>`;
+    return `<div class="seg">${items.map(([v, l]) => { const on = String(cur) === String(v); return `<button class="${on ? 'on' : ''}" aria-pressed="${on}" data-a="${action || 'set'}" data-k="${key}" data-v="${v}">${l}</button>`; }).join('')}</div>`;
   }
 
   /* ---------- setup ---------- */
   function renderSetup() {
     const st = S.setup;
     const timerVal = st.timerOn ? st.levelMin : 0;
-    return `<div class="setup">
+    return `<main class="setup">
       <div class="brand"><h1>FELT</h1><span>ホールデムのチップ管理</span></div>
 
       <div class="field">
-        <div class="row2"><span class="flabel">人数</span>
+        <div class="row2"><h2 class="flabel">人数</h2>
           <div class="stepper"><button data-a="np" data-d="-1" aria-label="減らす" ${st.n <= 2 ? 'disabled' : ''}>−</button><b class="num">${st.n}</b><button data-a="np" data-d="1" aria-label="増やす" ${st.n >= 10 ? 'disabled' : ''}>＋</button></div>
         </div>
         <div class="names">${Array.from({ length: st.n }, (_, i) =>
-          `<input class="inp" id="nm${i}" type="text" data-bind="name" data-i="${i}" value="${esc(st.names[i] || '')}" maxlength="12" placeholder="Player ${i + 1}" autocomplete="off" aria-label="${i + 1}人目の名前">`).join('')}</div>
+          `<input class="inp" id="nm${i}" type="text" data-bind="name" data-i="${i}" value="${esc(st.names[i] || '')}" maxlength="12" placeholder="Player ${i + 1}" autocomplete="off" enterkeyhint="next" aria-label="${i + 1}人目の名前">`).join('')}</div>
         <p class="muted">座っている順（時計回り）に入力してください。</p>
       </div>
 
-      <div class="field"><span class="flabel">初期スタック</span>
+      <div class="field"><h2 class="flabel">初期スタック</h2>
         ${seg('stack', [[1000, '1,000'], [2000, '2,000'], [5000, '5,000'], [10000, '10,000']], st.stack, 'setNum')}</div>
 
-      <div class="field"><span class="flabel">ブラインド（SB / BB）</span>
+      <div class="field"><h2 class="flabel">ブラインド（SB / BB）</h2>
         ${seg('blinds', [['5/10', '5/10'], ['10/20', '10/20'], ['25/50', '25/50'], ['50/100', '50/100']], `${st.sb}/${st.bb}`, 'setBlinds')}</div>
 
-      <div class="field"><span class="flabel">ブラインドが上がる間隔</span>
+      <div class="field"><h2 class="flabel">ブラインドが上がる間隔</h2>
         ${seg('timer', [[0, 'なし'], [10, '10分'], [15, '15分'], [20, '20分'], [30, '30分']], timerVal, 'setTimer')}</div>
 
-      <div class="field"><span class="flabel">使い方</span>
+      <div class="field"><h2 class="flabel">使い方</h2>
         ${seg('mode', [['table', '卓の中央に置く'], ['pass', '手番の人に回す']], st.mode)}
         <p class="muted">${st.mode === 'pass' ? '手番ごとに「次は◯◯さん」の画面が出ます。その人の数字だけを大きく表示します。' : '全員が1つの画面を見て進めます。'}</p>
       </div>
 
-      <details>
+      <details id="d-setup" ${U.open['d-setup'] ? 'open' : ''}>
         <summary>詳しい設定（自由入力・アンティなど）</summary>
         <div class="dbody">
           <div class="grid3">
@@ -806,41 +837,42 @@ if (typeof document !== 'undefined') (function UI() {
             <div style="grid-column:span 2"><label for="in-dealer">最初のディーラー</label>
               <select class="inp" id="in-dealer" data-bind="dealer">${Array.from({ length: st.n }, (_, i) => `<option value="${i}" ${st.dealer === i ? 'selected' : ''}>${esc((st.names[i] || '').trim() || `Player ${i + 1}`)}</option>`).join('')}</select></div>
           </div>
-          <div class="field"><span class="flabel">アンティの払い方</span>${seg('anteType', [['each', '全員が払う'], ['bb', 'BBがまとめて払う']], st.anteType)}</div>
-          <div class="field"><span class="flabel">ブラインドの上がり方</span>${seg('pace', [[1.25, 'ゆっくり'], [1.5, 'ふつう'], [2, '速い']], st.pace)}</div>
+          <div class="field"><h2 class="flabel">アンティの払い方</h2>${seg('anteType', [['each', '全員が払う'], ['bb', 'BBがまとめて払う']], st.anteType)}</div>
+          <div class="field"><h2 class="flabel">ブラインドの上がり方</h2>${seg('pace', [[1.25, 'ゆっくり'], [1.5, 'ふつう'], [2, '速い']], st.pace)}</div>
         </div>
       </details>
 
       <button class="btn primary big" data-a="start">ゲーム開始</button>
-    </div>`;
+      <p class="muted" style="text-align:center">途中で閉じても、このブラウザで開き直せば続きから遊べます。</p>
+    </main>`;
   }
 
   /* ---------- game ---------- */
   function renderGame() {
     const h = S.game.hand, betting = h.phase === 'betting';
-    let html = renderHeader() + renderSummary();
+    let html = renderHeader() + '<main>' + renderSummary();
     if (h.phase === 'showdown') html += renderShowdown();
     if (h.phase === 'done') html += renderResult();
-    html += renderList() + '<div class="grow"></div>';
+    html += renderList() + '</main><div class="grow"></div>';
     if (betting) html += renderActions();
     if (S.prefs.mode === 'pass' && betting && U.handoff) html += renderHandoff();
     if (U.sheet) html += renderSheet();
     return html;
   }
   function renderHeader() {
-    const L = curLevel(), h = S.game.hand;
-    const pending = h.phase !== 'done' && (h.blinds.sb !== L.sb || h.blinds.bb !== L.bb || h.blinds.ante !== L.ante);
+    const h = S.game.hand;
     return `<header class="top">
       <button class="ib" data-a="sheet" data-v="menu">${IC.menu}メニュー</button>
       <button class="blinds" data-a="sheet" data-v="timer" aria-label="ブラインドとタイマー">
         <b class="num">${fmt(h.blinds.sb)} / ${fmt(h.blinds.bb)}${h.blinds.ante ? ` <em>A${fmt(h.blinds.ante)}</em>` : ''}</b>
-        <span>Lv${S.timer.levelIdx + 1}・<span class="js-tmr num"></span>${pending ? '<i class="up">次から↑</i>' : ''}</span>
+        <span>Lv${S.timer.levelIdx + 1}・<span class="js-tmr num"></span></span>
       </button>
       <button class="ib" data-a="undo" ${S.history.length ? '' : 'disabled'}>${IC.undo}取り消し</button>
     </header>`;
   }
   function renderSummary() {
-    const g = S.game, h = g.hand, side = sideText(g);
+    const g = S.game, h = g.hand, side = sideText(g), L = curLevel();
+    const pending = h.phase !== 'done' && (h.blinds.sb !== L.sb || h.blinds.bb !== L.bb || h.blinds.ante !== L.ante);
     let turn = '';
     if (h.phase === 'betting') {
       const A = Engine.actionState(g), pos = Engine.posLabels(g)[A.idx];
@@ -849,13 +881,13 @@ if (typeof document !== 'undefined') (function UI() {
         <div class="trio">
           <div><small>最高ベット</small><b class="num">${fmt(h.currentBet)}</b></div>
           <div><small>コール額</small><b class="num ${A.toCall > 0 ? 'g' : ''}">${fmt(A.callAmt)}</b></div>
-          <div><small>自分のスタック</small><b class="num y">${fmt(A.p.stack)}</b></div>
+          <div><small>スタック</small><b class="num y">${fmt(A.p.stack)}</b></div>
         </div>
       </div>`;
     }
     return `<section class="sum" aria-label="ポット">
       ${U.hint ? `<div class="dealbar">${esc(U.hint)}</div>` : ''}
-      <div class="sum-top"><span class="street">${ST_EN[h.street]}</span><span>ハンド #${h.no}</span></div>
+      <div class="sum-top"><span class="street">${h.phase === 'done' ? '結果' : ST_EN[h.street]}</span>${pending ? `<span class="nextup">次のハンドから ${fmt(L.sb)}/${fmt(L.bb)}</span>` : `<span>ハンド #${h.no}</span>`}</div>
       <div class="pot"><small>${h.phase === 'done' ? '獲得されたポット' : 'ポット'}</small><b class="num">${fmt(Engine.potTotal(g))}</b>${side ? `<div class="side">${side}</div>` : ''}</div>
       ${turn}
     </section>`;
@@ -872,7 +904,7 @@ if (typeof document !== 'undefined') (function UI() {
         if (!p.inHand) cls.push('out'); else if (p.folded) cls.push('folded');
         if (betting && i === h.toAct) cls.push('active');
         let mid = '';
-        if (!p.inHand) mid = `<span class="st">${p.stack === 0 ? 'OUT' : '離席'}</span>`;
+        if (!p.inHand) mid = `<span class="st">${p.stack === 0 ? 'OUT' : '休み'}</span>`;
         else if (won[i]) mid = `<span class="win num">+${fmt(won[i])}</span>`;
         else if (p.folded) mid = '<span class="st">FOLD</span>';
         else if (p.allIn) mid = `${p.bet > 0 ? `<span class="num">${fmt(p.bet)}</span>` : ''}<small>ALL-IN</small>`;
@@ -887,7 +919,7 @@ if (typeof document !== 'undefined') (function UI() {
     const A = Engine.actionState(S.game), free = A.toCall === 0;
     const fold = `<button class="act fold ${U.foldArm ? 'armed' : ''}" data-a="fold">${U.foldArm ? 'もう一度で Fold' : 'Fold'}</button>`;
     const call = free ? '<button class="act check" data-a="check">Check</button>'
-      : `<button class="act call" data-a="call">Call<small class="num">${fmt(A.callAmt)}</small></button>`;
+      : `<button class="act call" data-a="call">Call<small class="num">${fmt(A.callAmt)}${A.callAmt >= A.p.stack ? '（All-in）' : ''}</small></button>`;
     const raise = `<button class="act raise" data-a="openRaise" ${A.raiseOK ? '' : 'disabled'}>${A.isBet ? 'Bet' : 'Raise'}</button>`;
     const allOk = A.p.stack > 0 && (A.canRaise || A.p.stack <= A.toCall);
     const allin = `<button class="act allin" data-a="allin" ${allOk ? '' : 'disabled'}>All-in<small class="num">${fmt(A.p.stack)}</small></button>`;
@@ -903,7 +935,7 @@ if (typeof document !== 'undefined') (function UI() {
           <div class="potblk-h"><span>${Engine.potName(k, h.pots.length)}</span><span class="num">${fmt(pt.amount)}</span></div>
           ${pt.eligible.length === 1
             ? `<div class="auto">${esc(g.players[pt.eligible[0]].name)} が獲得（対抗者なし）</div>`
-            : `<div class="cands">${pt.eligible.map(i => `<button class="cand ${h.sel[k].includes(i) ? 'on' : ''}" data-a="sdSel" data-k="${k}" data-i="${i}">${esc(g.players[i].name)}</button>`).join('')}</div>`}
+            : `<div class="cands">${pt.eligible.map(i => `<button class="cand ${h.sel[k].includes(i) ? 'on' : ''}" aria-pressed="${h.sel[k].includes(i)}" data-a="sdSel" data-k="${k}" data-i="${i}">${esc(g.players[i].name)}</button>`).join('')}</div>`}
           ${h.sel[k].length > 1 ? `<div class="split">${h.sel[k].length}人で分けて 各 ${fmt(Math.floor(pt.amount / h.sel[k].length))}</div>` : ''}
         </div>`).join('')}
       <button class="btn primary big" data-a="sdConfirm" ${ready ? '' : 'disabled'}>チップを渡す</button>
@@ -924,24 +956,24 @@ if (typeof document !== 'undefined') (function UI() {
     return `<section class="panel" aria-label="結果">
       ${r.lines.map(l => `<div class="wline">${esc(l.text)}${l.sub ? `<small>${esc(l.sub)}</small>` : ''}</div>`).join('')}
       ${foot}
-      <div><div class="rrow h"><div>このハンド</div><div>収支</div><div>スタック</div></div>${rows}</div>
+      <div><div class="rrow h"><div>プレイヤー</div><div>収支</div><div>スタック</div></div>${rows}</div>
     </section>`;
   }
   function renderHandoff() {
     const g = S.game, h = g.hand, p = g.players[h.toAct];
     const last = [...g.log].reverse().find(e => e.k === 'act' && e.h === h.no);
-    return `<div class="handoff" role="dialog" aria-label="手番の受け渡し">
+    return `<div class="handoff" role="dialog" aria-modal="true" aria-label="手番の受け渡し">
       <div class="ho">
         ${U.hint ? `<div class="ho-hint">${esc(U.hint)}</div>` : ''}
         ${last ? `<div class="ho-last">直前：${esc(last.t)}</div>` : ''}
       </div>
       <div class="ho">
         <div class="ho-lbl">次の番</div>
-        <div class="ho-name">${esc(p.name)} さん</div>
+        <div class="ho-name" tabindex="-1">${esc(p.name)} さん</div>
         <div class="ho-pot">ポット<b class="num">${fmt(Engine.potTotal(g))}</b></div>
       </div>
       <div class="ho">
-        <button class="btn primary big" data-a="reveal">${esc(p.name)} さんが見る</button>
+        <button class="btn primary big" data-a="reveal">${esc(p.name)} さんの画面を開く</button>
         <button class="btn ghost wide" data-a="undo" ${S.history.length ? '' : 'disabled'}>↶ 直前の操作を取り消す</button>
       </div>
     </div>`;
@@ -950,8 +982,8 @@ if (typeof document !== 'undefined') (function UI() {
   /* ---------- sheets ---------- */
   function sheetWrap(title, body) {
     return `<div class="backdrop" data-a="closeSheet"></div>
-      <div class="sheet" role="dialog" aria-label="${esc(title)}">
-        <div class="sheet-h"><b>${esc(title)}</b><button class="ib sm" data-a="closeSheet" aria-label="閉じる">${IC.x}</button></div>
+      <div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+        <div class="sheet-h"><b class="sheet-title" tabindex="-1">${esc(title)}</b><button class="ib sm" data-a="closeSheet" aria-label="閉じる">${IC.x}</button></div>
         <div class="sheet-b">${body}</div></div>`;
   }
   function renderSheet() {
@@ -986,7 +1018,7 @@ if (typeof document !== 'undefined') (function UI() {
     return sheetWrap(A.isBet ? 'いくらベットする？' : 'いくらにレイズする？', `
       <div class="amt">
         <small>${A.isBet ? 'ベット額' : 'レイズ後の合計（タップで入力）'}</small>
-        <input id="rin" class="amt-in num" type="number" inputmode="numeric" aria-label="金額">
+        <input id="rin" class="amt-in num" type="number" inputmode="numeric" enterkeyhint="done" aria-label="金額">
         <div class="amt-sub" id="rsub"></div>
       </div>
       <div class="qgrid">${quickOpts(A).map(q).join('')}</div>
@@ -1008,6 +1040,7 @@ if (typeof document !== 'undefined') (function UI() {
     const rs = $('rs');
     if (src !== 'slider') rs.value = toPos(v, A);
     rs.style.setProperty('--p', (rs.value / 10) + '%');
+    rs.setAttribute('aria-valuetext', `${fmt(v)}`);
     document.querySelectorAll('.q').forEach(b => b.classList.toggle('on', +b.dataset.v === v && !b.disabled));
   }
   function renderLogSheet() {
@@ -1029,13 +1062,13 @@ if (typeof document !== 'undefined') (function UI() {
       <button class="mitem" data-a="sheet" data-v="timer">ブラインド・タイマー<span>›</span></button>
       <button class="mitem" data-a="sheet" data-v="players">名前・スタック・リバイ<span>›</span></button>
       <div class="box">
-        <span class="flabel">使い方</span>
-        <div class="seg"><button class="${S.prefs.mode === 'table' ? 'on' : ''}" data-a="prefMode" data-v="table">卓の中央に置く</button><button class="${S.prefs.mode === 'pass' ? 'on' : ''}" data-a="prefMode" data-v="pass">手番の人に回す</button></div>
+        <h2 class="flabel">使い方</h2>
+        ${seg('mode', [['table', '卓の中央に置く'], ['pass', '手番の人に回す']], S.prefs.mode, 'prefMode')}
         ${trow('showStacks', '回すときも全員のスタックを見せる')}
         ${trow('sound', 'ブラインドアップの音')}
         ${trow('wake', '画面を消さない')}
       </div>
-      <button class="btn danger wide" data-a="arm" data-k="endGame">${U.armed === 'endGame' ? 'もう一度タップで終了' : 'ゲームを終了する'}</button>`);
+      <button class="btn danger wide" data-a="arm" data-k="endGame">${U.armed === 'endGame' ? 'もう一度タップで終了（元に戻せません）' : 'ゲームを終了する（記録は消えます）'}</button>`);
   }
   function renderTimerSheet() {
     const T = S.timer, C = S.config, L = C.levels, i = T.levelIdx, nx = L[i + 1];
@@ -1052,9 +1085,9 @@ if (typeof document !== 'undefined') (function UI() {
       </div>
       <div class="box">
         <button class="trow" data-a="timerOn" role="switch" aria-checked="${C.timerOn}"><span>時間で自動的に上げる</span><span class="toggle ${C.timerOn ? 'on' : ''}"></span></button>
-        <div class="row2"><span class="flabel">1レベルの長さ</span><div class="stepper"><button data-a="tmMin" data-d="-1" aria-label="1分短く">−</button><b class="num">${C.levelMin}分</b><button data-a="tmMin" data-d="1" aria-label="1分長く">＋</button></div></div>
+        <div class="row2"><h2 class="flabel">1レベルの長さ</h2><div class="stepper"><button data-a="tmMin" data-d="-1" aria-label="1分短く">−</button><b class="num">${C.levelMin}分</b><button data-a="tmMin" data-d="1" aria-label="1分長く">＋</button></div></div>
       </div>
-      <details>
+      <details id="d-manual" ${U.open['d-manual'] ? 'open' : ''}>
         <summary>ブラインドを手動で変える</summary>
         <div class="dbody">
           <div class="grid3">
@@ -1077,7 +1110,7 @@ if (typeof document !== 'undefined') (function UI() {
         <div class="prow ${p.sitOut ? 'away' : ''}">
           <input class="inp" id="pn${i}" data-pname="${i}" value="${esc(p.name)}" maxlength="12" aria-label="${i + 1}人目の名前" autocomplete="off">
           <input class="inp num" id="ps${i}" type="number" inputmode="numeric" data-pstack="${i}" value="${p.stack}" ${between ? '' : 'disabled'} aria-label="${esc(p.name)} のスタック">
-          <div class="seg"><button class="${p.sitOut ? '' : 'on'}" data-a="sitout" data-i="${i}" data-v="0">参加</button><button class="${p.sitOut ? 'on' : ''}" data-a="sitout" data-i="${i}" data-v="1">休み</button></div>
+          <div class="seg"><button class="${p.sitOut ? '' : 'on'}" aria-pressed="${!p.sitOut}" data-a="sitout" data-i="${i}" data-v="0">参加</button><button class="${p.sitOut ? 'on' : ''}" aria-pressed="${p.sitOut}" data-a="sitout" data-i="${i}" data-v="1">休み</button></div>
           <button class="btn ghost" data-a="rebuy" data-i="${i}" ${between ? '' : 'disabled'}>リバイ +${fmt(S.config.stack)}</button>
         </div>`).join('')}
       <button class="btn ghost wide" data-a="addPlayer" ${between && g.players.length < 10 ? '' : 'disabled'}>＋ プレイヤーを追加</button>`);
@@ -1087,7 +1120,7 @@ if (typeof document !== 'undefined') (function UI() {
   document.addEventListener('click', e => {
     const el = e.target.closest('[data-a]');
     if (!el || el.disabled) return;
-    ensureAudio();
+    ensureAudio(); requestWake();
     const a = el.dataset.a, d = el.dataset, st = S.setup;
     switch (a) {
       /* setup */
@@ -1227,13 +1260,24 @@ if (typeof document !== 'undefined') (function UI() {
       commit(g => { g.players[i].stack = v; Engine.addLog(g, `${g.players[i].name} のスタックを修正 ${fmt(old)} → ${fmt(v)}`, 'sys'); }, { noHandoff: true, noRender: true });
     }
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && U.sheet) { U.sheet = null; render(); } });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { requestWake(); tick(); } });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && U.sheet) { U.sheet = null; render(); }
+    if (e.key === 'Enter' && e.target.id === 'rin') { e.preventDefault(); e.target.blur(); const b = document.getElementById('rok'); if (b) b.click(); }
+  });
+  document.addEventListener('toggle', e => { const d = e.target; if (d && d.tagName === 'DETAILS' && d.id) U.open[d.id] = d.open; }, true);
+  window.addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { requestWake(); tick(); } else flush(); });
 
-  load();
-  render();
-  setInterval(tick, 500);
-  if (S.screen === 'game') requestWake();
+  // keep the game across page reloads (a new published version reloads open pages)
+  function boot(data) {
+    if (!(data && adopt(data.S))) load();
+    render();
+    setInterval(tick, 500);
+    if (S.screen === 'game') requestWake();
+  }
+  const hot = window.claude && window.claude.hot;
+  if (hot && hot.snapshot) hot.snapshot(() => ({ S: Object.assign({}, S, { history: S.history.slice(-HIST_SAVED) }) }));
+  if (hot && hot.ready) hot.ready(boot); else boot((hot && hot.data) || {});
 })();
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>

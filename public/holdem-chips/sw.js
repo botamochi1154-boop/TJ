@@ -1,5 +1,5 @@
 /* build.mjs が自動生成。直接編集しない（元は template/sw.js） */
-const PREFIX = 'app-holdem-chips@', CACHE = PREFIX + '98021075bae5', FONTS = 'shared-fonts-v1';
+const PREFIX = 'app-holdem-chips@', CACHE = PREFIX + '0a5b22918a79', FONTS = 'shared-fonts-v1';
 const FILES = ["./icon-192.png","./icon-512.png","./","./manifest.json"];
 const SCOPE = new URL('./', self.location.href).pathname, IS_ROOT = SCOPE === '/';
 
