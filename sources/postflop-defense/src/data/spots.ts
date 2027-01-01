@@ -21,7 +21,7 @@ export const SPOTS: Spot[] = [
     stack: 92.5,
     line: [{ street: 'preflop', actions: [{ seat: 'CO', text: 'Open 2.5bb' }, { seat: 'BTN', text: '3-bet 7.5bb' }, { seat: 'CO', text: 'Call' }] }, { street: 'flop', actions: [{ seat: 'CO', text: 'Check' }, { seat: 'BTN', text: 'Bet 33%' }] }],
     solution: { freq: { fold: 1.0, call: 0.0, raise: 0.0 }, ev: { fold: 0, call: -1.97, raise: -3.75 }, equity: 0.3407, rangeFreq: { fold: 0.507, call: 0.26, raise: 0.233 }, blocks: { value: 0.019, bluff: 0.03 }, source: 'solver', exploitability: 0.36 },
-    notes: { summary: '降りる。KにもTにも負けていて、伸びる札は2枚だけ。', blockers: '9が消せる手は、ほぼない。', range: '続ける: K・Tのペア、QJ、ダイヤ／降りる: 99以下のポケット' },
+    notes: { summary: '降りる。Kにも10にも負けていて、伸びる札は2枚だけ。', blockers: '9が消せる手は、ほぼない。', range: '続ける: K・10のペア、QJ、ダイヤ／降りる: 99以下のポケット' },
   },
   {
     id: 'flop-3bp-a83-qq',
@@ -57,7 +57,7 @@ export const SPOTS: Spot[] = [
     stack: 79.91,
     line: [{ street: 'preflop', actions: [{ seat: 'BTN', text: 'Open 2.5bb' }, { seat: 'BB', text: '3-bet 12bb' }, { seat: 'BTN', text: 'Call' }] }, { street: 'flop', actions: [{ seat: 'BB', text: 'Bet 33%' }, { seat: 'BTN', text: 'Call' }] }, { street: 'turn', actions: [{ seat: 'BB', text: 'Bet 66%' }] }],
     solution: { freq: { fold: 1.0, call: 0.0, raise: 0.0 }, ev: { fold: 0, call: -3.41, raise: -12.21 }, equity: 0.3458, rangeFreq: { fold: 0.393, call: 0.496, raise: 0.111 }, blocks: { value: 0.187, bluff: 0.164 }, source: 'solver', exploitability: 0.05 },
-    notes: { summary: '降りる。2発目が来たら、相手はAかドロー。', blockers: 'KQ・QJは消える。AKは丸ごと残る。', range: '続ける: Aのペア、ストレートとスペードのドロー／降りる: QQ・JJ・TT' },
+    notes: { summary: '降りる。2発目が来たら、相手はAかドロー。', blockers: 'AQもKQも消す。本命のAKは残る。', range: '続ける: Aのペア、ストレートとスペードのドロー／降りる: QQ・JJ・TT' },
   },
   {
     id: 'flop-3bp-q94-aj',
@@ -111,7 +111,7 @@ export const SPOTS: Spot[] = [
     stack: 97.5,
     line: [{ street: 'preflop', actions: [{ seat: 'BTN', text: 'Open 2.5bb' }, { seat: 'BB', text: 'Call' }] }, { street: 'flop', actions: [{ seat: 'BB', text: 'Check' }, { seat: 'BTN', text: 'Bet 75%' }] }],
     solution: { freq: { fold: 1.0, call: 0.0, raise: 0.0 }, ev: { fold: 0, call: -0.46, raise: -1.05 }, equity: 0.4724, rangeFreq: { fold: 0.473, call: 0.421, raise: 0.106 }, blocks: { value: 0.099, bluff: 0.101 }, source: 'solver', exploitability: 0.39 },
-    notes: { summary: '降りる。AかQが落ちるまで、毎回打たれる。', blockers: 'セットも空振りも1割ずつ。差なし。', range: '続ける: 8・Tのペア、QJ、スペードつきのAQ・AJ／降りる: スペードのないAQ・AJ・A9、66以下' },
+    notes: { summary: '降りる。AかQが落ちるまで、毎回打たれる。', blockers: 'AT・QQも、A5・KQも1割ずつ消す。差なし。', range: '続ける: 8・10のペア、QJ、スペードつきのAQ・AJ／降りる: スペードのないAQ・AJ・A9、66以下' },
   },
   {
     id: 'flop-j94-88',
@@ -165,7 +165,7 @@ export const SPOTS: Spot[] = [
     stack: 93.87,
     line: [{ street: 'preflop', actions: [{ seat: 'CO', text: 'Open 2.5bb' }, { seat: 'BB', text: 'Call' }] }, { street: 'flop', actions: [{ seat: 'BB', text: 'Check' }, { seat: 'CO', text: 'Bet 66%' }, { seat: 'BB', text: 'Call' }] }, { street: 'turn', actions: [{ seat: 'BB', text: 'Check' }, { seat: 'CO', text: 'Bet 75%' }] }],
     solution: { freq: { fold: 0.0, call: 1.0, raise: 0.0 }, ev: { fold: 0, call: 0.63, raise: -1.68 }, equity: 0.3774, rangeFreq: { fold: 0.407, call: 0.592, raise: 0.0 }, blocks: { value: 0.009, bluff: 0.145 }, source: 'solver', exploitability: 0.05 },
-    notes: { summary: 'コール。9がもう1枚出て、相手の9が減った。', blockers: 'ブラフを少し消す。痛手ではない。', range: '続ける: 88・77、Jのペア、ハートのドロー／降りる: ハートなしのAQ・KQ・QT' },
+    notes: { summary: 'コール。9がもう1枚出て、相手の9が減った。', blockers: 'ブラフを少し消す。それでも勝率で足りる。', range: '続ける: 88・77、Jのペア、ハートのドロー／降りる: ハートなしのAQ・KQ・QT' },
   },
   {
     id: 'turn-t843-99',
@@ -219,7 +219,7 @@ export const SPOTS: Spot[] = [
     stack: 73.82,
     line: [{ street: 'preflop', actions: [{ seat: 'BTN', text: 'Open 2.5bb' }, { seat: 'SB', text: '3-bet 11bb' }, { seat: 'BTN', text: 'Call' }] }, { street: 'flop', actions: [{ seat: 'SB', text: 'Bet 66%' }, { seat: 'BTN', text: 'Call' }] }, { street: 'turn', actions: [{ seat: 'SB', text: 'Bet 75%' }] }],
     solution: { freq: { fold: 0.0, call: 0.0, raise: 1.0 }, ev: { fold: 0, call: 71.97, raise: 73.82 }, equity: 0.7526, rangeFreq: { fold: 0.451, call: 0.306, raise: 0.243 }, blocks: { value: 0.332, bluff: 0.163 }, source: 'solver', exploitability: 0.05 },
-    notes: { summary: 'オールイン。勝っているうちに、ドローへ払わせる。', blockers: '相手のAK・KKを3割消す。強気でいい。', range: '続ける: Kのペア、98、ダイヤの強いドロー／降りる: 99・TT、AQの空振り' },
+    notes: { summary: 'オールイン。勝っているうちに、ドローに払わせる。', blockers: '相手のAK・KKを3割消す。強気でいい。', range: '続ける: Kのペア、98、ダイヤの強いドロー／降りる: 99・TT、AQの空振り' },
   },
   {
     id: 'turn-q652-tt',
@@ -237,7 +237,7 @@ export const SPOTS: Spot[] = [
     stack: 95.68,
     line: [{ street: 'preflop', actions: [{ seat: 'BTN', text: 'Open 2.5bb' }, { seat: 'BB', text: 'Call' }] }, { street: 'flop', actions: [{ seat: 'BB', text: 'Check' }, { seat: 'BTN', text: 'Bet 33%' }, { seat: 'BB', text: 'Call' }] }, { street: 'turn', actions: [{ seat: 'BB', text: 'Check' }, { seat: 'BTN', text: 'Bet 125%' }] }],
     solution: { freq: { fold: 0.0, call: 1.0, raise: 0.0 }, ev: { fold: 0, call: 0.45, raise: -1.14 }, equity: 0.5047, rangeFreq: { fold: 0.561, call: 0.404, raise: 0.034 }, blocks: { value: 0.0, bluff: 0.039 }, source: 'solver', exploitability: 0.05 },
-    notes: { summary: 'コール。Qにだけ負けるTTは、守りの主力。', blockers: 'ブラフがほぼ全部残る。理想的。', range: '続ける: Qのペア、JJ・TT、強いドロー／降りる: 違うスートのA9・A8・KT' },
+    notes: { summary: 'コール。JJとTTは、ここの守りの主力。', blockers: 'どちらもほとんど消さない。', range: '続ける: Qのペア、JJ・TT、強いドロー／降りる: 違うスートのA9・A8・KT' },
   },
   {
     id: 'turn-a86k-aq',
@@ -255,7 +255,7 @@ export const SPOTS: Spot[] = [
     stack: 95.68,
     line: [{ street: 'preflop', actions: [{ seat: 'UTG', text: 'Open 2.5bb' }, { seat: 'BB', text: 'Call' }] }, { street: 'flop', actions: [{ seat: 'BB', text: 'Check' }, { seat: 'UTG', text: 'Bet 33%' }, { seat: 'BB', text: 'Call' }] }, { street: 'turn', actions: [{ seat: 'BB', text: 'Check' }, { seat: 'UTG', text: 'Bet 125%' }] }],
     solution: { freq: { fold: 0.0, call: 1.0, raise: 0.0 }, ev: { fold: 0, call: 0.66, raise: -0.12 }, equity: 0.5752, rangeFreq: { fold: 0.575, call: 0.425, raise: 0.0 }, blocks: { value: 0.266, bluff: 0.113 }, source: 'solver', exploitability: 0.05 },
-    notes: { summary: 'コール。このサイズだと、AQでやっと楽に払える。', blockers: 'AK・A8を3割近く消す。', range: '続ける: Aのペア、2ペア以上、ハートのドロー／降りる: QQ・JJ・TT、ハートのない8のペア' },
+    notes: { summary: 'コール。AJは五分。AQなら、はっきり得。', blockers: 'AK・A8を3割近く消す。', range: '続ける: Aのペア、2ペア以上、ハートのドロー／降りる: QQ・JJ・TT、ハートのない8のペア' },
   },
   {
     id: 'turn-probe-k943-aq',
@@ -273,7 +273,7 @@ export const SPOTS: Spot[] = [
     stack: 97.5,
     line: [{ street: 'preflop', actions: [{ seat: 'BTN', text: 'Open 2.5bb' }, { seat: 'BB', text: 'Call' }] }, { street: 'flop', actions: [{ seat: 'BB', text: 'Check' }, { seat: 'BTN', text: 'Check' }] }, { street: 'turn', actions: [{ seat: 'BB', text: 'Bet 125%' }] }],
     solution: { freq: { fold: 1.0, call: 0.0, raise: 0.0 }, ev: { fold: 0, call: -0.43, raise: -1.34 }, equity: 0.4743, rangeFreq: { fold: 0.493, call: 0.506, raise: 0.001 }, blocks: { value: 0.043, bluff: 0.112 }, source: 'solver', exploitability: 0.05 },
-    notes: { summary: '降りる。Aを引かない限り、勝ち筋がない。', blockers: 'QJ・QTのブラフを少し消す。', range: '続ける: 9のペア、JJ・TT、4・3のペア、ドロー／降りる: スペードなしのAハイ、55・22' },
+    notes: { summary: '降りる。ペアなしで125%は払えない。', blockers: 'QJ・QTのブラフを少し消す。', range: '続ける: 9のペア、JJ・TT、4・3のペア、ドロー／降りる: スペードなしのAハイ、55・22' },
   },
   {
     id: 'turn-probe-k943-jj',
@@ -327,7 +327,7 @@ export const SPOTS: Spot[] = [
     stack: 84.3,
     line: [{ street: 'preflop', actions: [{ seat: 'CO', text: 'Open 2.5bb' }, { seat: 'BB', text: 'Call' }] }, { street: 'flop', actions: [{ seat: 'BB', text: 'Check' }, { seat: 'CO', text: 'Bet 66%' }, { seat: 'BB', text: 'Call' }] }, { street: 'turn', actions: [{ seat: 'BB', text: 'Check' }, { seat: 'CO', text: 'Bet 75%' }, { seat: 'BB', text: 'Call' }] }, { street: 'river', actions: [{ seat: 'BB', text: 'Check' }, { seat: 'CO', text: 'Bet 75%' }] }],
     solution: { freq: { fold: 0.0, call: 1.0, raise: 0.0 }, ev: { fold: 0, call: 3.03, raise: -3.18 }, equity: 0.338, rangeFreq: { fold: 0.526, call: 0.351, raise: 0.123 }, blocks: { value: 0.271, bluff: 0.019 }, source: 'solver', exploitability: 0.05 },
-    notes: { summary: 'コール。弱いペアでも、消している札がいい。', blockers: 'Tがストレート、ハートの9がフラッシュを消す。', range: '続ける: 2ペア以上、QT・T9、ハートつきのA9・KJ／降りる: AJ、ハートなしのA9・KJ' },
+    notes: { summary: 'コール。弱いペアでも、消している札がいい。', blockers: '10がストレート、ハートの9がフラッシュを消す。', range: '続ける: 2ペア以上、QT・T9、ハートつきのA9・KJ／降りる: AJ、ハートなしのA9・KJ' },
   },
   {
     id: 'river-t8429-a8',
@@ -381,7 +381,7 @@ export const SPOTS: Spot[] = [
     stack: 83.05,
     line: [{ street: 'preflop', actions: [{ seat: 'BTN', text: 'Open 2.5bb' }, { seat: 'BB', text: 'Call' }] }, { street: 'flop', actions: [{ seat: 'BB', text: 'Check' }, { seat: 'BTN', text: 'Bet 75%' }, { seat: 'BB', text: 'Call' }] }, { street: 'turn', actions: [{ seat: 'BB', text: 'Check' }, { seat: 'BTN', text: 'Bet 75%' }, { seat: 'BB', text: 'Call' }] }, { street: 'river', actions: [{ seat: 'BB', text: 'Check' }, { seat: 'BTN', text: 'Bet 150%' }] }],
     solution: { freq: { fold: 1.0, call: 0.0, raise: 0.0 }, ev: { fold: 0, call: -0.82, raise: -0.9 }, equity: 0.369, rangeFreq: { fold: 0.675, call: 0.3, raise: 0.026 }, blocks: { value: 0.207, bluff: 0.067 }, source: 'solver', exploitability: 0.05 },
-    notes: { summary: '降りる。惜しいけれど、少し足りない。', blockers: 'T8・KTを2割消す。それでも届かない。', range: '続ける: Kのペアの多く、AT／降りる: T9・T7、8のペア' },
+    notes: { summary: '降りる。勝率が、あと少し足りない。', blockers: 'T8・KTを2割消す。それでも届かない。', range: '続ける: Kのペアの多く、AT／降りる: T9・T7、8のペア' },
   },
   {
     id: 'river-mono-q9h',
@@ -435,7 +435,7 @@ export const SPOTS: Spot[] = [
     stack: 66.5,
     line: [{ street: 'preflop', actions: [{ seat: 'CO', text: 'Open 2.5bb' }, { seat: 'BTN', text: '3-bet 7.5bb' }, { seat: 'CO', text: 'Call' }] }, { street: 'flop', actions: [{ seat: 'CO', text: 'Check' }, { seat: 'BTN', text: 'Bet 33%' }, { seat: 'CO', text: 'Call' }] }, { street: 'turn', actions: [{ seat: 'CO', text: 'Check' }, { seat: 'BTN', text: 'Bet 75%' }, { seat: 'CO', text: 'Call' }] }, { street: 'river', actions: [{ seat: 'CO', text: 'Check' }, { seat: 'BTN', text: 'All-in 97%' }] }],
     solution: { freq: { fold: 1.0, call: 0.0, raise: 0.0 }, ev: { fold: 0, call: -11.52, raise: null }, equity: 0.2728, rangeFreq: { fold: 0.576, call: 0.424, raise: 0.0 }, blocks: { value: 0.122, bluff: 0.28 }, source: 'solver', exploitability: 0.03 },
-    notes: { summary: '降りる。3発打ち切る相手に、QQでは勝てない。', blockers: 'AQ・QJの空振りを3割消してしまう。', range: '続ける: Kのペア以上／降りる: QQ、T・7のペア' },
+    notes: { summary: '降りる。3発打ち切る相手に、QQでは勝てない。', blockers: 'AQ・QJの空振りを3割消してしまう。', range: '続ける: Kのペア以上／降りる: QQ、10・7のペア' },
   },
   {
     id: 'river-3bp-a8392-aj',
@@ -543,7 +543,7 @@ export const SPOTS: Spot[] = [
     stack: 97.5,
     line: [{ street: 'preflop', actions: [{ seat: 'BTN', text: 'Open 2.5bb' }, { seat: 'BB', text: 'Call' }] }, { street: 'flop', actions: [{ seat: 'BB', text: 'Check' }, { seat: 'BTN', text: 'Bet 33%' }] }],
     solution: { freq: { fold: 0.0, call: 0.008, raise: 0.992 }, ev: { fold: 0, call: 0.45, raise: 0.48 }, equity: 0.2966, rangeFreq: { fold: 0.363, call: 0.431, raise: 0.206 }, blocks: { value: 0.085, bluff: 0.161 }, source: 'solver', exploitability: 0.38 },
-    notes: { summary: 'レイズが本線。コールでも、ほぼ同じ。', blockers: '頼りはブロッカーより、育つ札の多さ。', range: '続ける: ペア全般、同じスートのQJ・JT・T9／降りる: 違うスートのQ9・T8' },
+    notes: { summary: 'レイズが本線。コールでも、ほぼ同じ。', blockers: 'ブロッカーは弱い。狙いはストレートとスペード。', range: '続ける: ペア全般、同じスートのQJ・JT・T9／降りる: 違うスートのQ9・T8' },
   },
   {
     id: 'turn-k72t-a7',
@@ -561,7 +561,7 @@ export const SPOTS: Spot[] = [
     stack: 95.68,
     line: [{ street: 'preflop', actions: [{ seat: 'BTN', text: 'Open 2.5bb' }, { seat: 'BB', text: 'Call' }] }, { street: 'flop', actions: [{ seat: 'BB', text: 'Check' }, { seat: 'BTN', text: 'Bet 33%' }, { seat: 'BB', text: 'Call' }] }, { street: 'turn', actions: [{ seat: 'BB', text: 'Check' }, { seat: 'BTN', text: 'Bet 125%' }] }],
     solution: { freq: { fold: 1.0, call: 0.0, raise: 0.0 }, ev: { fold: 0, call: -0.5, raise: -0.61 }, equity: 0.4941, rangeFreq: { fold: 0.559, call: 0.423, raise: 0.018 }, blocks: { value: 0.118, bluff: 0.096 }, source: 'solver', exploitability: 0.05 },
-    notes: { summary: '降りる。Aが付いていても、ここでは役に立たない。', blockers: 'Aが、相手のA3・A4のブラフを消す。', range: '続ける: K・Tのペア、76・75・87／降りる: A7・Q7・J7、99・66' },
+    notes: { summary: '降りる。Aが付いていても、ここでは役に立たない。', blockers: 'AKも消すが、A3・A4のブラフも消す。', range: '続ける: K・10のペア、76・75・87／降りる: A7・Q7・J7、99・66' },
   },
   {
     id: 'turn-k72t-76',
@@ -579,7 +579,7 @@ export const SPOTS: Spot[] = [
     stack: 95.68,
     line: [{ street: 'preflop', actions: [{ seat: 'BTN', text: 'Open 2.5bb' }, { seat: 'BB', text: 'Call' }] }, { street: 'flop', actions: [{ seat: 'BB', text: 'Check' }, { seat: 'BTN', text: 'Bet 33%' }, { seat: 'BB', text: 'Call' }] }, { street: 'turn', actions: [{ seat: 'BB', text: 'Check' }, { seat: 'BTN', text: 'Bet 125%' }] }],
     solution: { freq: { fold: 0.0, call: 1.0, raise: 0.0 }, ev: { fold: 0, call: 0.67, raise: 0.41 }, equity: 0.4888, rangeFreq: { fold: 0.559, call: 0.423, raise: 0.018 }, blocks: { value: 0.056, bluff: 0.018 }, source: 'solver', exploitability: 0.05 },
-    notes: { summary: 'コール。同じ7のペアなら、A7より76。', blockers: 'ブラフがほぼ全部残る。', range: '続ける: K・Tのペア、76・75・87／降りる: A7・Q7・J7、99・66' },
+    notes: { summary: 'コール。同じ7のペアなら、A7より76。', blockers: 'ブラフがほぼ全部残る。', range: '続ける: K・10のペア、76・75・87／降りる: A7・Q7・J7、99・66' },
   },
   {
     id: 'turn-bvb-j73q-kt',
@@ -597,7 +597,7 @@ export const SPOTS: Spot[] = [
     stack: 95.02,
     line: [{ street: 'preflop', actions: [{ seat: 'SB', text: 'Open 3bb' }, { seat: 'BB', text: 'Call' }] }, { street: 'flop', actions: [{ seat: 'SB', text: 'Bet 33%' }, { seat: 'BB', text: 'Call' }] }, { street: 'turn', actions: [{ seat: 'SB', text: 'Bet 75%' }] }],
     solution: { freq: { fold: 0.0, call: 0.0, raise: 1.0 }, ev: { fold: 0, call: 6.72, raise: 7.29 }, equity: 0.4709, rangeFreq: { fold: 0.4, call: 0.513, raise: 0.087 }, blocks: { value: 0.101, bluff: 0.201 }, source: 'solver', exploitability: 0.05 },
-    notes: { summary: 'レイズ。クラブでもAでも9でも完成する。', blockers: '頼りはブロッカーより、15枚の当たり札。', range: '続ける: Q・J・7のペア、クラブのドロー／降りる: クラブなしのA9・A8、66以下' },
+    notes: { summary: 'レイズ。クラブでもAでも9でも完成する。', blockers: 'ブロッカーは弱い。代わりに当たり札が15枚。', range: '続ける: Q・J・7のペア、クラブのドロー／降りる: クラブなしのA9・A8、66以下' },
   },
   {
     id: 'turn-bvb-j73q-88',

@@ -15,22 +15,20 @@ const keyBet = (l: LineStreet) => {
 /** フェルト上に置く要約。ストリートごとの賭けだけを縦に並べる（横にはみ出さない）。押すと全履歴 */
 export function LinePanel({ spot, open, onToggle }: { spot: Spot; open: boolean; onToggle: () => void }) {
   return (
-    <button onClick={onToggle} aria-expanded={open} aria-label="アクション履歴" className="num rounded-lg bg-[#0a0e18]/75 px-3 py-2 text-left">
-      <span className="grid grid-cols-[auto_auto] gap-x-3 text-cap leading-5!">
+    <button onClick={onToggle} aria-expanded={open} aria-label="アクション履歴" className="num py-1 text-left">
+      <span className="grid grid-cols-[auto_auto] gap-x-2 text-cap leading-[18px]!">
         {spot.line.map((l, i) => {
           const now = i === spot.line.length - 1
           return (
             <Fragment key={l.street}>
-              <span className={now ? 'font-semibold text-ink' : 'text-ink/65'}>{l.street === 'preflop' ? 'Pre' : STREET_LABEL[l.street]}</span>
-              <span className={`text-right font-semibold ${now ? 'text-gold' : 'text-ink/85'}`}>{keyBet(l)}</span>
+              <span className={now ? 'font-bold text-white' : 'font-medium text-white'}>{l.street === 'preflop' ? 'Pre' : STREET_LABEL[l.street]}</span>
+              <span className={`text-right font-bold ${now ? 'text-[#ffdc70]' : 'text-white'}`}>{keyBet(l)}</span>
             </Fragment>
           )
         })}
-        <span className="col-span-2 my-1 h-px bg-white/15" />
-        <span className="text-ink/65">SPR</span>
-        <span className="text-right font-semibold text-ink/85">{bb(spr(spot))}</span>
+        <span className="text-white">SPR</span><span className="text-right font-bold text-white">{bb(spr(spot))}</span>
+        <span className="text-white">履歴</span><span className="grid justify-items-end text-white"><ChevronRight size={16} /></span>
       </span>
-      <span className="flex items-center justify-between gap-2 text-cap text-ink/65">履歴<ChevronRight size={14} /></span>
     </button>
   )
 }

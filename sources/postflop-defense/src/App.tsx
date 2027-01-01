@@ -9,12 +9,12 @@ import { LineList } from './components/Line'
 import { Stats } from './components/Stats'
 import { Table } from './components/Table'
 import { CardText } from './components/Card'
-import { ACTION_EN, STREET_LABEL, bb, betPct, pct } from './lib/poker'
+import { ACTION_EN, bb, betPct, pct } from './lib/poker'
 import { NO_FILTER, filterCount, matches, shuffle, useStore, type Filters } from './lib/store'
 
 const snap = [0.22, 1, 0.36, 1] as const
 const BTN: Record<HeroAction, string> = {
-  fold: 'bg-[#34506e] hover:bg-[#3d5d80]', call: 'bg-[#2a6b50] hover:bg-[#317b5c]', raise: 'bg-[#97402f] hover:bg-[#ab4a38]',
+  fold: 'bg-[#2f5488] hover:bg-[#3a639c]', call: 'bg-[#1a6a42] hover:bg-[#207a4d]', raise: 'bg-[#a33a2b] hover:bg-[#b84534]',
 }
 const KEYS: Record<string, HeroAction> = { f: 'fold', c: 'call', r: 'raise' }
 
@@ -84,10 +84,10 @@ export default function App() {
             <I size={16} />{l}{tab === k && <span className="absolute inset-x-3 bottom-0 h-0.5 bg-bone" />}
           </button>
         ))}
-        {ses?.review && tab === 'train' && <span className="num ml-2 truncate text-cap text-gold">復習 残り{ses.queue.length + (answer ? 0 : 1)}</span>}
-        {!ses?.review && spot && tab === 'train' && <span className="ml-2 truncate text-cap text-dim">{STREET_LABEL[spot.street]} / {spot.potType} / {spot.position}</span>}
+        {ses?.review && tab === 'train' && <span className="num ml-2 truncate text-cap text-gold">残り{ses.queue.length + (answer ? 0 : 1)}</span>}
+        {!ses?.review && spot && tab === 'train' && <span className="ml-2 truncate text-cap text-dim">{spot.potType} {spot.position}</span>}
         <button onClick={() => setDrawer(true)} aria-label="出題条件" className="ml-auto flex h-12 flex-none items-center gap-2 px-3 text-body font-semibold text-dim hover:text-ink">
-          <SlidersHorizontal size={16} />条件{nf > 0 && <span className="num grid size-5 place-items-center rounded-full bg-bone text-cap font-bold leading-none text-ground">{nf}</span>}
+          <SlidersHorizontal size={16} /><span className="max-[359px]:sr-only">条件</span>{nf > 0 && <span className="num grid size-5 place-items-center rounded-full bg-bone text-cap font-bold leading-none text-ground">{nf}</span>}
         </button>
       </header>
 
@@ -106,21 +106,21 @@ export default function App() {
           <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
             <div className="min-h-0 flex-1"><Table key={spot.id} spot={spot} deck={s.deck} answer={answer} /></div>
 
-            <div className="z-30 flex-none border-t border-edge bg-panel p-3 pb-[max(12px,env(safe-area-inset-bottom))]">
+            <div className={`absolute inset-x-0 bottom-0 z-30 h-[72px] p-2 ${answer && !wide ? 'border-t border-edge bg-panel' : ''}`}>
               {answer && !wide ? (
                 <div className="flex gap-3">
                   <button onClick={() => setPeek(!peek)} className="flex h-14 flex-none items-center gap-1 rounded-lg border border-edge px-3 text-body font-semibold text-dim">{peek ? <ChevronUp size={16} /> : <ChevronDown size={16} />}{peek ? '分析' : 'テーブル'}</button>
                   <NextButton onClick={next} last={!!ses?.review && !ses.queue.length} />
                 </div>
               ) : (
-                <div className="mx-auto grid max-w-[760px] grid-cols-3 gap-2">
+                <div className="mx-auto grid max-w-[520px] grid-cols-3 gap-2">
                   {(['fold', 'call', 'raise'] as HeroAction[]).map((a) => {
                     const off = spot.solution.ev[a] === null
                     const amt = a === 'call' ? spot.bet : a === 'raise' ? spot.raiseTo : null
                     return (
-                      <button key={a} onClick={() => act(a)} disabled={off || !!answer} className={`relative flex h-14 flex-col items-center justify-center rounded-lg text-white shadow-[inset_0_1px_0_rgb(255_255_255/.14),0_2px_0_rgb(0_0_0/.45)] transition-[transform,background-color,opacity] duration-100 active:translate-y-px disabled:cursor-default ${BTN[a]} ${off || (answer && answer !== a) ? 'opacity-30' : ''}`}>
+                      <button key={a} onClick={() => act(a)} disabled={off || !!answer} className={`relative flex h-14 flex-col items-center justify-center rounded-lg text-white shadow-[inset_0_1px_0_rgb(255_255_255/.2),0_2px_0_#05080c,0_6px_14px_rgb(0_0_0/.5)] transition-[transform,background-color,opacity] duration-100 active:translate-y-px disabled:cursor-default ${BTN[a]} ${off || (answer && answer !== a) ? 'brightness-[.45] saturate-50' : ''}`}>
                         <span className="text-key font-bold leading-5! tracking-wide">{ACTION_EN[a]}</span>
-                        {amt !== null && !off && <span className="num text-body font-semibold leading-5! text-[#ffe08a]">{a === 'raise' && amt >= spot.stack - 0.05 ? <><span className="max-sm:hidden">{bb(amt)}bb </span>オールイン</> : `${bb(amt)}bb`}</span>}
+                        {amt !== null && !off && <span className="num text-body font-semibold leading-5! text-[#ffe08a]">{a === 'raise' && amt >= spot.stack - 0.05 ? `All-in ${bb(amt)}` : `${bb(amt)}bb`}</span>}
                         {off && <span className="text-cap">選択不可</span>}
                         <kbd className="absolute right-2 top-2 hidden rounded border border-white/30 px-1 font-sans text-cap text-white/75 [@media(hover:hover)]:block max-sm:hidden!">{a[0].toUpperCase()}</kbd>
                       </button>
@@ -131,7 +131,7 @@ export default function App() {
             </div>
 
             {!wide && answer && (
-                  <motion.div key={spot.id} inert={peek} className="absolute inset-x-0 bottom-[80px] top-0 z-20 flex flex-col bg-panel" initial={{ y: '100%' }} animate={{ y: peek ? '100%' : 0 }} transition={{ duration: 0.36, ease: snap }}>
+                  <motion.div key={spot.id} inert={peek} className="absolute inset-x-0 bottom-[72px] top-0 z-20 flex flex-col bg-panel" initial={{ y: '100%' }} animate={{ y: peek ? '100%' : 0 }} transition={{ duration: 0.36, ease: snap }}>
                     <div className="flex h-12 flex-none items-center gap-3 whitespace-nowrap border-b border-edge bg-raised px-4 text-key">
                       <span className="flex gap-1">{spot.hero.cards.map((c) => <CardText key={c} card={c} deck={s.deck} />)}</span>
                       <span className="h-4 w-px flex-none bg-dim/40" />
@@ -139,7 +139,7 @@ export default function App() {
                       <span className="num ml-auto text-cap text-dim">{spot.raiseTo === null ? 'All-in' : 'Bet'} {pct(betPct(spot))}</span>
                     </div>
                     <div className="fade-y relative min-h-0 flex-1">
-                      <div className="scroller h-full scroll-pt-6 px-4 pt-6"><div className="mx-auto max-w-[620px]">{feedback}</div></div>
+                      <div className="scroller h-full scroll-pt-4 px-4 pt-3"><div className="mx-auto max-w-[620px]">{feedback}</div></div>
                     </div>
                   </motion.div>
             )}

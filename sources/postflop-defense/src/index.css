@@ -12,9 +12,9 @@
   --color-ink: #e7e9ed;
   --color-dim: #9babc6;
   --color-bone: #eef2fa;
-  --color-fold: #5d7fa3;
-  --color-call: #41906d;
-  --color-raise: #bf5644;
+  --color-fold: #47699a;
+  --color-call: #257a52;
+  --color-raise: #b54a39;
   --color-gold: #f0c64a;
   --color-stack: #6ccbee;
   --font-sans: 'Barlow SC', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, sans-serif;
@@ -50,7 +50,7 @@
 /* スクロール領域の上下端。文字が途中で切れて見えないよう背景色へ溶かす */
 .fade-y::before, .fade-y::after { content: ''; position: absolute; inset-inline: 0; z-index: 1; pointer-events: none; }
 .fade-y::before { top: 0; height: 16px; background: linear-gradient(var(--color-panel), transparent); }
-.fade-y::after { bottom: 0; height: 32px; background: linear-gradient(transparent, var(--color-panel)); }
+.fade-y::after { bottom: 0; height: 16px; background: linear-gradient(transparent, var(--color-panel)); }
 
 /* ── カード ── --cw = カード幅 */
 .card {
@@ -69,6 +69,6 @@
   box-shadow: inset 0 0 0 calc(var(--cw) * .07) #e8e4da, 0 1px 0 #8f8b81, 0 4px 8px rgb(0 0 0 / .4);
 }
 .slot { flex: none; width: var(--cw); height: calc(var(--cw) * 1.4); border-radius: calc(var(--cw) * .1); border: 1px solid rgb(255 255 255 / .1); background: rgb(0 0 0 / .1); }
-.table-cards { --cw: clamp(40px, min(14cqw, 12cqh), 72px); }
-.table-hero { --cw: clamp(56px, min(19cqw, 17cqh), 96px); }
-.table-back { --cw: clamp(24px, 7cqh, 38px); }
+.table-cards { --cw: clamp(40px, min(14.5cqw, 11.5cqh), 76px); }
+.table-hero { --cw: clamp(50px, min(18cqw, 14cqh), 92px); }
+.table-back { --cw: clamp(22px, 6cqh, 38px); }

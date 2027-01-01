@@ -59,10 +59,10 @@ export function Stats({ s, onReview, onOpen, onReset }: { s: Saved; onReview: (i
             <div><dt className="text-cap text-dim">回答数</dt><dd className="num text-num font-bold">{all.n}</dd></div>
           </dl>
           <p className="mt-4 text-dim">
-            {!all.n ? 'まだ回答がありません。トレーニングで1問答えると、ここに成績が出ます。'
+            {!all.n ? 'まだ回答がありません。練習で1問答えると、ここに成績が出ます。'
               : !wrong.length ? 'ここまでミスはありません。'
-              : `ミス${wrong.length}回の内訳は、降りすぎ${overFold}回、守りすぎ${overDefend}回。${
-                overFold + overDefend < 5 ? '' : overFold >= overDefend * 1.5 ? '相手のブラフに利益を渡す傾向があります。' : overDefend >= overFold * 1.5 ? 'フォールドすべきベットに払う傾向があります。' : '大きな偏りはありません。'}`}
+              : `ミス${wrong.length}回。降りすぎ${overFold}、守りすぎ${overDefend}、コールとレイズの選び違い${wrong.length - overFold - overDefend}。${
+                overFold + overDefend < 5 ? '' : overFold >= overDefend * 1.5 ? '相手のブラフに負けがち。' : overDefend >= overFold * 1.5 ? '降りる場面で払いがち。' : '偏りはなし。'}`}
           </p>
         </section>
 

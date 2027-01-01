@@ -13,7 +13,7 @@ const ROW = 'grid grid-cols-[minmax(0,1fr)_56px_72px] items-center gap-x-2'
 function ActionRow({ spot, action, chosen }: { spot: Spot; action: HeroAction; chosen: boolean }) {
   const freq = spot.solution.freq[action]
   return (
-    <li className="py-2">
+    <li className="py-1.5">
       <div className={ROW}>
         <span className="flex items-center gap-2 whitespace-nowrap text-body font-semibold">
           {ACTION_LABEL[action]}
@@ -79,7 +79,7 @@ function BlockBars({ value, bluff }: { value: number; bluff: number }) {
   )
 }
 
-/** レンジ: 全部の手をどう分けるか。線は MDF（これだけ守れば足りる目安） */
+/** レンジ: 全部の手をどう分けるか。下の線は MDF */
 function RangeBar({ freq, mark }: { freq: Record<HeroAction, number>; mark: number }) {
   const parts = (['fold', 'call', 'raise'] as HeroAction[]).filter((a) => freq[a] >= 0.005)
   return (
@@ -88,9 +88,9 @@ function RangeBar({ freq, mark }: { freq: Record<HeroAction, number>; mark: numb
         <motion.div className="flex h-7 gap-0.5 overflow-hidden rounded-lg" initial={{ clipPath: 'inset(0 100% 0 0)' }} animate={{ clipPath: 'inset(0 0% 0 0)' }} transition={{ duration: 0.5, delay: 0.1, ease: snap }}>
           {parts.map((a) => <div key={a} className="grid place-items-center overflow-hidden text-cap font-bold text-white" style={{ flex: `${freq[a]} 0 0`, background: COLOR[a] }}>{freq[a] >= 0.26 ? `${ACTION_LABEL[a]} ${pct(freq[a])}` : freq[a] >= 0.11 ? pct(freq[a]) : ''}</div>)}
         </motion.div>
-        <span className="absolute -inset-y-1 w-0.5 bg-bone" style={{ left: pct(mark, 2) }} />
       </div>
-      <div className="relative mt-2 h-4 text-cap"><span className="absolute -translate-x-1/2 text-bone" style={{ left: `${Math.min(86, Math.max(14, mark * 100))}%` }}>MDF {pct(1 - mark)}</span></div>
+      {/* MDF は「右側をこれだけ守れば足りる」の幅として、帯の下に敷く */}
+      <div className="mt-1 ml-auto border-t-2 border-bone pt-0.5 text-center text-cap text-bone" style={{ width: pct(1 - mark, 1) }}>MDF {pct(1 - mark)}</div>
     </div>
   )
 }
@@ -118,7 +118,7 @@ export function Feedback({ spot, answer, bookmarked, onBookmark }: { spot: Spot;
   const tone = g === 'best' ? 'var(--color-call)' : g === 'ok' ? 'var(--color-gold)' : 'var(--color-raise)'
   const Icon = g === 'best' ? Check : g === 'ok' ? Minus : X
   return (
-    <div className="space-y-6 pb-8">
+    <div className="space-y-4 pb-8">
       <div>
         <div className="flex items-center gap-3 whitespace-nowrap">
           <span className="grid size-10 flex-none place-items-center rounded-full text-white" style={{ background: tone }}><Icon size={20} strokeWidth={2.5} /></span>

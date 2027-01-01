@@ -1,13 +1,9 @@
-const CHIPS: [number, string, string][] = [
-  [25, '#2b2f38', '#d9d4c7'], [5, '#9c3f35', '#ecd9d2'], [1, '#3c6a9a', '#dbe4ee'], [0.5, '#c9c3b4', '#6d685c'],
-]
+const DARK = ['#2b2f38', '#d9d4c7'] as const, RED = ['#a3382e', '#f0dcd6'] as const, BLUE = ['#2f64a3', '#dbe4ee'] as const
 
-/** 額に応じて積まれるチップ。見た目が潰れないよう最大7枚 */
+/** 額が大きいほど必ず高く積む（1.8bb で2枚、24bb で5枚、66bb 以上で9枚） */
 export function Chips({ amount, size = 26 }: { amount: number; size?: number }) {
-  const stack: [string, string][] = []
-  let rest = amount
-  for (const [v, a, b] of CHIPS) while (rest >= v && stack.length < 7) { stack.push([a, b]); rest -= v }
-  if (!stack.length) stack.push(['#c9c3b4', '#6d685c'])
+  const n = Math.min(9, 1 + Math.floor(Math.sqrt(amount)))
+  const stack = Array.from({ length: n }, (_, i) => (amount >= 25 && i < n * 0.4 ? DARK : amount >= 5 && i < n * 0.7 ? RED : BLUE))
   const h = 16 + stack.length * 5
   return (
     <svg width={size} height={(size * h) / 34} viewBox={`0 0 34 ${h}`} aria-hidden="true" className="flex-none overflow-visible">

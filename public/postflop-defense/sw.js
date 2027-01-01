@@ -1,5 +1,5 @@
 /* build.mjs が自動生成。直接編集しない（元は template/sw.js） */
-const PREFIX = 'app-postflop-defense@', CACHE = PREFIX + '49c910985d12', FONTS = 'shared-fonts-v1';
+const PREFIX = 'app-postflop-defense@', CACHE = PREFIX + '22d0220a0199', FONTS = 'shared-fonts-v1';
 const FILES = ["./icon-192.png","./icon-512.png","./","./manifest.json"];
 const SCOPE = new URL('./', self.location.href).pathname, IS_ROOT = SCOPE === '/';
 
